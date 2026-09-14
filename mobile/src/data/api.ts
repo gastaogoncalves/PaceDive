@@ -2,6 +2,7 @@ import {
   AppEvent,
   Expense,
   Habit,
+  Asset,
   Income,
   Investment,
   Note,
@@ -71,6 +72,7 @@ const local = {
   workout: [] as WorkoutExercise[],
   incomes: [] as Income[],
   investments: [] as Investment[],
+  assets: [] as Asset[],
 };
 
 const nextId = (rows: { id: number }[]) => Math.max(0, ...rows.map((r) => r.id)) + 1;
@@ -407,4 +409,56 @@ export async function deleteInvestment(id: number): Promise<void> {
     return;
   }
   await request(`/api/investments/${id}`, { method: 'DELETE' });
+}
+
+// -------------------------------------------------------------- patrimônio
+const toAsset = (row: Raw<Asset, 'value'> & { debt: string | number | null }): Asset => ({
+  ...row,
+  value: typeof row.value === 'string' ? parseFloat(row.value) : row.value,
+  debt: row.debt === null || row.debt === undefined
+    ? null
+    : typeof row.debt === 'string'
+      ? parseFloat(row.debt)
+      : row.debt,
+  details: row.details ?? {},
+});
+
+export async function getAssets(): Promise<Asset[]> {
+  if (!apiIsConfigured) return [...local.assets];
+  return (await request<(Raw<Asset, 'value'> & { debt: string | null })[]>('/api/assets')).map(toAsset);
+}
+
+export async function createAsset(input: Omit<Asset, 'id'>): Promise<Asset> {
+  if (!apiIsConfigured) {
+    const a: Asset = { ...input, id: nextId(local.assets) };
+    local.assets = [a, ...local.assets];
+    return a;
+  }
+  return toAsset(
+    await request<Raw<Asset, 'value'> & { debt: string | null }>('/api/assets', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  );
+}
+
+export async function updateAsset(id: number, patch: Partial<Asset>): Promise<Asset> {
+  if (!apiIsConfigured) {
+    local.assets = local.assets.map((a) => (a.id === id ? { ...a, ...patch } : a));
+    return local.assets.find((a) => a.id === id)!;
+  }
+  return toAsset(
+    await request<Raw<Asset, 'value'> & { debt: string | null }>(`/api/assets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  );
+}
+
+export async function deleteAsset(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.assets = local.assets.filter((a) => a.id !== id);
+    return;
+  }
+  await request(`/api/assets/${id}`, { method: 'DELETE' });
 }

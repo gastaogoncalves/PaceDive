@@ -85,6 +85,25 @@ export const investments = pgTable('investments', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
 
+// Patrimônio: bens que você possui (casa, moto, etc.).
+//
+// `details` é jsonb de propósito: cada tipo de bem tem campos que só fazem
+// sentido pra ele — imóvel tem endereço e IPTU, veículo tem placa e ano. Criar
+// coluna pra cada um deixaria a tabela cheia de NULL e exigiria migration toda
+// vez que surgisse um tipo novo. O app sabe quais campos mostrar por tipo.
+export const assets = pgTable('assets', {
+  id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
+  kind: varchar('kind', { length: 24 }).notNull(), // imovel | veiculo | outro
+  name: text('name').notNull(),
+  value: numeric('value', { precision: 14, scale: 2 }).notNull(),
+  // Saldo devedor, quando financiado. Patrimônio líquido = value - debt.
+  debt: numeric('debt', { precision: 14, scale: 2 }),
+  details: jsonb('details').$type<Record<string, string>>().notNull().default({}),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
 // Perfis com senha. A senha é guardada como derivação PBKDF2-SHA256 com salt
 // por perfil — nunca em texto puro, e sem dependência nativa (Web Crypto).
 export const profiles = pgTable('profiles', {

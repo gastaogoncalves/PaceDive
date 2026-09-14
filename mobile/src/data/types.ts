@@ -116,3 +116,24 @@ export interface Investment {
   rate: string | null; // ex.: '130% do CDI'
   amount: number;
 }
+
+export type AssetKind = 'imovel' | 'veiculo' | 'outro';
+
+export const ASSET_KINDS: AssetKind[] = ['imovel', 'veiculo', 'outro'];
+
+export const ASSET_KIND_LABEL: Record<AssetKind, string> = {
+  imovel: 'Imóvel',
+  veiculo: 'Veículo',
+  outro: 'Outro',
+};
+
+export interface Asset {
+  id: number;
+  kind: AssetKind;
+  name: string;
+  value: number;
+  /** Saldo devedor quando financiado. Líquido = value - debt. */
+  debt: number | null;
+  /** Campos específicos do tipo — ver CAMPOS_POR_TIPO em lib/patrimonio.ts */
+  details: Record<string, string>;
+}

@@ -27,6 +27,8 @@ import {
   getInvestments,
 } from '../data/api';
 import type { Expense, ExpenseType, Income, Investment } from '../data/types';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { FinanceiroStackParamList } from '../navigation/types';
 import { colors, radius, spacing } from '../theme';
 import { money, todayISO } from '../lib/date';
 
@@ -58,7 +60,9 @@ const rotuloMes = (mes: string) => {
 
 type Lancamento = { kind: 'entrada' | 'saida'; id: number };
 
-export function FinanceiroScreen() {
+type Props = NativeStackScreenProps<FinanceiroStackParamList, 'FinanceiroHome'>;
+
+export function FinanceiroScreen({ navigation }: Props) {
   const [mes, setMes] = useState(mesAtual());
 
   // refaz o fetch quando o mês muda — por isso o fetcher depende de `mes`
@@ -222,6 +226,24 @@ export function FinanceiroScreen() {
           />
           <Button label="Gasto" icon="add" onPress={() => setNovo('saida')} style={styles.flex} />
         </View>
+
+        <Card padded={false}>
+          <Pressable
+            style={({ pressed }) => [styles.patrimonioRow, pressed && { backgroundColor: colors.surfaceHigh }]}
+            onPress={() => navigation.navigate('Patrimonio')}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir patrimônio"
+          >
+            <IconBadge icon="home" color={colors.blue} size={38} />
+            <View style={styles.flex}>
+              <Txt variant="bodyMedium">Patrimônio</Txt>
+              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                Casa, moto e outros bens
+              </Txt>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
+          </Pressable>
+        </Card>
 
         {/* ------------------------------------------------ investimentos */}
         <SectionLabel
@@ -495,6 +517,7 @@ const styles = StyleSheet.create({
   investRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
   investRowSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outlineVariant },
   grupo: { gap: spacing.sm },
+  patrimonioRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
   linha: {
     flexDirection: 'row',
     alignItems: 'center',

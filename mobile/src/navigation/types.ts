@@ -15,10 +15,15 @@ export type RotinaStackParamList = {
   BancoExercicios: { day: import('../data/types').WorkoutDay };
 };
 
+export type FinanceiroStackParamList = {
+  FinanceiroHome: undefined;
+  Patrimonio: undefined;
+};
+
 export type RootTabParamList = {
   Hoje: undefined;
   Tarefas: { filtro?: 'hoje' | 'atrasadas' } | undefined;
   Rotina: NavigatorScreenParams<RotinaStackParamList>;
-  Financeiro: undefined;
+  Financeiro: NavigatorScreenParams<FinanceiroStackParamList>;
   Mais: NavigatorScreenParams<MaisStackParamList>;
 };
