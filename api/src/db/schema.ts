@@ -48,10 +48,59 @@ export const notes = pgTable('notes', {
 
 export const expenses = pgTable('expenses', {
   id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
   desc: text('desc').notNull(),
   amount: numeric('amount', { precision: 10, scale: 2 }).notNull(),
   type: varchar('type', { length: 16 }).notNull(), // fixo | variavel
+  // Data do gasto, separada do createdAt: sem isso não dá pra fechar um mês
+  // nem lançar algo retroativo — a tela somava a tabela inteira, pra sempre.
+  date: date('date').notNull().defaultNow(),
+  // Recorrente = repete todo mês; a tela projeta em vez de você redigitar.
+  recurring: boolean('recurring').notNull().default(false),
   createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+// Entradas: salário e qualquer outra receita. Antes só existia `monthlyBudget`
+// em settings, que é um TETO de gasto, não renda — não dava pra saber a
+// dinâmica do mês (quanto entrou x quanto saiu x quanto sobrou).
+export const incomes = pgTable('incomes', {
+  id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
+  desc: text('desc').notNull(),
+  amount: numeric('amount', { precision: 10, scale: 2 }).notNull(),
+  date: date('date').notNull().defaultNow(),
+  recurring: boolean('recurring').notNull().default(false),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+// Investimentos. `rate` é texto livre ('130% do CDI') porque o que importa é
+// registrar a posição; calcular rendimento exigiria a série do CDI.
+export const investments = pgTable('investments', {
+  id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
+  institution: varchar('institution', { length: 64 }).notNull(),
+  product: varchar('product', { length: 64 }).notNull(),
+  rate: varchar('rate', { length: 48 }),
+  amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+// Perfis com senha. A senha é guardada como derivação PBKDF2-SHA256 com salt
+// por perfil — nunca em texto puro, e sem dependência nativa (Web Crypto).
+export const profiles = pgTable('profiles', {
+  id: serial('id').primaryKey(),
+  name: varchar('name', { length: 48 }).notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+// Sessão de login: guarda o HASH do token, não o token. Vazou o banco, ninguém
+// entra com o que está lá.
+export const profileSessions = pgTable('profile_sessions', {
+  tokenHash: varchar('token_hash', { length: 64 }).primaryKey(),
+  profileId: integer('profile_id').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  expiresAt: timestamp('expires_at').notNull(),
 });
 
 // Configurações simples de usuário único (orçamento mensal, nome de exibição etc.)
