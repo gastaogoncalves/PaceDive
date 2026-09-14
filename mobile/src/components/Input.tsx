@@ -6,11 +6,13 @@ import { colors, radius, spacing, touch, type } from '../theme';
 interface Props extends TextInputProps {
   label?: string;
   hint?: string;
+  /** Só quando o campo divide uma LINHA com outro elemento (ex.: input + botão). */
+  flexible?: boolean;
 }
 
-export function Input({ label, hint, style, ...rest }: Props) {
+export function Input({ label, hint, flexible, style, ...rest }: Props) {
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, flexible && styles.flexible]}>
       {label && (
         <Txt variant="caption" color={colors.onSurfaceVariant}>
           {label}
@@ -33,7 +35,8 @@ export function Input({ label, hint, style, ...rest }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs, flex: 1 },
+  wrap: { gap: spacing.xs },
+  flexible: { flex: 1 },
   input: {
     ...type.body,
     color: colors.onSurface,

@@ -185,6 +185,7 @@ export function RotinaScreen({ navigation }: Props) {
       <Card>
         <View style={styles.addRow}>
           <Input
+            flexible
             placeholder="Ex.: Academia"
             value={novo}
             onChangeText={setNovo}

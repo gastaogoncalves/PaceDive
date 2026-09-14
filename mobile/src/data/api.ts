@@ -8,6 +8,7 @@ import {
   Note,
   Profile,
   Settings,
+  ShoppingItem,
   Task,
   WorkoutExercise,
 } from './types';
@@ -73,6 +74,7 @@ const local = {
   incomes: [] as Income[],
   investments: [] as Investment[],
   assets: [] as Asset[],
+  shopping: [] as ShoppingItem[],
 };
 
 const nextId = (rows: { id: number }[]) => Math.max(0, ...rows.map((r) => r.id)) + 1;
@@ -461,4 +463,55 @@ export async function deleteAsset(id: number): Promise<void> {
     return;
   }
   await request(`/api/assets/${id}`, { method: 'DELETE' });
+}
+
+// ------------------------------------------------------------------- compras
+const toShopping = (row: Raw<ShoppingItem, 'qty'> & { price: string | number | null }): ShoppingItem => ({
+  ...row,
+  qty: typeof row.qty === 'string' ? parseFloat(row.qty) : row.qty,
+  price: row.price === null || row.price === undefined
+    ? null
+    : typeof row.price === 'string' ? parseFloat(row.price) : row.price,
+});
+
+export async function getShoppingList(): Promise<ShoppingItem[]> {
+  if (!apiIsConfigured) return [...local.shopping];
+  return (await request<(Raw<ShoppingItem, 'qty'> & { price: string | null })[]>('/api/shopping')).map(toShopping);
+}
+
+export async function createShoppingItem(
+  input: Pick<ShoppingItem, 'name' | 'qty' | 'unit'>,
+): Promise<ShoppingItem> {
+  if (!apiIsConfigured) {
+    const it: ShoppingItem = { ...input, id: nextId(local.shopping), checked: false, price: null, brand: null };
+    local.shopping = [...local.shopping, it];
+    return it;
+  }
+  return toShopping(
+    await request<Raw<ShoppingItem, 'qty'> & { price: string | null }>('/api/shopping', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  );
+}
+
+export async function updateShoppingItem(id: number, patch: Partial<ShoppingItem>): Promise<ShoppingItem> {
+  if (!apiIsConfigured) {
+    local.shopping = local.shopping.map((i) => (i.id === id ? { ...i, ...patch } : i));
+    return local.shopping.find((i) => i.id === id)!;
+  }
+  return toShopping(
+    await request<Raw<ShoppingItem, 'qty'> & { price: string | null }>(`/api/shopping/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  );
+}
+
+export async function deleteShoppingItem(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.shopping = local.shopping.filter((i) => i.id !== id);
+    return;
+  }
+  await request(`/api/shopping/${id}`, { method: 'DELETE' });
 }

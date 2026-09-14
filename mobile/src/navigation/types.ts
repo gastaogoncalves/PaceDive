@@ -3,6 +3,7 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 // As 4 seções de uso diário ficam no tab bar; o resto entra em "Mais".
 export type MaisStackParamList = {
   MaisHome: undefined;
+  Compras: undefined;
   Calendario: undefined;
   Notas: undefined;
   Perfil: undefined;

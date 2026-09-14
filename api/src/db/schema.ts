@@ -147,3 +147,17 @@ export const workoutExercises = pgTable('workout_exercises', {
   position: integer('position').notNull().default(0),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+// Lista de compras. `price` e `brand` são preenchidos depois da compra —
+// pela nota fiscal — pra virar histórico de quanto cada item custou.
+export const shoppingItems = pgTable('shopping_items', {
+  id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
+  name: text('name').notNull(),
+  qty: numeric('qty', { precision: 8, scale: 3 }).notNull().default('1'),
+  unit: varchar('unit', { length: 12 }).notNull().default('un'),
+  checked: boolean('checked').notNull().default(false),
+  price: numeric('price', { precision: 10, scale: 2 }),
+  brand: text('brand'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});

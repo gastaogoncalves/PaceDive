@@ -137,3 +137,14 @@ export interface Asset {
   /** Campos específicos do tipo — ver CAMPOS_POR_TIPO em lib/patrimonio.ts */
   details: Record<string, string>;
 }
+
+export interface ShoppingItem {
+  id: number;
+  name: string;
+  qty: number;
+  unit: string;
+  checked: boolean;
+  /** Preenchidos depois da compra, pela nota fiscal. */
+  price: number | null;
+  brand: string | null;
+}
