@@ -104,6 +104,20 @@ URL de produção: `https://rotina-api-gats-projects-889c39d0.vercel.app`.
 > em vez de servir o JSON. Desligar em Settings → Deployment Protection. A API
 > é protegida pelo `x-api-key`, que é o desenho pretendido.
 
+## Fila de trabalho (a–e)
+
+- **(a) Tela financeira + login** — feito.
+- **(b) Gastos fixos** — BLOQUEADO: faltam os valores de Claude Code,
+  Wellhub Basic+, Spotify estudante e academia da namorada. Não inventar.
+- **(c) Extrato do Nubank em PDF** — classificador pronto (33/33). Falta o
+  parser, que depende de um PDF real pra não ser escrito no chute.
+- **(d) GitHub + APK** — BLOQUEADO em `gh auth login` e `eas login`.
+- **(e) Comando de voz** — feito. NÃO precisa de IA: o Android/iOS faz
+  voz→texto on-device de graça, e comando de app é linguagem pequena o
+  bastante pra gramática determinística (`mobile/src/lib/comandoVoz.ts`,
+  22/22 nos testes). O botão de microfone dedicado exige módulo nativo, que
+  não roda no Expo Go — por enquanto o campo aceita o ditado do teclado.
+
 ## O que falta
 
 1. **Registro de hábito concluído.** Hoje `habits.days` guarda só em quais dias

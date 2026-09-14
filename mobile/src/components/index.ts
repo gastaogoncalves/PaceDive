@@ -12,3 +12,4 @@ export { ProgressBar } from './ProgressBar';
 export { IconBadge } from './IconBadge';
 export { Loading } from './Loading';
 export { ExerciseGif } from './ExerciseGif';
+export { ComandoRapido } from './ComandoRapido';

@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   Checkbox,
+  ComandoRapido,
   EmptyState,
   IconBadge,
   Loading,
@@ -130,6 +131,8 @@ export function HojeScreen({ navigation }: Props) {
         />
       )}
       {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
+
+      <ComandoRapido onCriado={reload} />
 
       {/* ---------------------------------------------------------- tarefas */}
       <SectionLabel
