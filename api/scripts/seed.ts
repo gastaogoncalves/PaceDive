@@ -19,9 +19,8 @@ import { tasks, habits, events, notes, expenses, settings } from '../src/db/sche
 async function main() {
   if (process.env.SEED_FICTICIO !== '1') {
     throw new Error(
-      'Recusado: este seed insere dados fictícios e o banco tem dados reais.
-' +
-      'Se é mesmo isso que você quer, rode com SEED_FICTICIO=1.',
+      'Recusado: este seed insere dados ficticios e o banco tem dados reais. ' +
+        'Se e mesmo isso que voce quer, rode com SEED_FICTICIO=1.',
     );
   }
 
