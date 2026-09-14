@@ -31,3 +31,8 @@ mobile/ios/
 Thumbs.db
 *.log
 npm-debug.log*
+
+# APK gerado pelo build (vai pro GitHub Releases, nao pro repo)
+*.apk
+*.aab
+*.keystore
