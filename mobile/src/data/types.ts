@@ -1,0 +1,91 @@
+// Modelo de dados do app — espelha o schema que a API expõe (api/src/db/schema.ts).
+
+export type TaskCategory = 'trabalho' | 'faculdade' | 'pessoal' | 'academia';
+
+export const TASK_CATEGORIES: TaskCategory[] = ['trabalho', 'faculdade', 'pessoal', 'academia'];
+
+export const CATEGORY_LABEL: Record<TaskCategory, string> = {
+  trabalho: 'Trabalho',
+  faculdade: 'Faculdade',
+  pessoal: 'Pessoal',
+  academia: 'Academia',
+};
+
+export interface Task {
+  id: number;
+  title: string;
+  category: TaskCategory;
+  dueDate: string | null; // YYYY-MM-DD
+  done: boolean;
+}
+
+export interface Habit {
+  id: string;
+  name: string;
+  days: boolean[]; // 7 posições, domingo -> sábado
+}
+
+export type EventType = 'reuniao' | 'prova' | 'entrega' | 'pessoal';
+
+export const EVENT_TYPES: EventType[] = ['reuniao', 'prova', 'entrega', 'pessoal'];
+
+export const EVENT_LABEL: Record<EventType, string> = {
+  reuniao: 'Reunião',
+  prova: 'Prova',
+  entrega: 'Entrega',
+  pessoal: 'Pessoal',
+};
+
+export interface AppEvent {
+  id: number;
+  title: string;
+  type: EventType;
+  date: string; // YYYY-MM-DD
+  time: string | null;
+}
+
+export interface Note {
+  id: number;
+  title: string;
+  category: TaskCategory;
+  content: string;
+  updatedAt: string; // ISO
+}
+
+export type ExpenseType = 'fixo' | 'variavel';
+
+export interface Expense {
+  id: number;
+  desc: string;
+  // A coluna é `numeric` no Postgres e o driver devolve STRING em JSON.
+  // A camada de api.ts normaliza pra number antes de chegar nas telas —
+  // sem isso, qualquer .toFixed() aqui quebraria em runtime.
+  amount: number;
+  type: ExpenseType;
+}
+
+export interface Settings {
+  monthlyBudget: number;
+  displayName: string;
+}
+
+export type WorkoutDay = 'push' | 'pull' | 'legs';
+
+export const WORKOUT_DAYS: WorkoutDay[] = ['push', 'pull', 'legs'];
+
+export const WORKOUT_DAY_LABEL: Record<WorkoutDay, string> = {
+  push: 'Peito (Push)',
+  pull: 'Costas (Pull)',
+  legs: 'Perna (Legs)',
+};
+
+export interface WorkoutExercise {
+  id: number;
+  day: WorkoutDay;
+  name: string;
+  exerciseId: string | null; // id no banco de animações
+  gif: string | null; // arquivo .gif
+  sets: number;
+  reps: string;
+  position: number;
+}

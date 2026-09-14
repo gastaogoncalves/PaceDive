@@ -1,0 +1,115 @@
+import React from 'react';
+import { NavigationContainer, DarkTheme, Theme } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { HojeScreen } from '../screens/HojeScreen';
+import { TarefasScreen } from '../screens/TarefasScreen';
+import { RotinaScreen } from '../screens/RotinaScreen';
+import { TreinoScreen } from '../screens/TreinoScreen';
+import { BancoExerciciosScreen } from '../screens/BancoExerciciosScreen';
+import { FinanceiroScreen } from '../screens/FinanceiroScreen';
+import { MaisScreen } from '../screens/MaisScreen';
+import { CalendarioScreen } from '../screens/CalendarioScreen';
+import { NotasScreen } from '../screens/NotasScreen';
+import { PerfilScreen } from '../screens/PerfilScreen';
+import { colors, type } from '../theme';
+import type { MaisStackParamList, RootTabParamList, RotinaStackParamList } from './types';
+
+const Tab = createBottomTabNavigator<RootTabParamList>();
+const MaisStack = createNativeStackNavigator<MaisStackParamList>();
+const RotinaStack = createNativeStackNavigator<RotinaStackParamList>();
+
+const navTheme: Theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: colors.surface,
+    card: colors.surface,
+    text: colors.onSurface,
+    border: colors.outlineVariant,
+    primary: colors.primary,
+    notification: colors.danger,
+  },
+};
+
+const headerOptions = {
+  headerStyle: { backgroundColor: colors.surface },
+  headerTintColor: colors.onSurface,
+  headerTitleStyle: type.heading,
+  headerShadowVisible: false,
+} as const;
+
+function MaisNavigator() {
+  return (
+    <MaisStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
+      <MaisStack.Screen name="MaisHome" component={MaisScreen} options={{ title: 'Mais' }} />
+      <MaisStack.Screen name="Calendario" component={CalendarioScreen} options={{ title: 'Calendário' }} />
+      <MaisStack.Screen name="Notas" component={NotasScreen} options={{ title: 'Notas' }} />
+      <MaisStack.Screen name="Perfil" component={PerfilScreen} options={{ title: 'Perfil' }} />
+    </MaisStack.Navigator>
+  );
+}
+
+function RotinaNavigator() {
+  return (
+    <RotinaStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
+      <RotinaStack.Screen name="RotinaHome" component={RotinaScreen} options={{ title: 'Rotina' }} />
+      <RotinaStack.Screen name="Treino" component={TreinoScreen} options={{ title: 'Treino' }} />
+      <RotinaStack.Screen
+        name="BancoExercicios"
+        component={BancoExerciciosScreen}
+        options={{ title: 'Banco de exercícios' }}
+      />
+    </RotinaStack.Navigator>
+  );
+}
+
+const ICONS: Record<keyof RootTabParamList, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
+  Hoje: ['today', 'today-outline'],
+  Tarefas: ['checkbox', 'checkbox-outline'],
+  Rotina: ['barbell', 'barbell-outline'],
+  Financeiro: ['wallet', 'wallet-outline'],
+  Mais: ['ellipsis-horizontal-circle', 'ellipsis-horizontal-circle-outline'],
+};
+
+// Tab bar em vez de stack puro: antes, ir de Tarefas a Financeiro exigia voltar
+// pra Home. HIG e Material recomendam tab bar pra 3–5 destinos de topo.
+export function RootNavigator() {
+  // O Android desenha a barra de sistema (gestos ou 3 botões) por cima do app.
+  // Sem somar esse inset, o tab bar fica embaixo dela e os toques se perdem.
+  const insets = useSafeAreaInsets();
+
+  return (
+    <NavigationContainer theme={navTheme}>
+      <Tab.Navigator
+        screenOptions={({ route }) => ({
+          ...headerOptions,
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.onSurfaceMuted,
+          tabBarStyle: {
+            backgroundColor: colors.surfaceLow,
+            borderTopColor: colors.outlineVariant,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            height: 62 + insets.bottom,
+            paddingBottom: Math.max(insets.bottom, 8),
+            paddingTop: 6,
+          },
+          tabBarLabelStyle: { ...type.caption, fontSize: 11 },
+          tabBarIcon: ({ color, size, focused }) => {
+            const [active, inactive] = ICONS[route.name];
+            return <Ionicons name={focused ? active : inactive} size={size - 2} color={color} />;
+          },
+        })}
+      >
+        <Tab.Screen name="Hoje" component={HojeScreen} options={{ headerShown: false }} />
+        <Tab.Screen name="Tarefas" component={TarefasScreen} />
+        <Tab.Screen name="Rotina" component={RotinaNavigator} options={{ headerShown: false }} />
+        <Tab.Screen name="Financeiro" component={FinanceiroScreen} />
+        <Tab.Screen name="Mais" component={MaisNavigator} options={{ headerShown: false }} />
+      </Tab.Navigator>
+    </NavigationContainer>
+  );
+}

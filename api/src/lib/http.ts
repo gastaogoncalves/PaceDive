@@ -1,0 +1,131 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { requireApiKey } from './auth';
+
+// Antes, cada rota repetia a checagem de key e não tratava erro nenhum:
+// um JSON malformado ou o banco fora do ar viravam 500 sem mensagem.
+
+export class BadRequest extends Error {}
+
+type Handler<C> = (req: NextRequest, ctx: C) => Promise<NextResponse>;
+
+/** Envolve o handler com auth + tratamento de erro. */
+export function route<C>(handler: Handler<C>): Handler<C> {
+  return async (req, ctx) => {
+    const denied = requireApiKey(req);
+    if (denied) return denied;
+    try {
+      return await handler(req, ctx);
+    } catch (e) {
+      if (e instanceof BadRequest) {
+        return NextResponse.json({ error: e.message }, { status: 400 });
+      }
+      console.error('[api]', e);
+      const msg = e instanceof Error ? e.message : 'erro inesperado';
+      return NextResponse.json({ error: msg }, { status: 500 });
+    }
+  };
+}
+
+export async function readJson(req: NextRequest): Promise<Record<string, unknown>> {
+  try {
+    const body = await req.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new BadRequest('o corpo da requisição precisa ser um objeto JSON');
+    }
+    return body as Record<string, unknown>;
+  } catch (e) {
+    if (e instanceof BadRequest) throw e;
+    throw new BadRequest('JSON inválido no corpo da requisição');
+  }
+}
+
+export function numericId(raw: string): number {
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) throw new BadRequest(`id inválido: ${raw}`);
+  return id;
+}
+
+// --- validadores mínimos (sem trazer uma lib de schema pra um app pessoal) ---
+
+export function str(body: Record<string, unknown>, field: string, required = true): string | undefined {
+  const v = body[field];
+  if (v === undefined || v === null) {
+    if (required) throw new BadRequest(`${field} é obrigatório`);
+    return undefined;
+  }
+  if (typeof v !== 'string' || !v.trim()) throw new BadRequest(`${field} precisa ser texto não vazio`);
+  return v.trim();
+}
+
+export function oneOf<T extends string>(
+  body: Record<string, unknown>,
+  field: string,
+  allowed: readonly T[],
+  required = true,
+): T | undefined {
+  const v = str(body, field, required);
+  if (v === undefined) return undefined;
+  if (!allowed.includes(v as T)) {
+    throw new BadRequest(`${field} precisa ser um de: ${allowed.join(', ')}`);
+  }
+  return v as T;
+}
+
+export function bool(body: Record<string, unknown>, field: string): boolean | undefined {
+  const v = body[field];
+  if (v === undefined) return undefined;
+  if (typeof v !== 'boolean') throw new BadRequest(`${field} precisa ser true ou false`);
+  return v;
+}
+
+export function amount(body: Record<string, unknown>, field: string, required = true): number | undefined {
+  const v = body[field];
+  if (v === undefined || v === null) {
+    if (required) throw new BadRequest(`${field} é obrigatório`);
+    return undefined;
+  }
+  const n = typeof v === 'string' ? Number(v) : v;
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) {
+    throw new BadRequest(`${field} precisa ser um número maior ou igual a zero`);
+  }
+  return n;
+}
+
+/** 'YYYY-MM-DD'; aceita null quando o campo é opcional. */
+export function isoDate(
+  body: Record<string, unknown>,
+  field: string,
+  required = true,
+): string | null | undefined {
+  const v = body[field];
+  if (v === undefined) {
+    if (required) throw new BadRequest(`${field} é obrigatório`);
+    return undefined;
+  }
+  if (v === null) {
+    if (required) throw new BadRequest(`${field} é obrigatório`);
+    return null;
+  }
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+    throw new BadRequest(`${field} precisa estar no formato AAAA-MM-DD`);
+  }
+  return v;
+}
+
+/** Array de 7 booleans (domingo -> sábado). */
+export function weekDays(body: Record<string, unknown>, field: string, required = true): boolean[] | undefined {
+  const v = body[field];
+  if (v === undefined) {
+    if (required) throw new BadRequest(`${field} é obrigatório`);
+    return undefined;
+  }
+  if (!Array.isArray(v) || v.length !== 7 || v.some((d) => typeof d !== 'boolean')) {
+    throw new BadRequest(`${field} precisa ser um array de 7 booleans`);
+  }
+  return v as boolean[];
+}
+
+export const TASK_CATEGORIES = ['trabalho', 'faculdade', 'pessoal', 'academia'] as const;
+export const EVENT_TYPES = ['reuniao', 'prova', 'entrega', 'pessoal'] as const;
+export const EXPENSE_TYPES = ['fixo', 'variavel'] as const;
+export const WORKOUT_DAYS = ['push', 'pull', 'legs'] as const;

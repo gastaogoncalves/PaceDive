@@ -1,0 +1,271 @@
+import React, { useCallback, useMemo, useState } from 'react';
+import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Input,
+  Loading,
+  Screen,
+  SectionLabel,
+  Txt,
+} from '../components';
+import { useResource } from '../data/useResource';
+import { apiIsConfigured, createEvent, deleteEvent, getEvents } from '../data/api';
+import { EVENT_LABEL, EVENT_TYPES, type AppEvent, type EventType } from '../data/types';
+import { colors, eventColor, radius, spacing } from '../theme';
+import { addDays, humanDate, longDate, todayISO } from '../lib/date';
+
+export function CalendarioScreen() {
+  const { data: events, loading, refreshing, error, clearError, reload, mutate } = useResource(
+    getEvents,
+    [] as AppEvent[],
+  );
+  const [criando, setCriando] = useState(false);
+  const hoje = todayISO();
+
+  // Agrupa por data e joga o passado pro fim, colapsado numa seção só.
+  const { futuros, passados } = useMemo(() => {
+    const ordenado = [...events].sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''));
+    const futuros = ordenado.filter((e) => e.date >= hoje);
+    const passados = ordenado.filter((e) => e.date < hoje).reverse();
+    const porData = new Map<string, AppEvent[]>();
+    for (const e of futuros) porData.set(e.date, [...(porData.get(e.date) ?? []), e]);
+    return { futuros: [...porData.entries()], passados };
+  }, [events, hoje]);
+
+  const remove = useCallback(
+    (ev: AppEvent) => {
+      Alert.alert('Excluir compromisso', `"${ev.title}" será removido.`, [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: () =>
+            mutate(
+              (prev) => prev.filter((e) => e.id !== ev.id),
+              () => deleteEvent(ev.id),
+            ),
+        },
+      ]);
+    },
+    [mutate],
+  );
+
+  const save = useCallback(
+    async (draft: Omit<AppEvent, 'id'>) => {
+      setCriando(false);
+      try {
+        const created = await createEvent(draft);
+        mutate((prev) => [...prev, created], async () => {});
+      } catch (e) {
+        Alert.alert('Não consegui criar', e instanceof Error ? e.message : 'Tente de novo.');
+      }
+    },
+    [mutate],
+  );
+
+  if (loading) return <Screen><Loading /></Screen>;
+
+  return (
+    <>
+      <Screen onRefresh={reload} refreshing={refreshing}>
+        {!apiIsConfigured && (
+          <Banner tone="warning" message="Dados de exemplo — configure EXPO_PUBLIC_API_URL no .env." />
+        )}
+        {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
+
+        <Button label="Novo compromisso" icon="add" full onPress={() => setCriando(true)} />
+
+        {futuros.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon="calendar-clear-outline"
+              title="Agenda livre"
+              body="Nenhum compromisso daqui pra frente."
+              actionLabel="Marcar algo"
+              onAction={() => setCriando(true)}
+            />
+          </Card>
+        ) : (
+          futuros.map(([data, itens]) => (
+            <View key={data} style={styles.group}>
+              <SectionLabel>{humanDate(data)}</SectionLabel>
+              <Card padded={false}>
+                {itens.map((e, i) => (
+                  <View key={e.id}>
+                    {i > 0 && <View style={styles.divider} />}
+                    <View style={styles.row}>
+                      <View style={[styles.rail, { backgroundColor: eventColor[e.type] }]} />
+                      <View style={styles.texts}>
+                        <Txt variant="bodyMedium" numberOfLines={2}>
+                          {e.title}
+                        </Txt>
+                        <Txt variant="caption" color={colors.onSurfaceMuted}>
+                          {EVENT_LABEL[e.type]}
+                          {e.time ? ` · ${e.time}` : ''}
+                        </Txt>
+                      </View>
+                      <Pressable
+                        onPress={() => remove(e)}
+                        hitSlop={12}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Excluir ${e.title}`}
+                      >
+                        <Ionicons name="trash-outline" size={18} color={colors.onSurfaceMuted} />
+                      </Pressable>
+                    </View>
+                  </View>
+                ))}
+              </Card>
+            </View>
+          ))
+        )}
+
+        {passados.length > 0 && (
+          <View style={styles.group}>
+            <SectionLabel>Já passou</SectionLabel>
+            <Card padded={false}>
+              {passados.slice(0, 10).map((e, i) => (
+                <View key={e.id}>
+                  {i > 0 && <View style={styles.divider} />}
+                  <View style={styles.row}>
+                    <View style={[styles.rail, { backgroundColor: colors.outlineVariant }]} />
+                    <View style={styles.texts}>
+                      <Txt variant="bodyMedium" color={colors.onSurfaceMuted} numberOfLines={1}>
+                        {e.title}
+                      </Txt>
+                      <Txt variant="caption" color={colors.onSurfaceMuted}>
+                        {humanDate(e.date)}
+                      </Txt>
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </Card>
+          </View>
+        )}
+      </Screen>
+
+      <EventSheet visible={criando} onClose={() => setCriando(false)} onSave={save} />
+    </>
+  );
+}
+
+const QUANDO = [
+  { label: 'Hoje', value: () => todayISO() },
+  { label: 'Amanhã', value: () => addDays(todayISO(), 1) },
+  { label: 'Em uma semana', value: () => addDays(todayISO(), 7) },
+];
+
+function EventSheet({
+  visible,
+  onClose,
+  onSave,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onSave: (draft: Omit<AppEvent, 'id'>) => void;
+}) {
+  const [title, setTitle] = useState('');
+  const [type, setType] = useState<EventType>('reuniao');
+  const [date, setDate] = useState(todayISO());
+  const [time, setTime] = useState('');
+
+  const reset = () => {
+    setTitle('');
+    setType('reuniao');
+    setDate(todayISO());
+    setTime('');
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fechar" />
+      <View style={styles.sheet}>
+        <View style={styles.grabber} />
+        <Txt variant="title">Novo compromisso</Txt>
+
+        <Input label="O quê?" placeholder="Ex.: Reunião semanal" value={title} onChangeText={setTitle} autoFocus />
+
+        <View style={styles.field}>
+          <Txt variant="caption" color={colors.onSurfaceVariant}>
+            Tipo
+          </Txt>
+          <View style={styles.chips}>
+            {EVENT_TYPES.map((t) => (
+              <Chip
+                key={t}
+                label={EVENT_LABEL[t]}
+                dotColor={eventColor[t]}
+                selected={type === t}
+                onPress={() => setType(t)}
+              />
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.field}>
+          <Txt variant="caption" color={colors.onSurfaceVariant}>
+            Quando
+          </Txt>
+          <View style={styles.chips}>
+            {QUANDO.map((q) => {
+              const v = q.value();
+              return <Chip key={q.label} label={q.label} selected={date === v} onPress={() => setDate(v)} />;
+            })}
+          </View>
+          <Txt variant="caption" color={colors.onSurfaceMuted}>
+            {longDate(date)}
+          </Txt>
+        </View>
+
+        <Input
+          label="Horário (opcional)"
+          placeholder="14:00"
+          value={time}
+          onChangeText={setTime}
+          keyboardType="numbers-and-punctuation"
+        />
+
+        <View style={styles.actions}>
+          <Button label="Cancelar" variant="secondary" onPress={onClose} style={styles.flex} />
+          <Button
+            label="Criar"
+            disabled={!title.trim()}
+            onPress={() => {
+              onSave({ title: title.trim(), type, date, time: time.trim() || null });
+              reset();
+            }}
+            style={styles.flex}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  group: { gap: spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  rail: { width: 3, alignSelf: 'stretch', borderRadius: 2, minHeight: 36 },
+  texts: { flex: 1, gap: 2 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant, marginLeft: spacing.lg },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  sheet: {
+    backgroundColor: colors.surfaceHighest,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    padding: spacing.xl,
+    paddingBottom: spacing.xxxl,
+    gap: spacing.lg,
+  },
+  grabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.outline, alignSelf: 'center' },
+  field: { gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  actions: { flexDirection: 'row', gap: spacing.md },
+});

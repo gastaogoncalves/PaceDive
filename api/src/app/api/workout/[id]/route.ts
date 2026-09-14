@@ -1,0 +1,49 @@
+import { NextResponse } from 'next/server';
+import { eq } from 'drizzle-orm';
+import { getDb } from '@/db/client';
+import { workoutExercises } from '@/db/schema';
+import { BadRequest, numericId, oneOf, readJson, route, str, WORKOUT_DAYS } from '@/lib/http';
+
+type Ctx = { params: Promise<{ id: string }> };
+
+// PATCH /api/workout/:id — renomear, mudar séries/reps, reordenar, trocar de dia
+export const PATCH = route<Ctx>(async (req, { params }) => {
+  const id = numericId((await params).id);
+  const body = await readJson(req);
+
+  const int = (field: string) => {
+    const n = Number(body[field]);
+    if (!Number.isInteger(n) || n < 0) throw new BadRequest(`${field} precisa ser inteiro >= 0`);
+    return n;
+  };
+
+  const patch = {
+    ...(body.day !== undefined ? { day: oneOf(body, 'day', WORKOUT_DAYS)! } : {}),
+    ...(body.name !== undefined ? { name: str(body, 'name')! } : {}),
+    ...(body.sets !== undefined ? { sets: int('sets') } : {}),
+    ...(body.reps !== undefined ? { reps: str(body, 'reps')! } : {}),
+    ...(body.position !== undefined ? { position: int('position') } : {}),
+  };
+  if (Object.keys(patch).length === 0) throw new BadRequest('nenhum campo pra atualizar');
+
+  const [updated] = await getDb()
+    .update(workoutExercises)
+    .set(patch)
+    .where(eq(workoutExercises.id, id))
+    .returning();
+
+  if (!updated) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  return NextResponse.json(updated);
+});
+
+// DELETE /api/workout/:id
+export const DELETE = route<Ctx>(async (_req, { params }) => {
+  const id = numericId((await params).id);
+  const [deleted] = await getDb()
+    .delete(workoutExercises)
+    .where(eq(workoutExercises.id, id))
+    .returning();
+
+  if (!deleted) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  return NextResponse.json({ ok: true });
+});

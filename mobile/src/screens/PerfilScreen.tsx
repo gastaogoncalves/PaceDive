@@ -1,0 +1,131 @@
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import {
+  Banner,
+  Button,
+  Card,
+  IconBadge,
+  Input,
+  Loading,
+  Screen,
+  SectionLabel,
+  Txt,
+} from '../components';
+import { useResource } from '../data/useResource';
+import { apiIsConfigured, getSettings, updateSettings } from '../data/api';
+import type { Settings } from '../data/types';
+import { colors, radius, spacing } from '../theme';
+import { money } from '../lib/date';
+
+const EMPTY: Settings = { monthlyBudget: 0, displayName: '' };
+
+export function PerfilScreen() {
+  const { data, loading, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
+  const [nome, setNome] = useState('');
+  const [orcamento, setOrcamento] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const [salvo, setSalvo] = useState(false);
+
+  useEffect(() => {
+    setNome(data.displayName);
+    setOrcamento(data.monthlyBudget ? String(data.monthlyBudget).replace('.', ',') : '');
+  }, [data]);
+
+  async function salvar() {
+    const monthlyBudget = parseFloat(orcamento.replace(/\./g, '').replace(',', '.'));
+    if (!Number.isFinite(monthlyBudget) || monthlyBudget < 0) {
+      setSalvo(false);
+      return;
+    }
+    setSalvando(true);
+    try {
+      const next = await updateSettings({ displayName: nome.trim() || 'Você', monthlyBudget });
+      setData(next);
+      setSalvo(true);
+    } catch {
+      setSalvo(false);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  if (loading) return <Screen><Loading /></Screen>;
+
+  const iniciais = (data.displayName || 'Você')
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+
+  return (
+    <Screen>
+      {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
+
+      <Card>
+        <View style={styles.head}>
+          <View style={styles.avatar}>
+            <Txt variant="title" color={colors.onPrimary}>
+              {iniciais}
+            </Txt>
+          </View>
+          <View style={styles.flex}>
+            <Txt variant="heading">{data.displayName || 'Você'}</Txt>
+            <Txt variant="caption" color={colors.onSurfaceMuted}>
+              Orçamento de {money(data.monthlyBudget)} por mês
+            </Txt>
+          </View>
+        </View>
+      </Card>
+
+      <SectionLabel>Ajustes</SectionLabel>
+      <Card>
+        <Input label="Nome de exibição" value={nome} onChangeText={setNome} placeholder="Seu nome" />
+        <View style={{ height: spacing.lg }} />
+        <Input
+          label="Orçamento mensal (R$)"
+          value={orcamento}
+          onChangeText={setOrcamento}
+          placeholder="2500,00"
+          keyboardType="decimal-pad"
+          hint="Usado na barra de progresso do Financeiro e da tela Hoje."
+        />
+        <View style={{ height: spacing.lg }} />
+        <Button label={salvo ? 'Salvo' : 'Salvar'} icon={salvo ? 'checkmark' : undefined} loading={salvando} full onPress={salvar} />
+      </Card>
+
+      <SectionLabel>Conexão</SectionLabel>
+      <Card>
+        <View style={styles.statusRow}>
+          <IconBadge
+            icon={apiIsConfigured ? 'cloud-done-outline' : 'cloud-offline-outline'}
+            color={apiIsConfigured ? colors.green : colors.warning}
+            size={36}
+          />
+          <View style={styles.flex}>
+            <Txt variant="bodyMedium">{apiIsConfigured ? 'Conectado à API' : 'Modo offline'}</Txt>
+            <Txt variant="caption" color={colors.onSurfaceMuted}>
+              {apiIsConfigured
+                ? process.env.EXPO_PUBLIC_API_URL
+                : 'Preencha EXPO_PUBLIC_API_URL e EXPO_PUBLIC_API_KEY no mobile/.env e reinicie o Expo.'}
+            </Txt>
+          </View>
+        </View>
+      </Card>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  avatar: {
+    width: 58,
+    height: 58,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+});

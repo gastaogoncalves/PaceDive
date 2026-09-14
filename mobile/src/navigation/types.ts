@@ -1,0 +1,24 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
+
+// As 4 seções de uso diário ficam no tab bar; o resto entra em "Mais".
+export type MaisStackParamList = {
+  MaisHome: undefined;
+  Calendario: undefined;
+  Notas: undefined;
+  Perfil: undefined;
+};
+
+// A aba Rotina virou stack: hábitos -> treino -> banco de exercícios.
+export type RotinaStackParamList = {
+  RotinaHome: undefined;
+  Treino: undefined;
+  BancoExercicios: { day: import('../data/types').WorkoutDay };
+};
+
+export type RootTabParamList = {
+  Hoje: undefined;
+  Tarefas: { filtro?: 'hoje' | 'atrasadas' } | undefined;
+  Rotina: NavigatorScreenParams<RotinaStackParamList>;
+  Financeiro: undefined;
+  Mais: NavigatorScreenParams<MaisStackParamList>;
+};

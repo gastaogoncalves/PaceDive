@@ -1,0 +1,280 @@
+import { AppEvent, Expense, Habit, Note, Settings, Task, WorkoutExercise } from './types';
+import {
+  mockEvents,
+  mockExpenses,
+  mockHabits,
+  mockNotes,
+  mockSettings,
+  mockTasks,
+} from './mockData';
+
+// Sem EXPO_PUBLIC_API_URL definida, tudo cai num store em memória com dados de
+// exemplo — dá pra mexer nas telas sem banco. Com a variável preenchida, as
+// mesmas funções falam com a API publicada no Vercel.
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
+const API_KEY = process.env.EXPO_PUBLIC_API_KEY;
+
+export const apiIsConfigured = Boolean(API_URL);
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const ctrl = new AbortController();
+  const timeout = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      ...options,
+      signal: ctrl.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
+        ...options.headers,
+      },
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      if (res.status === 401) throw new Error('Chave de API inválida — confira o .env do app.');
+      throw new Error(`Erro ${res.status} da API${body ? `: ${body.slice(0, 120)}` : ''}`);
+    }
+    if (res.status === 204) return undefined as T;
+    return (await res.json()) as T;
+  } catch (e) {
+    if (e instanceof Error && e.name === 'AbortError') {
+      throw new Error('A API demorou demais pra responder.');
+    }
+    throw e;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+// ---------------------------------------------------------------- store local
+const local = {
+  tasks: [...mockTasks],
+  habits: mockHabits.map((h) => ({ ...h, days: [...h.days] })),
+  events: [...mockEvents],
+  notes: [...mockNotes],
+  expenses: [...mockExpenses],
+  settings: { ...mockSettings },
+  workout: [] as WorkoutExercise[],
+};
+
+const nextId = (rows: { id: number }[]) => Math.max(0, ...rows.map((r) => r.id)) + 1;
+
+// -------------------------------------------------------------------- tarefas
+export async function getTasks(): Promise<Task[]> {
+  if (!apiIsConfigured) return [...local.tasks];
+  return request<Task[]>('/api/tasks');
+}
+
+export async function createTask(input: Omit<Task, 'id' | 'done'>): Promise<Task> {
+  if (!apiIsConfigured) {
+    const task: Task = { ...input, id: nextId(local.tasks), done: false };
+    local.tasks = [task, ...local.tasks];
+    return task;
+  }
+  return request<Task>('/api/tasks', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function updateTask(id: number, patch: Partial<Task>): Promise<Task> {
+  if (!apiIsConfigured) {
+    local.tasks = local.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t));
+    return local.tasks.find((t) => t.id === id)!;
+  }
+  return request<Task>(`/api/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export async function deleteTask(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.tasks = local.tasks.filter((t) => t.id !== id);
+    return;
+  }
+  await request(`/api/tasks/${id}`, { method: 'DELETE' });
+}
+
+// -------------------------------------------------------------------- hábitos
+export async function getHabits(): Promise<Habit[]> {
+  if (!apiIsConfigured) return local.habits.map((h) => ({ ...h, days: [...h.days] }));
+  return request<Habit[]>('/api/habits');
+}
+
+export async function createHabit(input: Omit<Habit, 'id'>): Promise<Habit> {
+  if (!apiIsConfigured) {
+    const habit: Habit = { ...input, id: `h${Date.now()}` };
+    local.habits = [...local.habits, habit];
+    return habit;
+  }
+  return request<Habit>('/api/habits', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function updateHabit(id: string, patch: Partial<Habit>): Promise<Habit> {
+  if (!apiIsConfigured) {
+    local.habits = local.habits.map((h) => (h.id === id ? { ...h, ...patch } : h));
+    return local.habits.find((h) => h.id === id)!;
+  }
+  return request<Habit>(`/api/habits/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export async function deleteHabit(id: string): Promise<void> {
+  if (!apiIsConfigured) {
+    local.habits = local.habits.filter((h) => h.id !== id);
+    return;
+  }
+  await request(`/api/habits/${id}`, { method: 'DELETE' });
+}
+
+// --------------------------------------------------------------------- agenda
+export async function getEvents(): Promise<AppEvent[]> {
+  if (!apiIsConfigured) return [...local.events];
+  return request<AppEvent[]>('/api/events');
+}
+
+export async function createEvent(input: Omit<AppEvent, 'id'>): Promise<AppEvent> {
+  if (!apiIsConfigured) {
+    const ev: AppEvent = { ...input, id: nextId(local.events) };
+    local.events = [...local.events, ev];
+    return ev;
+  }
+  return request<AppEvent>('/api/events', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function deleteEvent(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.events = local.events.filter((e) => e.id !== id);
+    return;
+  }
+  await request(`/api/events/${id}`, { method: 'DELETE' });
+}
+
+// ---------------------------------------------------------------------- notas
+export async function getNotes(): Promise<Note[]> {
+  if (!apiIsConfigured) return [...local.notes];
+  return request<Note[]>('/api/notes');
+}
+
+export async function createNote(input: Omit<Note, 'id' | 'updatedAt'>): Promise<Note> {
+  if (!apiIsConfigured) {
+    const note: Note = { ...input, id: nextId(local.notes), updatedAt: new Date().toISOString() };
+    local.notes = [note, ...local.notes];
+    return note;
+  }
+  return request<Note>('/api/notes', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function updateNote(id: number, patch: Partial<Note>): Promise<Note> {
+  if (!apiIsConfigured) {
+    local.notes = local.notes.map((n) =>
+      n.id === id ? { ...n, ...patch, updatedAt: new Date().toISOString() } : n,
+    );
+    return local.notes.find((n) => n.id === id)!;
+  }
+  return request<Note>(`/api/notes/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export async function deleteNote(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.notes = local.notes.filter((n) => n.id !== id);
+    return;
+  }
+  await request(`/api/notes/${id}`, { method: 'DELETE' });
+}
+
+// ------------------------------------------------------------------- despesas
+// `amount` é numeric no Postgres e chega como STRING no JSON. A normalização
+// fica aqui, num lugar só, pra nenhuma tela precisar saber disso — era o bug
+// que ia estourar no primeiro .toFixed() da tela de Financeiro.
+type Raw<T, K extends keyof T> = Omit<T, K> & Record<K, string | number>;
+
+const toExpense = (row: Raw<Expense, 'amount'>): Expense => ({
+  ...row,
+  amount: typeof row.amount === 'string' ? parseFloat(row.amount) : row.amount,
+});
+
+export async function getExpenses(): Promise<Expense[]> {
+  if (!apiIsConfigured) return [...local.expenses];
+  return (await request<Raw<Expense, 'amount'>[]>('/api/expenses')).map(toExpense);
+}
+
+export async function createExpense(input: Omit<Expense, 'id'>): Promise<Expense> {
+  if (!apiIsConfigured) {
+    const exp: Expense = { ...input, id: nextId(local.expenses) };
+    local.expenses = [exp, ...local.expenses];
+    return exp;
+  }
+  return toExpense(
+    await request<Raw<Expense, 'amount'>>('/api/expenses', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  );
+}
+
+export async function deleteExpense(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.expenses = local.expenses.filter((e) => e.id !== id);
+    return;
+  }
+  await request(`/api/expenses/${id}`, { method: 'DELETE' });
+}
+
+// -------------------------------------------------------------------- ajustes
+const toSettings = (row: Raw<Settings, 'monthlyBudget'>): Settings => ({
+  ...row,
+  monthlyBudget:
+    typeof row.monthlyBudget === 'string' ? parseFloat(row.monthlyBudget) : row.monthlyBudget,
+});
+
+export async function getSettings(): Promise<Settings> {
+  if (!apiIsConfigured) return { ...local.settings };
+  return toSettings(await request<Raw<Settings, 'monthlyBudget'>>('/api/settings'));
+}
+
+export async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
+  if (!apiIsConfigured) {
+    local.settings = { ...local.settings, ...patch };
+    return { ...local.settings };
+  }
+  return toSettings(
+    await request<Raw<Settings, 'monthlyBudget'>>('/api/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  );
+}
+
+// --------------------------------------------------------------------- treino
+export async function getWorkout(): Promise<WorkoutExercise[]> {
+  if (!apiIsConfigured) return [...local.workout];
+  return request<WorkoutExercise[]>('/api/workout');
+}
+
+export async function addWorkoutExercise(
+  input: Omit<WorkoutExercise, 'id'>,
+): Promise<WorkoutExercise> {
+  if (!apiIsConfigured) {
+    const ex: WorkoutExercise = { ...input, id: nextId(local.workout) };
+    local.workout = [...local.workout, ex];
+    return ex;
+  }
+  return request<WorkoutExercise>('/api/workout', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function updateWorkoutExercise(
+  id: number,
+  patch: Partial<WorkoutExercise>,
+): Promise<WorkoutExercise> {
+  if (!apiIsConfigured) {
+    local.workout = local.workout.map((e) => (e.id === id ? { ...e, ...patch } : e));
+    return local.workout.find((e) => e.id === id)!;
+  }
+  return request<WorkoutExercise>(`/api/workout/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function deleteWorkoutExercise(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.workout = local.workout.filter((e) => e.id !== id);
+    return;
+  }
+  await request(`/api/workout/${id}`, { method: 'DELETE' });
+}

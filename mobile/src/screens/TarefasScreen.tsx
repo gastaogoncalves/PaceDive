@@ -1,0 +1,348 @@
+import React, { useCallback, useMemo, useState } from 'react';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  Banner,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  EmptyState,
+  Input,
+  Loading,
+  Screen,
+  SectionLabel,
+  Txt,
+} from '../components';
+import { useResource } from '../data/useResource';
+import { apiIsConfigured, createTask, deleteTask, getTasks, updateTask } from '../data/api';
+import {
+  CATEGORY_LABEL,
+  TASK_CATEGORIES,
+  type Task,
+  type TaskCategory,
+} from '../data/types';
+import { catColor, colors, radius, spacing, touch } from '../theme';
+import { addDays, humanDate, isOverdue, todayISO } from '../lib/date';
+
+type Filter = 'abertas' | 'hoje' | 'atrasadas' | 'todas';
+
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: 'abertas', label: 'Abertas' },
+  { key: 'hoje', label: 'Hoje' },
+  { key: 'atrasadas', label: 'Atrasadas' },
+  { key: 'todas', label: 'Todas' },
+];
+
+const PRAZOS = [
+  { label: 'Hoje', value: () => todayISO() },
+  { label: 'Amanhã', value: () => addDays(todayISO(), 1) },
+  { label: 'Em uma semana', value: () => addDays(todayISO(), 7) },
+  { label: 'Sem prazo', value: () => null },
+];
+
+export function TarefasScreen() {
+  const { data: tasks, loading, refreshing, error, clearError, reload, mutate } = useResource(getTasks, [] as Task[]);
+  const [filter, setFilter] = useState<Filter>('abertas');
+  const [editing, setEditing] = useState<Task | 'novo' | null>(null);
+
+  const visible = useMemo(() => {
+    const today = todayISO();
+    return tasks.filter((t) => {
+      if (filter === 'abertas') return !t.done;
+      if (filter === 'hoje') return !t.done && t.dueDate === today;
+      if (filter === 'atrasadas') return isOverdue(t.dueDate, t.done);
+      return true;
+    });
+  }, [tasks, filter]);
+
+  const byCategory = useMemo(() => {
+    return TASK_CATEGORIES.map((cat) => ({
+      cat,
+      items: visible.filter((t) => t.category === cat),
+    })).filter((g) => g.items.length > 0);
+  }, [visible]);
+
+  const toggle = useCallback(
+    (task: Task) =>
+      mutate(
+        (prev) => prev.map((t) => (t.id === task.id ? { ...t, done: !t.done } : t)),
+        () => updateTask(task.id, { done: !task.done }),
+      ),
+    [mutate],
+  );
+
+  const remove = useCallback(
+    (task: Task) => {
+      Alert.alert('Excluir tarefa', `"${task.title}" será removida.`, [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: () =>
+            mutate(
+              (prev) => prev.filter((t) => t.id !== task.id),
+              () => deleteTask(task.id),
+            ),
+        },
+      ]);
+    },
+    [mutate],
+  );
+
+  const save = useCallback(
+    async (draft: { title: string; category: TaskCategory; dueDate: string | null }, existing: Task | null) => {
+      setEditing(null);
+      if (existing) {
+        await mutate(
+          (prev) => prev.map((t) => (t.id === existing.id ? { ...t, ...draft } : t)),
+          () => updateTask(existing.id, draft),
+        );
+      } else {
+        // sem id real ainda: cria, e só então entra na lista (ou mostra o erro)
+        try {
+          const created = await createTask(draft);
+          mutate((prev) => [created, ...prev], async () => {});
+        } catch (e) {
+          // o useResource só reverte o que ele mesmo aplicou; aqui avisamos direto
+          Alert.alert('Não consegui criar', e instanceof Error ? e.message : 'Tente de novo.');
+        }
+      }
+    },
+    [mutate],
+  );
+
+  if (loading) return <Screen><Loading /></Screen>;
+
+  const doneCount = tasks.filter((t) => t.done).length;
+
+  return (
+    <>
+      <Screen onRefresh={reload} refreshing={refreshing}>
+        {!apiIsConfigured && (
+          <Banner tone="warning" message="Dados de exemplo — configure EXPO_PUBLIC_API_URL no .env." />
+        )}
+        {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filters}
+        >
+          {FILTERS.map((f) => (
+            <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => setFilter(f.key)} />
+          ))}
+        </ScrollView>
+
+        <Button label="Nova tarefa" icon="add" full onPress={() => setEditing('novo')} />
+
+        {byCategory.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon="checkmark-done-outline"
+              title={filter === 'abertas' ? 'Tudo em dia' : 'Nada nesse filtro'}
+              body={
+                filter === 'abertas'
+                  ? `Você concluiu ${doneCount} ${doneCount === 1 ? 'tarefa' : 'tarefas'}.`
+                  : 'Experimente outro filtro.'
+              }
+              actionLabel="Criar tarefa"
+              onAction={() => setEditing('novo')}
+            />
+          </Card>
+        ) : (
+          byCategory.map(({ cat, items }) => (
+            <View key={cat} style={styles.group}>
+              <SectionLabel
+                right={
+                  <Txt variant="caption" color={colors.onSurfaceMuted}>
+                    {items.length}
+                  </Txt>
+                }
+              >
+                {CATEGORY_LABEL[cat]}
+              </SectionLabel>
+              <Card padded={false}>
+                {items.map((task, i) => (
+                  <View key={task.id}>
+                    {i > 0 && <View style={styles.divider} />}
+                    <View style={styles.row}>
+                      <Checkbox checked={task.done} onToggle={() => toggle(task)} label={task.title} />
+                      <Pressable
+                        style={styles.rowText}
+                        onPress={() => setEditing(task)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Editar ${task.title}`}
+                      >
+                        <Txt
+                          variant="bodyMedium"
+                          color={task.done ? colors.onSurfaceMuted : colors.onSurface}
+                          style={task.done && styles.struck}
+                        >
+                          {task.title}
+                        </Txt>
+                        <View style={styles.meta}>
+                          <View style={[styles.dot, { backgroundColor: catColor[cat] }]} />
+                          <Txt
+                            variant="caption"
+                            color={isOverdue(task.dueDate, task.done) ? colors.danger : colors.onSurfaceMuted}
+                          >
+                            {task.dueDate ? humanDate(task.dueDate) : 'Sem prazo'}
+                          </Txt>
+                        </View>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => remove(task)}
+                        hitSlop={12}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Excluir ${task.title}`}
+                        style={styles.trash}
+                      >
+                        <Ionicons name="trash-outline" size={18} color={colors.onSurfaceMuted} />
+                      </Pressable>
+                    </View>
+                  </View>
+                ))}
+              </Card>
+            </View>
+          ))
+        )}
+      </Screen>
+
+      <TaskSheet
+        key={editing === 'novo' ? 'novo' : (editing?.id ?? 'fechado')}
+        task={editing === 'novo' ? null : editing}
+        visible={editing !== null}
+        onClose={() => setEditing(null)}
+        onSave={save}
+      />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Criar/editar numa folha própria: antes só dava pra criar, sempre na categoria
+// "trabalho" e sempre sem prazo — os campos existiam no modelo e na API, mas
+// não havia interface pra eles.
+interface SheetProps {
+  task: Task | null;
+  visible: boolean;
+  onClose: () => void;
+  onSave: (
+    draft: { title: string; category: TaskCategory; dueDate: string | null },
+    existing: Task | null,
+  ) => void;
+}
+
+function TaskSheet({ task, visible, onClose, onSave }: SheetProps) {
+  const [title, setTitle] = useState(task?.title ?? '');
+  const [category, setCategory] = useState<TaskCategory>(task?.category ?? 'trabalho');
+  const [dueDate, setDueDate] = useState<string | null>(task?.dueDate ?? null);
+
+  const canSave = title.trim().length > 0;
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fechar" />
+      <View style={styles.sheet}>
+        <View style={styles.grabber} />
+        <Txt variant="title">{task ? 'Editar tarefa' : 'Nova tarefa'}</Txt>
+
+        <Input
+          label="O que precisa ser feito?"
+          placeholder="Ex.: Revisar base do Farol"
+          value={title}
+          onChangeText={setTitle}
+          autoFocus
+          returnKeyType="done"
+        />
+
+        <View style={styles.field}>
+          <Txt variant="caption" color={colors.onSurfaceVariant}>
+            Área
+          </Txt>
+          <View style={styles.chips}>
+            {TASK_CATEGORIES.map((c) => (
+              <Chip
+                key={c}
+                label={CATEGORY_LABEL[c]}
+                dotColor={catColor[c]}
+                selected={category === c}
+                onPress={() => setCategory(c)}
+              />
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.field}>
+          <Txt variant="caption" color={colors.onSurfaceVariant}>
+            Prazo
+          </Txt>
+          <View style={styles.chips}>
+            {PRAZOS.map((p) => {
+              const v = p.value();
+              return (
+                <Chip key={p.label} label={p.label} selected={dueDate === v} onPress={() => setDueDate(v)} />
+              );
+            })}
+          </View>
+          {dueDate && (
+            <Txt variant="caption" color={colors.onSurfaceMuted}>
+              Vence {humanDate(dueDate).toLowerCase()}
+            </Txt>
+          )}
+        </View>
+
+        <View style={styles.actions}>
+          <Button label="Cancelar" variant="secondary" onPress={onClose} style={styles.flex} />
+          <Button
+            label={task ? 'Salvar' : 'Criar'}
+            disabled={!canSave}
+            onPress={() => onSave({ title: title.trim(), category, dueDate }, task)}
+            style={styles.flex}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  filters: { gap: spacing.sm, paddingVertical: spacing.xs },
+  group: { gap: spacing.sm },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    minHeight: touch.min,
+  },
+  rowText: { flex: 1, gap: 2, justifyContent: 'center' },
+  struck: { textDecorationLine: 'line-through' },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  trash: { padding: spacing.xs },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant, marginLeft: 54 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  sheet: {
+    backgroundColor: colors.surfaceHighest,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    padding: spacing.xl,
+    paddingBottom: spacing.xxxl,
+    gap: spacing.lg,
+  },
+  grabber: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.outline,
+    alignSelf: 'center',
+    marginBottom: spacing.xs,
+  },
+  field: { gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  actions: { flexDirection: 'row', gap: spacing.md },
+  flex: { flex: 1 },
+});

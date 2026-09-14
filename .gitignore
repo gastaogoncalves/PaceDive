@@ -1,0 +1,33 @@
+# .gitignore da raiz. As subpastas api/ e mobile/ têm os seus próprios, que o git
+# aplica por cima deste — mas o que envolve credencial fica repetido aqui de
+# propósito: é barato, e um segredo commitado não se desfaz só apagando depois.
+
+# ---- segredos (NUNCA commitar) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# credenciais e vínculos de serviço
+.vercel/
+.neon
+.easignore
+
+# ---- dependências e build ----
+node_modules/
+.expo/
+dist/
+build/
+.next/
+*.tsbuildinfo
+
+# ---- android/ios gerados pelo prebuild ----
+mobile/android/
+mobile/ios/
+
+# ---- sistema/editor ----
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

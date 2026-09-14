@@ -1,0 +1,27 @@
+{
+  "cli": {
+    "version": ">= 24.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "preview": {
+      "//": "Perfil pra instalar no celular direto: gera .apk em vez de .aab (que so serve pra Play Store).",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "preview"
+    },
+    "producao": {
+      "//": "Mesma coisa, mas otimizado. Use quando parar de iterar.",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "producao"
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
