@@ -11,6 +11,8 @@ import {
   Manrope_700Bold,
 } from '@expo-google-fonts/manrope';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { LoginScreen } from './src/screens/LoginScreen';
+import { AuthProvider, useAuth } from './src/data/AuthContext';
 import { colors } from './src/theme';
 
 export default function App() {
@@ -36,7 +38,17 @@ export default function App() {
           quando você desliza da borda de baixo e some de novo sozinha. O tab bar
           continua somando o inset, que passa a ser ~0 com a barra escondida. */}
       {Platform.OS === 'android' && <NavigationBar hidden style="light" />}
-      <RootNavigator />
+      <AuthProvider>
+        <Raiz />
+      </AuthProvider>
     </SafeAreaProvider>
   );
+}
+
+// Enquanto a sessão é restaurada do keystore, segura numa tela vazia — piscar
+// o login e depois o app seria pior que esperar 100ms.
+function Raiz() {
+  const { profile, carregando } = useAuth();
+  if (carregando) return <View style={{ flex: 1, backgroundColor: colors.surface }} />;
+  return profile ? <RootNavigator /> : <LoginScreen />;
 }

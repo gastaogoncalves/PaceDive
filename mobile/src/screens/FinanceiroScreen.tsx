@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -19,59 +19,92 @@ import { useResource } from '../data/useResource';
 import {
   apiIsConfigured,
   createExpense,
+  createIncome,
   deleteExpense,
+  deleteIncome,
   getExpenses,
-  getSettings,
+  getIncomes,
+  getInvestments,
 } from '../data/api';
-import type { Expense, ExpenseType, Settings } from '../data/types';
+import type { Expense, ExpenseType, Income, Investment } from '../data/types';
 import { colors, radius, spacing } from '../theme';
-import { money } from '../lib/date';
+import { money, todayISO } from '../lib/date';
 
 interface Financeiro {
   expenses: Expense[];
-  settings: Settings;
+  incomes: Income[];
+  investments: Investment[];
 }
 
-const EMPTY: Financeiro = { expenses: [], settings: { monthlyBudget: 0, displayName: '' } };
+const VAZIO: Financeiro = { expenses: [], incomes: [], investments: [] };
 
-const fetchAll = async (): Promise<Financeiro> => {
-  const [expenses, settings] = await Promise.all([getExpenses(), getSettings()]);
-  return { expenses, settings };
+const MESES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+
+const mesAtual = () => todayISO().slice(0, 7); // 'AAAA-MM'
+
+function deslocaMes(mes: string, delta: number): string {
+  const [ano, m] = mes.split('-').map(Number);
+  const d = new Date(ano, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+const rotuloMes = (mes: string) => {
+  const [ano, m] = mes.split('-').map(Number);
+  return `${MESES[m - 1]} de ${ano}`;
 };
 
-const TIPO_LABEL: Record<ExpenseType, string> = { fixo: 'Fixo', variavel: 'Variável' };
+type Lancamento = { kind: 'entrada' | 'saida'; id: number };
 
 export function FinanceiroScreen() {
-  const { data, loading, refreshing, error, clearError, reload, mutate } = useResource(fetchAll, EMPTY);
-  const [desc, setDesc] = useState('');
-  const [valor, setValor] = useState('');
-  const [tipo, setTipo] = useState<ExpenseType>('variavel');
+  const [mes, setMes] = useState(mesAtual());
 
-  const { fixos, variaveis, total } = useMemo(() => {
-    const fixos = data.expenses.filter((e) => e.type === 'fixo');
-    const variaveis = data.expenses.filter((e) => e.type === 'variavel');
+  // refaz o fetch quando o mês muda — por isso o fetcher depende de `mes`
+  const buscar = useCallback(async (): Promise<Financeiro> => {
+    const [expenses, incomes, investments] = await Promise.all([
+      getExpenses(mes),
+      getIncomes(mes),
+      getInvestments(),
+    ]);
+    return { expenses, incomes, investments };
+  }, [mes]);
+
+  const { data, loading, refreshing, error, clearError, reload, mutate } = useResource(buscar, VAZIO);
+  const [novo, setNovo] = useState<'entrada' | 'saida' | null>(null);
+
+  const resumo = useMemo(() => {
+    const entradas = data.incomes.reduce((s, i) => s + i.amount, 0);
+    const saidas = data.expenses.reduce((s, e) => s + e.amount, 0);
+    const fixos = data.expenses.filter((e) => e.type === 'fixo').reduce((s, e) => s + e.amount, 0);
+    const investido = data.investments.reduce((s, i) => s + i.amount, 0);
     return {
+      entradas,
+      saidas,
       fixos,
-      variaveis,
-      total: data.expenses.reduce((s, e) => s + e.amount, 0),
+      variaveis: saidas - fixos,
+      saldo: entradas - saidas,
+      investido,
+      // quanto da renda o gasto consome — a métrica que realmente importa
+      consumo: entradas > 0 ? saidas / entradas : 0,
     };
-  }, [data.expenses]);
+  }, [data]);
 
-  const budget = data.settings.monthlyBudget || 0;
-  const restante = budget - total;
-  const estourou = budget > 0 && total > budget;
-
-  const remove = useCallback(
-    (exp: Expense) => {
-      Alert.alert('Excluir gasto', `"${exp.desc}" será removido.`, [
+  const excluir = useCallback(
+    (l: Lancamento, nome: string) => {
+      Alert.alert('Excluir', `"${nome}" será removido.`, [
         { text: 'Cancelar', style: 'cancel' },
         {
           text: 'Excluir',
           style: 'destructive',
           onPress: () =>
             mutate(
-              (prev) => ({ ...prev, expenses: prev.expenses.filter((e) => e.id !== exp.id) }),
-              () => deleteExpense(exp.id),
+              (prev) =>
+                l.kind === 'saida'
+                  ? { ...prev, expenses: prev.expenses.filter((e) => e.id !== l.id) }
+                  : { ...prev, incomes: prev.incomes.filter((i) => i.id !== l.id) },
+              () => (l.kind === 'saida' ? deleteExpense(l.id) : deleteIncome(l.id)),
             ),
         },
       ]);
@@ -79,154 +112,406 @@ export function FinanceiroScreen() {
     [mutate],
   );
 
-  const add = useCallback(async () => {
-    // aceita "12,50" e "12.50"
+  if (loading) return <Screen><Loading /></Screen>;
+
+  const negativo = resumo.saldo < 0;
+  const porGrupo = [
+    { titulo: 'Fixos', cor: colors.blue, itens: data.expenses.filter((e) => e.type === 'fixo') },
+    { titulo: 'Variáveis', cor: colors.orange, itens: data.expenses.filter((e) => e.type === 'variavel') },
+  ];
+
+  return (
+    <>
+      <Screen onRefresh={reload} refreshing={refreshing}>
+        {!apiIsConfigured && (
+          <Banner tone="warning" message="Dados de exemplo — configure EXPO_PUBLIC_API_URL no .env." />
+        )}
+        {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
+
+        {/* --------------------------------------------------- navegar mês */}
+        <View style={styles.mesNav}>
+          <Pressable
+            onPress={() => setMes(deslocaMes(mes, -1))}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Mês anterior"
+          >
+            <Ionicons name="chevron-back" size={22} color={colors.onSurfaceVariant} />
+          </Pressable>
+          <Pressable onPress={() => setMes(mesAtual())} accessibilityRole="button">
+            <Txt variant="heading" center>
+              {rotuloMes(mes)}
+            </Txt>
+            {mes !== mesAtual() && (
+              <Txt variant="caption" color={colors.primary} center>
+                voltar pro mês atual
+              </Txt>
+            )}
+          </Pressable>
+          <Pressable
+            onPress={() => setMes(deslocaMes(mes, 1))}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Próximo mês"
+          >
+            <Ionicons name="chevron-forward" size={22} color={colors.onSurfaceVariant} />
+          </Pressable>
+        </View>
+
+        {/* ------------------------------------------- a dinâmica do mês */}
+        <Card>
+          <Txt variant="caption" color={colors.onSurfaceMuted}>
+            SALDO DO MÊS
+          </Txt>
+          <Txt variant="numericLarge" color={negativo ? colors.danger : colors.success}>
+            {negativo ? '−' : '+'} {money(Math.abs(resumo.saldo))}
+          </Txt>
+
+          <View style={styles.fluxo}>
+            <View style={styles.fluxoItem}>
+              <View style={styles.fluxoLabel}>
+                <Ionicons name="arrow-down-circle" size={15} color={colors.success} />
+                <Txt variant="caption" color={colors.onSurfaceMuted}>
+                  Entrou
+                </Txt>
+              </View>
+              <Txt variant="numeric" color={colors.success}>
+                {money(resumo.entradas)}
+              </Txt>
+            </View>
+            <View style={styles.divisorV} />
+            <View style={styles.fluxoItem}>
+              <View style={styles.fluxoLabel}>
+                <Ionicons name="arrow-up-circle" size={15} color={colors.danger} />
+                <Txt variant="caption" color={colors.onSurfaceMuted}>
+                  Saiu
+                </Txt>
+              </View>
+              <Txt variant="numeric" color={colors.danger}>
+                {money(resumo.saidas)}
+              </Txt>
+            </View>
+          </View>
+
+          {resumo.entradas > 0 && (
+            <>
+              <View style={{ marginTop: spacing.lg, marginBottom: spacing.sm }}>
+                <ProgressBar
+                  value={resumo.consumo}
+                  color={resumo.consumo > 1 ? colors.danger : resumo.consumo > 0.8 ? colors.warning : colors.success}
+                  label={`Você gastou ${Math.round(resumo.consumo * 100)}% do que entrou`}
+                />
+              </View>
+              <Txt variant="caption" color={colors.onSurfaceVariant}>
+                Os gastos consumiram {Math.round(resumo.consumo * 100)}% do que entrou.
+                {resumo.fixos > 0 && resumo.entradas > 0
+                  ? ` Só os fixos já pegam ${Math.round((resumo.fixos / resumo.entradas) * 100)}%.`
+                  : ''}
+              </Txt>
+            </>
+          )}
+        </Card>
+
+        <View style={styles.acoes}>
+          <Button
+            label="Entrada"
+            icon="add"
+            variant="secondary"
+            onPress={() => setNovo('entrada')}
+            style={styles.flex}
+          />
+          <Button label="Gasto" icon="add" onPress={() => setNovo('saida')} style={styles.flex} />
+        </View>
+
+        {/* ------------------------------------------------ investimentos */}
+        <SectionLabel
+          right={
+            <Txt variant="caption" color={colors.onSurfaceMuted}>
+              {data.investments.length} posições
+            </Txt>
+          }
+        >
+          Investimentos
+        </SectionLabel>
+
+        <Card>
+          <View style={styles.investHead}>
+            <IconBadge icon="trending-up" color={colors.green} size={38} />
+            <View style={styles.flex}>
+              <Txt variant="numericLarge">{money(resumo.investido)}</Txt>
+              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                {resumo.entradas > 0
+                  ? `${(resumo.investido / resumo.entradas).toFixed(1)}x o que entra por mês`
+                  : 'total aplicado'}
+              </Txt>
+            </View>
+          </View>
+
+          {data.investments.length > 0 && <View style={styles.divisorH} />}
+
+          {data.investments.map((inv, i) => (
+            <View key={inv.id} style={[styles.investRow, i > 0 && styles.investRowSep]}>
+              <View style={styles.flex}>
+                <Txt variant="bodyMedium">{inv.institution}</Txt>
+                <Txt variant="caption" color={colors.onSurfaceMuted}>
+                  {inv.product}
+                  {inv.rate ? ` · ${inv.rate}` : ''}
+                </Txt>
+              </View>
+              <Txt variant="numeric" color={colors.onSurfaceVariant}>
+                {money(inv.amount)}
+              </Txt>
+            </View>
+          ))}
+        </Card>
+
+        {/* ----------------------------------------------------- entradas */}
+        <SectionLabel
+          right={
+            <Txt variant="caption" color={colors.success}>
+              {money(resumo.entradas)}
+            </Txt>
+          }
+        >
+          Entradas
+        </SectionLabel>
+        <Card padded={false}>
+          {data.incomes.length === 0 ? (
+            <View style={{ padding: spacing.lg }}>
+              <EmptyState icon="wallet-outline" title="Nenhuma entrada no mês" />
+            </View>
+          ) : (
+            data.incomes.map((inc, i) => (
+              <View key={inc.id}>
+                {i > 0 && <View style={styles.divisorH} />}
+                <View style={styles.linha}>
+                  <IconBadge icon="arrow-down" color={colors.green} size={34} />
+                  <View style={styles.flex}>
+                    <Txt variant="bodyMedium" numberOfLines={1}>
+                      {inc.desc}
+                    </Txt>
+                    {inc.recurring && (
+                      <Txt variant="caption" color={colors.onSurfaceMuted}>
+                        todo mês
+                      </Txt>
+                    )}
+                  </View>
+                  <Txt variant="numeric" color={colors.success}>
+                    {money(inc.amount)}
+                  </Txt>
+                  <Pressable
+                    onPress={() => excluir({ kind: 'entrada', id: inc.id }, inc.desc)}
+                    hitSlop={12}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Excluir ${inc.desc}`}
+                  >
+                    <Ionicons name="trash-outline" size={18} color={colors.onSurfaceMuted} />
+                  </Pressable>
+                </View>
+              </View>
+            ))
+          )}
+        </Card>
+
+        {/* ------------------------------------------------------- saídas */}
+        {porGrupo.map((g) => (
+          <View key={g.titulo} style={styles.grupo}>
+            <SectionLabel
+              right={
+                <Txt variant="caption" color={colors.onSurfaceMuted}>
+                  {money(g.itens.reduce((s, e) => s + e.amount, 0))}
+                </Txt>
+              }
+            >
+              {g.titulo}
+            </SectionLabel>
+            <Card padded={false}>
+              {g.itens.length === 0 ? (
+                <View style={{ padding: spacing.lg }}>
+                  <EmptyState icon="receipt-outline" title={`Sem gastos ${g.titulo.toLowerCase()}`} />
+                </View>
+              ) : (
+                g.itens.map((e, i) => (
+                  <View key={e.id}>
+                    {i > 0 && <View style={styles.divisorH} />}
+                    <View style={styles.linha}>
+                      <IconBadge
+                        icon={e.recurring ? 'repeat' : 'cart-outline'}
+                        color={g.cor}
+                        size={34}
+                      />
+                      <View style={styles.flex}>
+                        <Txt variant="bodyMedium" numberOfLines={1}>
+                          {e.desc}
+                        </Txt>
+                        <Txt variant="caption" color={colors.onSurfaceMuted}>
+                          {e.recurring ? 'todo mês' : e.date.split('-').reverse().slice(0, 2).join('/')}
+                        </Txt>
+                      </View>
+                      <Txt variant="numeric" color={colors.onSurfaceVariant}>
+                        {money(e.amount)}
+                      </Txt>
+                      <Pressable
+                        onPress={() => excluir({ kind: 'saida', id: e.id }, e.desc)}
+                        hitSlop={12}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Excluir ${e.desc}`}
+                      >
+                        <Ionicons name="trash-outline" size={18} color={colors.onSurfaceMuted} />
+                      </Pressable>
+                    </View>
+                  </View>
+                ))
+              )}
+            </Card>
+          </View>
+        ))}
+      </Screen>
+
+      <LancamentoSheet
+        key={novo ?? 'fechado'}
+        kind={novo}
+        onClose={() => setNovo(null)}
+        onSalvo={reload}
+      />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+function LancamentoSheet({
+  kind,
+  onClose,
+  onSalvo,
+}: {
+  kind: 'entrada' | 'saida' | null;
+  onClose: () => void;
+  onSalvo: () => void;
+}) {
+  const [desc, setDesc] = useState('');
+  const [valor, setValor] = useState('');
+  const [tipo, setTipo] = useState<ExpenseType>('variavel');
+  const [recorrente, setRecorrente] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+
+  async function salvar() {
+    // aceita "1.234,56" e "1234.56"
     const amount = parseFloat(valor.replace(/\./g, '').replace(',', '.'));
     if (!desc.trim() || !Number.isFinite(amount) || amount <= 0) {
       Alert.alert('Faltou preencher', 'Informe uma descrição e um valor maior que zero.');
       return;
     }
-    setDesc('');
-    setValor('');
+    setSalvando(true);
     try {
-      const created = await createExpense({ desc: desc.trim(), amount, type: tipo });
-      mutate((prev) => ({ ...prev, expenses: [created, ...prev.expenses] }), async () => {});
+      if (kind === 'entrada') {
+        await createIncome({ desc: desc.trim(), amount, date: todayISO(), recurring: recorrente });
+      } else {
+        await createExpense({
+          desc: desc.trim(),
+          amount,
+          type: tipo,
+          date: todayISO(),
+          recurring: recorrente,
+        });
+      }
+      onClose();
+      onSalvo();
     } catch (e) {
-      Alert.alert('Não consegui lançar', e instanceof Error ? e.message : 'Tente de novo.');
+      Alert.alert('Não consegui salvar', e instanceof Error ? e.message : 'Tente de novo.');
+    } finally {
+      setSalvando(false);
     }
-  }, [desc, valor, tipo, mutate]);
+  }
 
-  if (loading) return <Screen><Loading /></Screen>;
-
-  const grupos: { titulo: string; cor: string; itens: Expense[] }[] = [
-    { titulo: 'Fixos', cor: colors.blue, itens: fixos },
-    { titulo: 'Variáveis', cor: colors.green, itens: variaveis },
-  ];
+  const entrada = kind === 'entrada';
 
   return (
-    <Screen onRefresh={reload} refreshing={refreshing}>
-      {!apiIsConfigured && (
-        <Banner tone="warning" message="Dados de exemplo — configure EXPO_PUBLIC_API_URL no .env." />
-      )}
-      {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
+    <Modal visible={kind !== null} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fechar" />
+      <View style={styles.sheet}>
+        <View style={styles.grabber} />
+        <Txt variant="title">{entrada ? 'Nova entrada' : 'Novo gasto'}</Txt>
 
-      <Card>
-        <Txt variant="caption" color={colors.onSurfaceMuted}>
-          TOTAL LANÇADO
-        </Txt>
-        <Txt variant="numericLarge" color={estourou ? colors.danger : colors.onSurface}>
-          {money(total)}
-        </Txt>
-        <View style={{ marginTop: spacing.md, marginBottom: spacing.sm }}>
-          <ProgressBar
-            value={budget > 0 ? total / budget : 0}
-            color={estourou ? colors.danger : colors.green}
-            label={`Gasto: ${money(total)} de ${money(budget)}`}
-          />
-        </View>
-        <Txt variant="callout" color={estourou ? colors.danger : colors.onSurfaceVariant}>
-          {budget === 0
-            ? 'Defina um orçamento no Perfil pra acompanhar o quanto sobra.'
-            : estourou
-              ? `${money(Math.abs(restante))} acima do orçamento de ${money(budget)}.`
-              : `${money(restante)} disponíveis de ${money(budget)}.`}
-        </Txt>
-      </Card>
-
-      <View style={styles.split}>
-        {grupos.map((g) => (
-          <Card key={g.titulo} style={styles.flex}>
-            <View style={[styles.dot, { backgroundColor: g.cor }]} />
-            <Txt variant="caption" color={colors.onSurfaceMuted} style={{ marginTop: spacing.sm }}>
-              {g.titulo.toUpperCase()}
-            </Txt>
-            <Txt variant="numeric">{money(g.itens.reduce((s, e) => s + e.amount, 0))}</Txt>
-          </Card>
-        ))}
-      </View>
-
-      <SectionLabel>Novo lançamento</SectionLabel>
-      <Card>
-        <Input label="Descrição" placeholder="Ex.: Mercado" value={desc} onChangeText={setDesc} />
-        <View style={{ height: spacing.md }} />
         <Input
-          label="Valor (R$)"
-          placeholder="0,00"
-          value={valor}
-          onChangeText={setValor}
-          keyboardType="decimal-pad"
+          label="Descrição"
+          placeholder={entrada ? 'Ex.: Freela' : 'Ex.: Mercado'}
+          value={desc}
+          onChangeText={setDesc}
+          autoFocus
         />
-        <View style={styles.chips}>
-          {(['variavel', 'fixo'] as ExpenseType[]).map((t) => (
-            <Chip key={t} label={TIPO_LABEL[t]} selected={tipo === t} onPress={() => setTipo(t)} />
-          ))}
-        </View>
-        <Button label="Lançar gasto" icon="add" full onPress={add} />
-      </Card>
+        <Input label="Valor (R$)" placeholder="0,00" value={valor} onChangeText={setValor} keyboardType="decimal-pad" />
 
-      {grupos.map((g) => (
-        <View key={g.titulo} style={styles.group}>
-          <SectionLabel
-            right={
-              <Txt variant="caption" color={colors.onSurfaceMuted}>
-                {g.itens.length}
-              </Txt>
-            }
-          >
-            {g.titulo}
-          </SectionLabel>
-          <Card padded={false}>
-            {g.itens.length === 0 ? (
-              <View style={{ padding: spacing.lg }}>
-                <EmptyState icon="receipt-outline" title={`Sem gastos ${g.titulo.toLowerCase()}`} />
-              </View>
-            ) : (
-              g.itens.map((e, i) => (
-                <View key={e.id}>
-                  {i > 0 && <View style={styles.divider} />}
-                  <View style={styles.row}>
-                    <IconBadge
-                      icon={e.type === 'fixo' ? 'repeat-outline' : 'cart-outline'}
-                      color={g.cor}
-                      size={34}
-                    />
-                    <Txt variant="bodyMedium" style={styles.flex} numberOfLines={1}>
-                      {e.desc}
-                    </Txt>
-                    <Txt variant="numeric" color={colors.onSurfaceVariant}>
-                      {money(e.amount)}
-                    </Txt>
-                    <Pressable
-                      onPress={() => remove(e)}
-                      hitSlop={12}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Excluir ${e.desc}`}
-                    >
-                      <Ionicons name="trash-outline" size={18} color={colors.onSurfaceMuted} />
-                    </Pressable>
-                  </View>
-                </View>
-              ))
-            )}
-          </Card>
+        {!entrada && (
+          <View style={styles.chips}>
+            {(['variavel', 'fixo'] as ExpenseType[]).map((t) => (
+              <Chip
+                key={t}
+                label={t === 'fixo' ? 'Fixo' : 'Variável'}
+                selected={tipo === t}
+                onPress={() => setTipo(t)}
+              />
+            ))}
+          </View>
+        )}
+
+        <Pressable
+          onPress={() => setRecorrente((r) => !r)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: recorrente }}
+          style={styles.recorrente}
+        >
+          <Ionicons
+            name={recorrente ? 'checkbox' : 'square-outline'}
+            size={22}
+            color={recorrente ? colors.primary : colors.onSurfaceMuted}
+          />
+          <View style={styles.flex}>
+            <Txt variant="bodyMedium">Repete todo mês</Txt>
+            <Txt variant="caption" color={colors.onSurfaceMuted}>
+              Aparece nos próximos meses sem você redigitar
+            </Txt>
+          </View>
+        </Pressable>
+
+        <View style={styles.acoes}>
+          <Button label="Cancelar" variant="secondary" onPress={onClose} style={styles.flex} />
+          <Button label="Salvar" loading={salvando} onPress={salvar} style={styles.flex} />
         </View>
-      ))}
-    </Screen>
+      </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  split: { flexDirection: 'row', gap: spacing.md },
-  dot: { width: 10, height: 10, borderRadius: radius.pill },
-  chips: { flexDirection: 'row', gap: spacing.sm, marginVertical: spacing.lg },
-  group: { gap: spacing.sm },
-  row: {
+  mesNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  fluxo: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg },
+  fluxoItem: { flex: 1, gap: 2 },
+  fluxoLabel: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  divisorV: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.outlineVariant },
+  divisorH: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant },
+  acoes: { flexDirection: 'row', gap: spacing.md },
+  investHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
+  investRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  investRowSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outlineVariant },
+  grupo: { gap: spacing.sm },
+  linha: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant, marginLeft: 62 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  sheet: {
+    backgroundColor: colors.surfaceHighest,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    padding: spacing.xl,
+    paddingBottom: spacing.xxxl,
+    gap: spacing.lg,
+  },
+  grabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.outline, alignSelf: 'center' },
+  chips: { flexDirection: 'row', gap: spacing.sm },
+  recorrente: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

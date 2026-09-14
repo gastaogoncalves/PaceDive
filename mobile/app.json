@@ -31,7 +31,8 @@
         {
           "enforceContrast": false
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "backgroundColor": "#131118"
   }

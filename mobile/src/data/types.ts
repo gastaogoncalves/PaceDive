@@ -57,6 +57,10 @@ export type ExpenseType = 'fixo' | 'variavel';
 export interface Expense {
   id: number;
   desc: string;
+  /** Data do gasto (YYYY-MM-DD) — separada de createdAt. */
+  date: string;
+  /** Repete todo mês: a listagem projeta sem você redigitar. */
+  recurring: boolean;
   // A coluna é `numeric` no Postgres e o driver devolve STRING em JSON.
   // A camada de api.ts normaliza pra number antes de chegar nas telas —
   // sem isso, qualquer .toFixed() aqui quebraria em runtime.
@@ -90,4 +94,25 @@ export interface WorkoutExercise {
   position: number;
   /** Carga em kg. numeric no Postgres chega como string — api.ts normaliza. */
   weight: number | null;
+}
+
+export interface Profile {
+  id: number;
+  name: string;
+}
+
+export interface Income {
+  id: number;
+  desc: string;
+  amount: number; // numeric -> normalizado em api.ts
+  date: string; // YYYY-MM-DD
+  recurring: boolean;
+}
+
+export interface Investment {
+  id: number;
+  institution: string;
+  product: string;
+  rate: string | null; // ex.: '130% do CDI'
+  amount: number;
 }

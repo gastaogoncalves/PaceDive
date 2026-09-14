@@ -44,11 +44,10 @@ export const mockNotes: Note[] = [
 ];
 
 export const mockExpenses: Expense[] = [
-  { id: 1, desc: 'Aluguel', amount: 1200, type: 'fixo' },
-  { id: 2, desc: 'Internet', amount: 110, type: 'fixo' },
-  { id: 3, desc: 'Academia', amount: 99.9, type: 'fixo' },
-  { id: 4, desc: 'Mercado', amount: 430.5, type: 'variavel' },
-  { id: 5, desc: 'Uber', amount: 86.4, type: 'variavel' },
+  { id: 1, desc: 'Aluguel', amount: 1200, type: 'fixo', date: '2026-09-05', recurring: true },
+  { id: 2, desc: 'Internet', amount: 110, type: 'fixo', date: '2026-09-08', recurring: true },
+  { id: 3, desc: 'Mercado', amount: 430.5, type: 'variavel', date: '2026-09-10', recurring: false },
+  { id: 4, desc: 'Uber', amount: 86.4, type: 'variavel', date: '2026-09-12', recurring: false },
 ];
 
 export const mockSettings: Settings = { monthlyBudget: 2500, displayName: 'Gastão Victor' };

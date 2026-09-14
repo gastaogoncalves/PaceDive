@@ -13,6 +13,7 @@ import {
 } from '../components';
 import { useResource } from '../data/useResource';
 import { apiIsConfigured, getSettings, updateSettings } from '../data/api';
+import { useAuth } from '../data/AuthContext';
 import type { Settings } from '../data/types';
 import { colors, radius, spacing } from '../theme';
 import { money } from '../lib/date';
@@ -20,6 +21,7 @@ import { money } from '../lib/date';
 const EMPTY: Settings = { monthlyBudget: 0, displayName: '' };
 
 export function PerfilScreen() {
+  const { profile, sair } = useAuth();
   const { data, loading, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
   const [nome, setNome] = useState('');
   const [orcamento, setOrcamento] = useState('');
@@ -92,6 +94,21 @@ export function PerfilScreen() {
         />
         <View style={{ height: spacing.lg }} />
         <Button label={salvo ? 'Salvo' : 'Salvar'} icon={salvo ? 'checkmark' : undefined} loading={salvando} full onPress={salvar} />
+      </Card>
+
+      <SectionLabel>Sessão</SectionLabel>
+      <Card>
+        <View style={styles.statusRow}>
+          <IconBadge icon="person-circle-outline" color={colors.primary} size={36} />
+          <View style={styles.flex}>
+            <Txt variant="bodyMedium">{profile?.name ?? '—'}</Txt>
+            <Txt variant="caption" color={colors.onSurfaceMuted}>
+              Perfil ativo
+            </Txt>
+          </View>
+        </View>
+        <View style={{ height: spacing.lg }} />
+        <Button label="Sair" icon="log-out-outline" variant="danger" full onPress={sair} />
       </Card>
 
       <SectionLabel>Conexão</SectionLabel>

@@ -1,4 +1,16 @@
-import { AppEvent, Expense, Habit, Note, Settings, Task, WorkoutExercise } from './types';
+import {
+  AppEvent,
+  Expense,
+  Habit,
+  Income,
+  Investment,
+  Note,
+  Profile,
+  Settings,
+  Task,
+  WorkoutExercise,
+} from './types';
+import { tokenAtual } from './session';
 import {
   mockEvents,
   mockExpenses,
@@ -26,6 +38,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       headers: {
         'Content-Type': 'application/json',
         ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
+        // identifica QUAL perfil está pedindo; sem ele a API usa o perfil 1
+        ...(tokenAtual() ? { 'x-profile-token': tokenAtual()! } : {}),
         ...options.headers,
       },
     });
@@ -55,6 +69,8 @@ const local = {
   expenses: [...mockExpenses],
   settings: { ...mockSettings },
   workout: [] as WorkoutExercise[],
+  incomes: [] as Income[],
+  investments: [] as Investment[],
 };
 
 const nextId = (rows: { id: number }[]) => Math.max(0, ...rows.map((r) => r.id)) + 1;
@@ -188,9 +204,10 @@ const toExpense = (row: Raw<Expense, 'amount'>): Expense => ({
   amount: typeof row.amount === 'string' ? parseFloat(row.amount) : row.amount,
 });
 
-export async function getExpenses(): Promise<Expense[]> {
+export async function getExpenses(mes?: string): Promise<Expense[]> {
   if (!apiIsConfigured) return [...local.expenses];
-  return (await request<Raw<Expense, 'amount'>[]>('/api/expenses')).map(toExpense);
+  const q = mes ? `?mes=${mes}` : '';
+  return (await request<Raw<Expense, 'amount'>[]>(`/api/expenses${q}`)).map(toExpense);
 }
 
 export async function createExpense(input: Omit<Expense, 'id'>): Promise<Expense> {
@@ -296,4 +313,98 @@ export async function deleteWorkoutExercise(id: number): Promise<void> {
     return;
   }
   await request(`/api/workout/${id}`, { method: 'DELETE' });
+}
+
+// -------------------------------------------------------------------- perfis
+export async function getProfiles(): Promise<Profile[]> {
+  if (!apiIsConfigured) return [{ id: 1, name: 'Offline' }];
+  return request<Profile[]>('/api/profiles');
+}
+
+export async function createProfile(name: string, password: string): Promise<Profile> {
+  return request<Profile>('/api/profiles', {
+    method: 'POST',
+    body: JSON.stringify({ name, password }),
+  });
+}
+
+export async function login(
+  name: string,
+  password: string,
+): Promise<{ token: string; profile: Profile }> {
+  return request<{ token: string; profile: Profile }>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ name, password }),
+  });
+}
+
+export async function logout(): Promise<void> {
+  await request('/api/auth/logout', { method: 'POST' }).catch(() => {});
+}
+
+// ------------------------------------------------------------------ entradas
+const toIncome = (row: Raw<Income, 'amount'>): Income => ({
+  ...row,
+  amount: typeof row.amount === 'string' ? parseFloat(row.amount) : row.amount,
+});
+
+export async function getIncomes(mes?: string): Promise<Income[]> {
+  if (!apiIsConfigured) return [...local.incomes];
+  const q = mes ? `?mes=${mes}` : '';
+  return (await request<Raw<Income, 'amount'>[]>(`/api/incomes${q}`)).map(toIncome);
+}
+
+export async function createIncome(input: Omit<Income, 'id'>): Promise<Income> {
+  if (!apiIsConfigured) {
+    const inc: Income = { ...input, id: nextId(local.incomes) };
+    local.incomes = [inc, ...local.incomes];
+    return inc;
+  }
+  return toIncome(
+    await request<Raw<Income, 'amount'>>('/api/incomes', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  );
+}
+
+export async function deleteIncome(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.incomes = local.incomes.filter((i) => i.id !== id);
+    return;
+  }
+  await request(`/api/incomes/${id}`, { method: 'DELETE' });
+}
+
+// ------------------------------------------------------------- investimentos
+const toInvestment = (row: Raw<Investment, 'amount'>): Investment => ({
+  ...row,
+  amount: typeof row.amount === 'string' ? parseFloat(row.amount) : row.amount,
+});
+
+export async function getInvestments(): Promise<Investment[]> {
+  if (!apiIsConfigured) return [...local.investments];
+  return (await request<Raw<Investment, 'amount'>[]>('/api/investments')).map(toInvestment);
+}
+
+export async function createInvestment(input: Omit<Investment, 'id'>): Promise<Investment> {
+  if (!apiIsConfigured) {
+    const inv: Investment = { ...input, id: nextId(local.investments) };
+    local.investments = [inv, ...local.investments];
+    return inv;
+  }
+  return toInvestment(
+    await request<Raw<Investment, 'amount'>>('/api/investments', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  );
+}
+
+export async function deleteInvestment(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.investments = local.investments.filter((i) => i.id !== id);
+    return;
+  }
+  await request(`/api/investments/${id}`, { method: 'DELETE' });
 }

@@ -1,0 +1,182 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Banner, Button, Card, IconBadge, Input, Loading, Txt } from '../components';
+import { useAuth } from '../data/AuthContext';
+import { apiIsConfigured, getProfiles } from '../data/api';
+import type { Profile } from '../data/types';
+import { colors, radius, spacing } from '../theme';
+
+// Sem nenhum perfil cadastrado, a tela já abre em modo "criar" — não faz
+// sentido pedir login antes de existir alguém pra logar.
+export function LoginScreen() {
+  const { entrar, criar } = useAuth();
+  const [perfis, setPerfis] = useState<Profile[] | null>(null);
+  const [criando, setCriando] = useState(false);
+  const [nome, setNome] = useState('');
+  const [senha, setSenha] = useState('');
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    getProfiles()
+      .then((p) => {
+        setPerfis(p);
+        if (p.length === 0) setCriando(true);
+        else if (p.length === 1) setNome(p[0].name);
+      })
+      .catch(() => setPerfis([]));
+  }, []);
+
+  const enviar = useCallback(async () => {
+    if (!nome.trim() || !senha) {
+      setErro('Preencha nome e senha.');
+      return;
+    }
+    setEnviando(true);
+    setErro(null);
+    try {
+      if (criando) await criar(nome.trim(), senha);
+      else await entrar(nome.trim(), senha);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não consegui entrar.');
+      setSenha('');
+    } finally {
+      setEnviando(false);
+    }
+  }, [nome, senha, criando, criar, entrar]);
+
+  if (perfis === null) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <Loading />
+      </SafeAreaView>
+    );
+  }
+
+  const primeiroAcesso = perfis.length === 0;
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.wrap}>
+          <View style={styles.marca}>
+            <IconBadge icon="sparkles" color={colors.primary} size={56} />
+            <Txt variant="display" center style={{ marginTop: spacing.lg }}>
+              Rotina
+            </Txt>
+            <Txt variant="callout" color={colors.onSurfaceVariant} center>
+              {primeiroAcesso
+                ? 'Crie seu perfil pra começar'
+                : criando
+                  ? 'Novo perfil'
+                  : 'Entre pra continuar'}
+            </Txt>
+          </View>
+
+          {!apiIsConfigured && (
+            <Banner
+              tone="warning"
+              message="Sem API configurada — perfis não funcionam offline."
+            />
+          )}
+          {erro && <Banner tone="danger" message={erro} onDismiss={() => setErro(null)} />}
+
+          <Card>
+            {/* Com poucos perfis, mostrar os nomes é mais rápido que digitar */}
+            {!criando && perfis.length > 1 && (
+              <View style={styles.perfis}>
+                {perfis.map((p) => (
+                  <Pressable
+                    key={p.id}
+                    onPress={() => setNome(p.name)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: nome === p.name }}
+                    accessibilityLabel={`Perfil ${p.name}`}
+                    style={[styles.perfil, nome === p.name && styles.perfilOn]}
+                  >
+                    <Txt
+                      variant="bodyMedium"
+                      color={nome === p.name ? colors.onPrimaryContainer : colors.onSurfaceVariant}
+                    >
+                      {p.name}
+                    </Txt>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+
+            {(criando || perfis.length <= 1) && (
+              <>
+                <Input
+                  label="Perfil"
+                  placeholder="Seu nome"
+                  value={nome}
+                  onChangeText={setNome}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                />
+                <View style={{ height: spacing.lg }} />
+              </>
+            )}
+
+            <Input
+              label="Senha"
+              placeholder={criando ? 'Mínimo 4 caracteres' : '••••••'}
+              value={senha}
+              onChangeText={setSenha}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="off"
+              onSubmitEditing={enviar}
+              returnKeyType="go"
+            />
+
+            <View style={{ height: spacing.xl }} />
+            <Button
+              label={criando ? 'Criar e entrar' : 'Entrar'}
+              loading={enviando}
+              full
+              onPress={enviar}
+            />
+          </Card>
+
+          {!primeiroAcesso && (
+            <Pressable
+              onPress={() => {
+                setCriando((c) => !c);
+                setErro(null);
+                setSenha('');
+                if (!criando) setNome('');
+              }}
+              hitSlop={12}
+              accessibilityRole="button"
+            >
+              <Txt variant="caption" color={colors.primary} center>
+                {criando ? 'Já tenho perfil — entrar' : 'Criar outro perfil'}
+              </Txt>
+            </Pressable>
+          )}
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.surface },
+  flex: { flex: 1 },
+  wrap: { flex: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.lg },
+  marca: { alignItems: 'center', marginBottom: spacing.lg },
+  perfis: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg },
+  perfil: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceHigh,
+  },
+  perfilOn: { backgroundColor: colors.primaryContainer },
+});
