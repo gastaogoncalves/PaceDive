@@ -1,3 +1,11 @@
+// ATENÇÃO: este script insere dados FICTÍCIOS (aluguel, internet, mercado,
+// tarefas e eventos de exemplo). Ele existiu pra dar o que ver numa base
+// vazia, mas o banco agora tem dados REAIS do Gastão — rodar isto de novo
+// polui o financeiro com contas que ele não tem.
+//
+// Só rode contra uma base nova/descartável, e com SEED_FICTICIO=1:
+//   SEED_FICTICIO=1 npm run db:seed
+
 // Popula o banco com os mesmos dados de exemplo do protótipo (Main.dc.html),
 // só pra você ter algo pra ver assim que conectar o app na API de verdade.
 //
@@ -9,6 +17,14 @@ import { neon } from '@neondatabase/serverless';
 import { tasks, habits, events, notes, expenses, settings } from '../src/db/schema';
 
 async function main() {
+  if (process.env.SEED_FICTICIO !== '1') {
+    throw new Error(
+      'Recusado: este seed insere dados fictícios e o banco tem dados reais.
+' +
+      'Se é mesmo isso que você quer, rode com SEED_FICTICIO=1.',
+    );
+  }
+
   const db = drizzle(neon(requireDatabaseUrl()));
 
   await db.insert(tasks).values([
