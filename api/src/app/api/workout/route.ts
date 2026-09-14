@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { asc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { workoutExercises } from '@/db/schema';
-import { BadRequest, oneOf, readJson, route, str, WORKOUT_DAYS } from '@/lib/http';
+import { amount, BadRequest, oneOf, readJson, route, str, WORKOUT_DAYS } from '@/lib/http';
 
 // GET /api/workout — todos os exercícios do treino, na ordem de execução
 export const GET = route(async () => {
@@ -33,6 +33,9 @@ export const POST = route(async (req) => {
     sets: intOr('sets', 3),
     reps: str(body, 'reps', false) ?? '10-12',
     position: intOr('position', 0),
+    weight: body.weight === undefined || body.weight === null
+      ? null
+      : amount(body, 'weight')!.toFixed(2),
   };
 
   const [created] = await getDb().insert(workoutExercises).values(values).returning();

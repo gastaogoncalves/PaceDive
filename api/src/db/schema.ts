@@ -74,6 +74,8 @@ export const workoutExercises = pgTable('workout_exercises', {
   gif: varchar('gif', { length: 96 }), // nome do arquivo .gif
   sets: integer('sets').notNull().default(3),
   reps: varchar('reps', { length: 16 }).notNull().default('10-12'),
+  // carga em kg; numeric pra não ter erro de ponto flutuante (chega como string no JSON)
+  weight: numeric('weight', { precision: 6, scale: 2 }),
   position: integer('position').notNull().default(0),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });

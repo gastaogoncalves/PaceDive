@@ -241,9 +241,21 @@ export async function updateSettings(patch: Partial<Settings>): Promise<Settings
 }
 
 // --------------------------------------------------------------------- treino
+// `weight` é numeric no Postgres, então chega como string — mesma normalização
+// que as despesas fazem, num lugar só.
+const toWorkout = (row: Raw<WorkoutExercise, 'weight'>): WorkoutExercise => ({
+  ...row,
+  weight:
+    row.weight === null || row.weight === undefined
+      ? null
+      : typeof row.weight === 'string'
+        ? parseFloat(row.weight)
+        : row.weight,
+});
+
 export async function getWorkout(): Promise<WorkoutExercise[]> {
   if (!apiIsConfigured) return [...local.workout];
-  return request<WorkoutExercise[]>('/api/workout');
+  return (await request<Raw<WorkoutExercise, 'weight'>[]>('/api/workout')).map(toWorkout);
 }
 
 export async function addWorkoutExercise(
@@ -254,7 +266,12 @@ export async function addWorkoutExercise(
     local.workout = [...local.workout, ex];
     return ex;
   }
-  return request<WorkoutExercise>('/api/workout', { method: 'POST', body: JSON.stringify(input) });
+  return toWorkout(
+    await request<Raw<WorkoutExercise, 'weight'>>('/api/workout', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  );
 }
 
 export async function updateWorkoutExercise(
@@ -265,10 +282,12 @@ export async function updateWorkoutExercise(
     local.workout = local.workout.map((e) => (e.id === id ? { ...e, ...patch } : e));
     return local.workout.find((e) => e.id === id)!;
   }
-  return request<WorkoutExercise>(`/api/workout/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(patch),
-  });
+  return toWorkout(
+    await request<Raw<WorkoutExercise, 'weight'>>(`/api/workout/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  );
 }
 
 export async function deleteWorkoutExercise(id: number): Promise<void> {

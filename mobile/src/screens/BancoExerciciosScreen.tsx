@@ -51,6 +51,7 @@ export function BancoExerciciosScreen({ route, navigation }: Props) {
         sets: 3,
         reps: '10-12',
         position,
+        weight: null,
       });
       Alert.alert(
         'Adicionado',

@@ -9,6 +9,7 @@ import {
   Chip,
   EmptyState,
   ExerciseGif,
+  Input,
   Loading,
   Screen,
   SectionLabel,
@@ -46,6 +47,8 @@ export function TreinoScreen({ navigation }: Props) {
   );
   const [day, setDay] = useState<WorkoutDay>('push');
   const [aberto, setAberto] = useState<WorkoutExercise | null>(null);
+  const [editandoCarga, setEditandoCarga] = useState<WorkoutExercise | null>(null);
+  const [carga, setCarga] = useState('');
 
   const doDia = data
     .filter((e) => e.day === day)
@@ -80,6 +83,28 @@ export function TreinoScreen({ navigation }: Props) {
     },
     [mutate],
   );
+
+  const salvarCarga = useCallback(() => {
+    const ex = editandoCarga;
+    if (!ex) return;
+    const txt = carga.trim().replace(',', '.');
+    // campo vazio limpa a carga; caso contrário precisa ser número >= 0
+    const weight = txt === '' ? null : Number(txt);
+    if (weight !== null && (!Number.isFinite(weight) || weight < 0)) {
+      Alert.alert('Carga inválida', 'Informe um número em kg, ou deixe vazio pra limpar.');
+      return;
+    }
+    setEditandoCarga(null);
+    mutate(
+      (prev) => prev.map((e) => (e.id === ex.id ? { ...e, weight } : e)),
+      () => updateWorkoutExercise(ex.id, { weight }),
+    );
+  }, [editandoCarga, carga, mutate]);
+
+  const abrirCarga = useCallback((ex: WorkoutExercise) => {
+    setCarga(ex.weight === null ? '' : String(ex.weight).replace('.', ','));
+    setEditandoCarga(ex);
+  }, []);
 
   if (loading) return <Screen><Loading /></Screen>;
 
@@ -174,6 +199,30 @@ export function TreinoScreen({ navigation }: Props) {
                       >
                         <Ionicons name="add-circle-outline" size={20} color={colors.onSurfaceVariant} />
                       </Pressable>
+
+                      <Pressable
+                        onPress={() => abrirCarga(ex)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          ex.weight === null
+                            ? `Definir carga de ${ex.name}`
+                            : `Carga de ${ex.name}: ${ex.weight} quilos. Tocar pra alterar.`
+                        }
+                        style={[styles.carga, ex.weight !== null && styles.cargaOn]}
+                      >
+                        <Ionicons
+                          name="barbell"
+                          size={13}
+                          color={ex.weight === null ? colors.onSurfaceMuted : colors.onPrimaryContainer}
+                        />
+                        <Txt
+                          variant="caption"
+                          color={ex.weight === null ? colors.onSurfaceMuted : colors.onPrimaryContainer}
+                        >
+                          {ex.weight === null ? 'carga' : `${ex.weight} kg`}
+                        </Txt>
+                      </Pressable>
                     </View>
                   </View>
 
@@ -196,6 +245,63 @@ export function TreinoScreen({ navigation }: Props) {
         )}
       </Screen>
 
+      {/* Editor de carga */}
+      <Modal
+        visible={!!editandoCarga}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditandoCarga(null)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setEditandoCarga(null)}>
+          <Pressable style={styles.cargaBox} onPress={(e) => e.stopPropagation()}>
+            <Txt variant="heading" center>
+              {editandoCarga?.name}
+            </Txt>
+            <Txt variant="caption" color={colors.onSurfaceMuted} center style={{ marginBottom: spacing.md }}>
+              Carga em kg — deixe vazio pra limpar
+            </Txt>
+            <Input
+              value={carga}
+              onChangeText={setCarga}
+              placeholder="Ex.: 40"
+              keyboardType="decimal-pad"
+              autoFocus
+              onSubmitEditing={salvarCarga}
+              returnKeyType="done"
+            />
+            <View style={styles.cargaAtalhos}>
+              {[-5, -2.5, 2.5, 5].map((d) => (
+                <Pressable
+                  key={d}
+                  onPress={() => {
+                    const atual = Number((carga || '0').replace(',', '.')) || 0;
+                    const novo = Math.max(0, atual + d);
+                    setCarga(String(novo).replace('.', ','));
+                  }}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${d > 0 ? 'Somar' : 'Subtrair'} ${Math.abs(d)} quilos`}
+                  style={styles.atalho}
+                >
+                  <Txt variant="caption" color={colors.onSurfaceVariant}>
+                    {d > 0 ? `+${d}` : d}
+                  </Txt>
+                </Pressable>
+              ))}
+            </View>
+            <View style={styles.cargaAcoes}>
+              <Button
+                label="Cancelar"
+                variant="secondary"
+                onPress={() => setEditandoCarga(null)}
+                style={{ flex: 1 }}
+              />
+              <Button label="Salvar" onPress={salvarCarga} style={{ flex: 1 }} />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       {/* GIF em tamanho grande */}
       <Modal visible={!!aberto} transparent animationType="fade" onRequestClose={() => setAberto(null)}>
         <Pressable style={styles.backdrop} onPress={() => setAberto(null)}>
@@ -206,6 +312,7 @@ export function TreinoScreen({ navigation }: Props) {
             </Txt>
             <Txt variant="caption" color={colors.onSurfaceMuted} center>
               {aberto?.sets} séries x {aberto?.reps} repetições
+              {aberto?.weight != null ? ` · ${aberto.weight} kg` : ''}
             </Txt>
             <Txt variant="caption" color={colors.onSurfaceMuted} center style={{ marginTop: spacing.sm }}>
               {MEDIA_ATTRIBUTION}
@@ -222,6 +329,33 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
   info: { flex: 1, gap: 2 },
   series: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },
+  carga: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceHigh,
+  },
+  cargaOn: { backgroundColor: colors.primaryContainer },
+  cargaBox: {
+    backgroundColor: colors.surfaceHighest,
+    borderRadius: radius.xxl,
+    padding: spacing.xl,
+    width: '100%',
+    maxWidth: 340,
+    gap: spacing.md,
+  },
+  cargaAtalhos: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
+  atalho: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceHigh,
+  },
+  cargaAcoes: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xs },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.8)',

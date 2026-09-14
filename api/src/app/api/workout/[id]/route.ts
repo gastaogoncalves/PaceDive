@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { workoutExercises } from '@/db/schema';
-import { BadRequest, numericId, oneOf, readJson, route, str, WORKOUT_DAYS } from '@/lib/http';
+import { amount, BadRequest, numericId, oneOf, readJson, route, str, WORKOUT_DAYS } from '@/lib/http';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -23,6 +23,9 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
     ...(body.sets !== undefined ? { sets: int('sets') } : {}),
     ...(body.reps !== undefined ? { reps: str(body, 'reps')! } : {}),
     ...(body.position !== undefined ? { position: int('position') } : {}),
+    ...(body.weight !== undefined
+      ? { weight: body.weight === null ? null : amount(body, 'weight')!.toFixed(2) }
+      : {}),
   };
   if (Object.keys(patch).length === 0) throw new BadRequest('nenhum campo pra atualizar');
 

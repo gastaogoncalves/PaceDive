@@ -88,4 +88,6 @@ export interface WorkoutExercise {
   sets: number;
   reps: string;
   position: number;
+  /** Carga em kg. numeric no Postgres chega como string — api.ts normaliza. */
+  weight: number | null;
 }
