@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'crypto';
-import { readFile } from 'fs/promises';
+import { readFile, stat } from 'fs/promises';
 import path from 'path';
 
 // Servidor de updates OTA, protocolo expo-updates v1.
@@ -98,7 +98,7 @@ export async function GET(req: NextRequest) {
     // id precisa ser estável pro mesmo bundle: derivar do hash evita o app
     // achar que há update novo a cada requisição e ficar reinstalando.
     id: uuidDoHash(launchAsset.hash),
-    createdAt: new Date(0).toISOString(),
+    createdAt: await dataDePublicacao(raiz),
     runtimeVersion: runtime,
     launchAsset,
     assets,
@@ -125,6 +125,35 @@ export async function GET(req: NextRequest) {
       'content-type': `multipart/mixed; boundary=${boundary}`,
     },
   });
+}
+
+/**
+ * Quando este bundle foi publicado.
+ *
+ * NÃO é detalhe: o expo-updates só instala manifesto MAIS NOVO que o update
+ * em execução. Isto aqui era `new Date(0)` — 1970 — e como o APK instalado foi
+ * compilado depois disso, todo update parecia velho e o app respondia "tudo em
+ * dia" sem baixar nada. O sintoma era mudo, porque a resposta é um
+ * `isAvailable: false` perfeitamente normal.
+ *
+ * A data vem do `publicado.json` que o script de publicação escreve. Sem ele,
+ * caio no mtime do bundle — estável dentro de um deploy, e por isso seguro:
+ * usar `Date.now()` aqui faria o app rebaixar o mesmo bundle pra sempre, já
+ * que cada consulta pareceria uma versão nova.
+ */
+async function dataDePublicacao(raiz: string): Promise<string> {
+  try {
+    const { createdAt } = JSON.parse(await readFile(path.join(raiz, 'publicado.json'), 'utf8'));
+    if (typeof createdAt === 'string' && !Number.isNaN(Date.parse(createdAt))) return createdAt;
+  } catch {
+    // sem carimbo: segue pro mtime
+  }
+  try {
+    const { mtime } = await stat(path.join(raiz, 'metadata.json'));
+    return mtime.toISOString();
+  } catch {
+    return new Date(0).toISOString();
+  }
 }
 
 /** UUID v4 determinístico a partir do hash do bundle. */
