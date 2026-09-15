@@ -31,6 +31,25 @@ function main() {
     console.log(`  aviso: runtime ${runtime} é novo — só chega em quem instalar o APK novo`);
   }
 
+  // A versão entra no PRÓPRIO bundle, antes de exportar.
+  //
+  // Ler a versão em tempo de execução exigiria expo-constants, que é módulo
+  // nativo: instalar um só pra mostrar um número obrigaria a gerar APK novo —
+  // o contrário do que a atualização OTA existe pra evitar. Gravada no código,
+  // a versão viaja junto com o JavaScript e está sempre certa.
+  writeFileSync(
+    path.join(MOBILE, 'src', 'versao.ts'),
+    [
+      '// GERADO por api/scripts/publicarOta.ts — não editar à mão.',
+      '//',
+      '// A versão do JavaScript em execução. Difere da versão do pacote',
+      '// instalado (expo-application) sempre que houve atualização OTA.',
+      `export const VERSAO = '${versao}';`,
+      `export const PUBLICADO_EM = '${new Date().toISOString()}';`,
+      '',
+    ].join('\n'),
+  );
+
   rmSync(DIST, { recursive: true, force: true });
   execSync('npx expo export --platform android', { cwd: MOBILE, stdio: 'inherit' });
 

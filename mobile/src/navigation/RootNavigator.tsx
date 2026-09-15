@@ -25,10 +25,12 @@ import type { Paleta } from '../theme/paletas';
 import type {
   FinanceiroStackParamList,
   MaisStackParamList,
+  RootStackParamList,
   RootTabParamList,
   RotinaStackParamList,
 } from './types';
 
+const RootStack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const MaisStack = createNativeStackNavigator<MaisStackParamList>();
 const RotinaStack = createNativeStackNavigator<RotinaStackParamList>();
@@ -65,10 +67,7 @@ function MaisNavigator() {
   const headerOptions = criarHeaderOptions(colors);
   return (
     <MaisStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
-      {/* MaisHome PRIMEIRO: é a tela inicial da aba. O Perfil mora aqui só
-          pra ser alcançável pelo avatar, não pra abrir no lugar do menu. */}
       <MaisStack.Screen name="MaisHome" component={MaisScreen} options={{ title: 'Mais' }} />
-      <MaisStack.Screen name="Perfil" component={PerfilScreen} options={{ title: 'Perfil' }} />
       <MaisStack.Screen name="Compras" component={ComprasScreen} options={{ title: 'Lista de compras' }} />
       <MaisStack.Screen name="LeitorNota" component={LeitorNotaScreen} options={{ title: 'Ler nota fiscal' }} />
       <MaisStack.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Wishlist' }} />
@@ -128,7 +127,7 @@ const ICONS: Record<keyof RootTabParamList, [keyof typeof Ionicons.glyphMap, key
 
 // Tab bar em vez de stack puro: antes, ir de Tarefas a Financeiro exigia voltar
 // pra Home. HIG e Material recomendam tab bar pra 3–5 destinos de topo.
-export function RootNavigator() {
+function Abas() {
   // O Android desenha a barra de sistema (gestos ou 3 botões) por cima do app.
   // Sem somar esse inset, o tab bar fica embaixo dela e os toques se perdem.
   const insets = useSafeAreaInsets();
@@ -138,8 +137,7 @@ export function RootNavigator() {
   const estilosTab = criarEstilosTab(colors);
 
   return (
-    <NavigationContainer theme={navTheme}>
-      <Tab.Navigator
+    <Tab.Navigator
         initialRouteName="Home"
         screenOptions={({ route }) => ({
           ...headerOptions,
@@ -175,8 +173,34 @@ export function RootNavigator() {
         <Tab.Screen name="Rotina" component={RotinaNavigator} options={{ headerShown: false }} />
         <Tab.Screen name="Home" component={HojeScreen} options={{ headerShown: false }} />
         <Tab.Screen name="Financeiro" component={FinanceiroNavigator} options={{ headerShown: false }} />
-        <Tab.Screen name="Mais" component={MaisNavigator} options={{ headerShown: false }} />
-      </Tab.Navigator>
+      <Tab.Screen name="Mais" component={MaisNavigator} options={{ headerShown: false }} />
+    </Tab.Navigator>
+  );
+}
+
+// A raiz: as abas, e o Perfil deslizando por cima delas.
+export function RootNavigator() {
+  const colors = useCores();
+  const navTheme = criarNavTheme(colors);
+  const headerOptions = criarHeaderOptions(colors);
+
+  return (
+    <NavigationContainer theme={navTheme}>
+      <RootStack.Navigator>
+        <RootStack.Screen name="Tabs" component={Abas} options={{ headerShown: false }} />
+        <RootStack.Screen
+          name="Perfil"
+          component={PerfilScreen}
+          options={{
+            ...headerOptions,
+            title: 'Perfil',
+            // Sem avatar no cabeçalho DESTA tela: o avatar leva pra cá.
+            headerRight: undefined,
+            presentation: 'card',
+            animation: 'slide_from_right',
+          }}
+        />
+      </RootStack.Navigator>
     </NavigationContainer>
   );
 }

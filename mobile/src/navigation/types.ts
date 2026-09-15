@@ -8,7 +8,6 @@ export type MaisStackParamList = {
   Wishlist: undefined;
   Calendario: undefined;
   Notas: undefined;
-  Perfil: undefined;
 };
 
 // A aba Rotina virou stack: hábitos -> treino -> banco de exercícios.
@@ -24,6 +23,17 @@ export type FinanceiroStackParamList = {
   // O leitor de nota mora nas DUAS abas de propósito: escanear cupom é tanto
   // "lançar um gasto" quanto "abastecer o histórico de compras".
   LeitorNota: undefined;
+};
+
+// O Perfil fica ACIMA das abas, não dentro de uma.
+//
+// Ele morava na aba "Mais" só pra ser alcançável. Como o avatar abre o Perfil
+// de qualquer tela, a aba Mais ficava estacionada nele: tocar em "Mais"
+// reabria o Perfil e o menu sumia. Uma tela que se alcança de toda parte não
+// pertence a aba nenhuma.
+export type RootStackParamList = {
+  Tabs: undefined;
+  Perfil: undefined;
 };
 
 export type RootTabParamList = {

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import * as Application from 'expo-application';
+import { VERSAO } from '../versao';
 import * as Updates from 'expo-updates';
 import { StyleSheet, View } from 'react-native';
 import {
@@ -39,7 +40,15 @@ export function PerfilScreen() {
   const [salvo, setSalvo] = useState(false);
   const [checando, setChecando] = useState(false);
 
-  const instalada = Application.nativeApplicationVersion ?? '?';
+  // A versão que interessa é a do JAVASCRIPT em execução, não a do APK.
+  //
+  // `nativeApplicationVersion` é o que está gravado no pacote instalado e não
+  // muda com atualização OTA — por isso o app seguia dizendo 1.5.0 depois de
+  // atualizar. `VERSAO` é gravada no bundle na hora de publicar, então
+  // acompanha. A versão nativa continua visível, porque é ela que diz quando
+  // um APK novo é realmente necessário.
+  const instalada = VERSAO;
+  const nativa = Application.nativeApplicationVersion ?? '?';
 
   async function salvar() {
     const monthlyBudget = parseFloat(orcamento.replace(/\./g, '').replace(',', '.'));
@@ -158,6 +167,11 @@ export function PerfilScreen() {
           <IconBadge icon="phone-portrait-outline" color={colors.violet} size={36} />
           <View style={styles.flex}>
             <Txt variant="bodyMedium">Versão {instalada}</Txt>
+            {nativa !== instalada && (
+              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                pacote instalado {nativa}
+              </Txt>
+            )}
             <Txt variant="caption" color={colors.onSurfaceMuted}>
               Atualiza dentro do app, sem baixar APK
             </Txt>

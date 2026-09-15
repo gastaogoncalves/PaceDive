@@ -89,7 +89,22 @@ export function gerarInsights(
   const { chaveAtual = null, limite = 5 } = opcoes;
   const saida: Insight[] = [];
 
+  // Cupom repete a mesma linha quando você leva duas unidades. Sem juntar,
+  // sai um aviso idêntico pra cada uma e eles ocupam as 5 vagas do lado.
+  // Junta só o que é literalmente o mesmo produto; as quantidades somam,
+  // porque é isso que define o peso em reais.
+  const agrupados = new Map<string, ItemComparavel>();
   for (const item of itens) {
+    const chaveDoItem = `${item.cluster}|${item.descricao}`;
+    const existente = agrupados.get(chaveDoItem);
+    if (existente) {
+      existente.quantidade = (existente.quantidade ?? 1) + (item.quantidade ?? 1);
+    } else {
+      agrupados.set(chaveDoItem, { ...item });
+    }
+  }
+
+  for (const item of agrupados.values()) {
     if (!item.cluster) continue;
 
     // Do mesmo grupo, mais recente primeiro — e NUNCA da nota que está sendo

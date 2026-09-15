@@ -98,12 +98,15 @@ export async function GET(req: NextRequest) {
     // id precisa ser estável pro mesmo bundle: derivar do hash evita o app
     // achar que há update novo a cada requisição e ficar reinstalando.
     id: uuidDoHash(launchAsset.hash),
-    createdAt: await dataDePublicacao(raiz),
+    createdAt: (await carimbo(raiz)).createdAt,
     runtimeVersion: runtime,
     launchAsset,
     assets,
     metadata: {},
-    extra: {},
+    // `expoClient` é a config do app que o expo-constants expõe como
+    // `Constants.expoConfig`. Sem ela, o app continua lendo a config gravada no
+    // APK e mostra a versão antiga mesmo depois de atualizar.
+    extra: { expoClient: (await carimbo(raiz)).expoClient },
   };
 
   const boundary = 'rotina-update-boundary';
@@ -141,13 +144,28 @@ export async function GET(req: NextRequest) {
  * usar `Date.now()` aqui faria o app rebaixar o mesmo bundle pra sempre, já
  * que cada consulta pareceria uma versão nova.
  */
-async function dataDePublicacao(raiz: string): Promise<string> {
+interface Carimbo {
+  createdAt: string;
+  expoClient: Record<string, unknown> | undefined;
+}
+
+async function carimbo(raiz: string): Promise<Carimbo> {
+  let lido: { createdAt?: unknown; expoClient?: Record<string, unknown> } = {};
   try {
-    const { createdAt } = JSON.parse(await readFile(path.join(raiz, 'publicado.json'), 'utf8'));
-    if (typeof createdAt === 'string' && !Number.isNaN(Date.parse(createdAt))) return createdAt;
+    lido = JSON.parse(await readFile(path.join(raiz, 'publicado.json'), 'utf8'));
   } catch {
-    // sem carimbo: segue pro mtime
+    // sem carimbo: a data cai no mtime, abaixo
   }
+
+  const createdAt =
+    typeof lido.createdAt === 'string' && !Number.isNaN(Date.parse(lido.createdAt))
+      ? lido.createdAt
+      : await dataDoArquivo(raiz);
+
+  return { createdAt, expoClient: lido.expoClient };
+}
+
+async function dataDoArquivo(raiz: string): Promise<string> {
   try {
     const { mtime } = await stat(path.join(raiz, 'metadata.json'));
     return mtime.toISOString();

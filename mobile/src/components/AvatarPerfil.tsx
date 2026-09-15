@@ -36,8 +36,9 @@ export function AvatarPerfil({ size = 34 }: Props) {
 
   return (
     <Pressable
-      onPress={() => (navigation as never as { navigate: (n: string, p?: unknown) => void })
-        .navigate('Mais', { screen: 'Perfil' })}
+      // Vai pro Perfil na RAIZ, não pra dentro de uma aba: aberto por dentro
+      // da aba Mais, ele deixava a aba estacionada nele e o menu sumia.
+      onPress={() => (navigation as never as { navigate: (n: string) => void }).navigate('Perfil')}
       accessibilityRole="button"
       accessibilityLabel="Abrir perfil"
       hitSlop={10}
