@@ -86,13 +86,14 @@ export const POST = route(async (req) => {
       valorUnitario: purchaseItems.valorUnitario,
       descricao: purchaseItems.descricao,
       date: purchases.date,
+      chave: purchases.chave,
     })
     .from(purchaseItems)
     .innerJoin(purchases, eq(purchaseItems.purchaseId, purchases.id))
     .where(eq(purchaseItems.profileId, profileId));
 
   const historico = anteriores.map(paraHistorico).filter((h) => h !== null);
-  const insights = gerarInsights(itens.map(paraComparavel), historico);
+  const insights = gerarInsights(itens.map(paraComparavel), historico, { chaveAtual: chave });
 
   const [compra] = await db
     .insert(purchases)

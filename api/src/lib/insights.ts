@@ -5,6 +5,10 @@ import type { Produto } from './produto';
 // A comparação é sempre por unidade base (litro/quilo). Comparar preço de
 // etiqueta seria enganoso: 200ml a R$ 1,20 parece mais barato que 1L a R$ 4,00,
 // e é 50% mais caro por litro.
+//
+// As guardas abaixo existem porque a primeira versão produziu bobagem numa nota
+// real de 100 itens: comparou a nota com ela mesma, comparou sachê de chá de
+// 16g com chá de 250g, e despejou uma lista sem fim de avisos.
 
 export interface ItemComparavel {
   descricao: string;
@@ -16,7 +20,12 @@ export interface ItemComparavel {
   /** Ex.: "200ml" — só pra explicar a comparação quando o tamanho muda. */
   tamanho?: string | null;
   categoria?: string | null;
+  qualificador?: string | null;
   variante?: string | null;
+  /** Litros/quilos POR UNIDADE — usada pra medir o quanto os tamanhos diferem. */
+  quantidadeBase?: number | null;
+  /** Quantas unidades foram compradas — entra no impacto em reais. */
+  quantidade?: number | null;
 }
 
 export interface HistoricoItem {
@@ -27,19 +36,31 @@ export interface HistoricoItem {
   date: string;
   descricao: string;
   tamanho?: string | null;
+  quantidadeBase?: number | null;
+  /** Chave de acesso da nota de onde veio — pra uma nota não se comparar consigo. */
+  chave?: string | null;
 }
 
 export interface Insight {
-  tipo: 'mais_caro' | 'mais_barato' | 'primeira_vez';
+  tipo: 'mais_caro' | 'mais_barato';
   descricao: string;
   /** Frase pronta pra mostrar na tela. */
   texto: string;
-  diferenca?: number;
-  percentual?: number;
+  diferenca: number;
+  percentual: number;
+  /** Quanto essa diferença representa em reais NESTA compra. */
+  impacto: number;
+}
+
+interface Opcoes {
+  /** Nota sendo analisada: linhas dela ficam de fora da comparação. */
+  chaveAtual?: string | null;
+  /** Quantos avisos de cada lado. */
+  limite?: number;
 }
 
 const reais = (v: number) =>
-  v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/ /g, ' ');
+  v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/ /g, ' ');
 
 /** Centavos quando a diferença é pequena; reais quando é grande. */
 function diferencaEmTexto(dif: number): string {
@@ -48,36 +69,51 @@ function diferencaEmTexto(dif: number): string {
   return reais(abs);
 }
 
+// Acima disso os produtos não são a mesma coisa em embalagem diferente: são
+// produtos diferentes que por azar caíram no mesmo grupo. Chá em sachê de 16g
+// contra chá a granel de 250g dá 15x, e rendia "R$ 714 por kg mais barato".
+const RAZAO_MAXIMA_DE_TAMANHO = 3;
+
 /**
  * Gera insights comparando os itens de uma compra com o histórico.
  *
- * Só compara dentro do mesmo cluster, e só quando os dois lados têm preço por
- * unidade base — sem isso a conta mentiria.
+ * Devolve no máximo `limite` encarecimentos e `limite` baratinhos, ordenados
+ * pelo IMPACTO EM REAIS desta compra — não pelo percentual. Um tempero que
+ * subiu 40% pesa centavos; a carne que subiu 8% pesa no mês.
  */
 export function gerarInsights(
   itens: ItemComparavel[],
   historico: HistoricoItem[],
+  opcoes: Opcoes = {},
 ): Insight[] {
+  const { chaveAtual = null, limite = 5 } = opcoes;
   const saida: Insight[] = [];
 
   for (const item of itens) {
     if (!item.cluster) continue;
 
-    // do mesmo grupo, mais recente primeiro
+    // Do mesmo grupo, mais recente primeiro — e NUNCA da nota que está sendo
+    // analisada: ler a mesma nota duas vezes fazia os itens dela se compararem
+    // entre si ("comparei 100g com 2kg", os dois do mesmo cupom).
     const anteriores = historico
-      .filter((h) => h.cluster === item.cluster)
+      .filter((h) => h.cluster === item.cluster && (!chaveAtual || h.chave !== chaveAtual))
       .sort((a, b) => b.date.localeCompare(a.date));
 
-    if (anteriores.length === 0) {
-      saida.push({
-        tipo: 'primeira_vez',
-        descricao: item.descricao,
-        texto: `Primeira vez que você compra ${nomeCurto(item)}. Guardei o preço pra comparar na próxima.`,
-      });
-      continue;
-    }
+    if (anteriores.length === 0) continue;
 
     const anterior = anteriores[0];
+
+    // Tamanhos parecidos? Sem isso, produtos distintos que caíram no mesmo
+    // grupo geram números absurdos e com cara de verdade.
+    if (
+      item.quantidadeBase &&
+      anterior.quantidadeBase &&
+      item.quantidadeBase > 0 &&
+      anterior.quantidadeBase > 0
+    ) {
+      const razao = item.quantidadeBase / anterior.quantidadeBase;
+      if (razao > RAZAO_MAXIMA_DE_TAMANHO || razao < 1 / RAZAO_MAXIMA_DE_TAMANHO) continue;
+    }
 
     // compara por unidade base quando os dois têm; senão, preço de etiqueta
     const agora = item.precoBase ?? item.valorUnitario;
@@ -97,39 +133,53 @@ export function gerarInsights(
         ? ` (${anterior.marca} → ${item.marca})`
         : '';
 
-    // Quando o tamanho muda, a conta por litro pode contrariar a etiqueta —
-    // e aí a frase precisa dizer de onde veio, senão parece erro.
-    const mudouTamanho =
-      item.tamanho && anterior.tamanho && item.tamanho !== anterior.tamanho
-        ? ` Comparei ${item.tamanho} com ${anterior.tamanho} pelo preço por ${item.unidadeBase}.`
-        : '';
+    // Quanto isso pesa de verdade nesta compra: a diferença por quilo vezes o
+    // tanto que você levou. É por aqui que a lista é ordenada.
+    const quantidade = item.quantidade ?? 1;
+    const levado =
+      comparandoPorBase && item.quantidadeBase ? quantidade * item.quantidadeBase : quantidade;
 
     saida.push({
       tipo: dif > 0 ? 'mais_caro' : 'mais_barato',
       descricao: item.descricao,
       diferenca: dif,
       percentual: pct,
+      impacto: Math.abs(dif) * levado,
       texto:
-        `Você comprou ${nomeCurto(item)} ${diferencaEmTexto(dif)}${porUnidade} ` +
-        `${dif > 0 ? 'mais caro' : 'mais barato'} que da última vez${trocaDeMarca}.${mudouTamanho}`,
+        `${nomeCurto(item)} ${diferencaEmTexto(dif)}${porUnidade} ` +
+        `${dif > 0 ? 'mais caro' : 'mais barato'} que da última vez${trocaDeMarca}.`,
     });
   }
 
-  // o que mais variou primeiro; "primeira vez" fica no fim
-  return saida.sort((a, b) => {
-    if (a.tipo === 'primeira_vez') return 1;
-    if (b.tipo === 'primeira_vez') return -1;
-    return Math.abs(b.percentual ?? 0) - Math.abs(a.percentual ?? 0);
-  });
+  // Os que mais pesaram de cada lado. Uma nota de supermercado tem 100 linhas;
+  // avisar sobre todas é o mesmo que não avisar sobre nenhuma.
+  const porImpacto = (a: Insight, b: Insight) => b.impacto - a.impacto;
+  const caros = saida.filter((i) => i.tipo === 'mais_caro').sort(porImpacto).slice(0, limite);
+  const baratos = saida.filter((i) => i.tipo === 'mais_barato').sort(porImpacto).slice(0, limite);
+
+  return [...caros, ...baratos];
 }
 
-/** "leite integral" em vez de "LEITE ITALAC INT 1L". */
+/**
+ * Nome legível do produto.
+ *
+ * Usa as palavras do grupo quando elas formam algo que dá pra ler, e cai na
+ * descrição do cupom quando não: numa nota real o grupo virava "cr", "mancha"
+ * ou "amar", e "Você comprou cr mais caro" não informa nada. A descrição é
+ * feia, mas é exatamente o que está impresso no cupom.
+ */
 function nomeCurto(item: ItemComparavel): string {
-  const nome = [item.categoria, item.variante].filter(Boolean).join(' ');
-  return nome || item.descricao.toLowerCase();
+  const nome = [item.categoria, item.qualificador, item.variante].filter(Boolean).join(' ');
+  const legivel = (item.categoria?.length ?? 0) >= 4;
+  return legivel ? nome : item.descricao;
 }
 
-export function produtoParaComparavel(p: Produto, valorUnitario: number, precoBase: number | null): ItemComparavel {
+export function produtoParaComparavel(
+  p: Produto,
+  valorUnitario: number,
+  precoBase: number | null,
+  quantidade = 1,
+): ItemComparavel {
   return {
     descricao: p.descricaoOriginal,
     marca: p.marca,
@@ -139,6 +189,9 @@ export function produtoParaComparavel(p: Produto, valorUnitario: number, precoBa
     unidadeBase: p.unidadeBase,
     tamanho: p.tamanho ? `${p.tamanho.valor}${p.tamanho.unidade}` : null,
     categoria: p.categoria,
+    qualificador: p.qualificador,
     variante: p.variante,
+    quantidadeBase: p.quantidadeBase,
+    quantidade,
   };
 }

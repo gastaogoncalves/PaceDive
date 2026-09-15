@@ -222,11 +222,13 @@ export interface ItemNota {
 }
 
 export interface InsightPreco {
-  tipo: 'mais_caro' | 'mais_barato' | 'primeira_vez';
+  tipo: 'mais_caro' | 'mais_barato';
   descricao: string;
   texto: string;
-  diferenca?: number;
-  percentual?: number;
+  diferenca: number;
+  percentual: number;
+  /** Quanto a diferença pesou em reais nesta compra — é a ordem da lista. */
+  impacto: number;
 }
 
 export interface NotaFiscal {

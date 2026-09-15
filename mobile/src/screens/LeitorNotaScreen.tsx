@@ -22,6 +22,10 @@ import type { Paleta } from '../theme/paletas';
 // tem a lista é a SEFAZ, e quem consulta é o servidor.
 type Fase = 'lendo' | 'consultando' | 'revisando' | 'salvo';
 
+/** '2025-09-04' -> '04/09/2025' */
+const dataBR = (iso: string | null) =>
+  iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '';
+
 export function LeitorNotaScreen() {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
@@ -32,12 +36,14 @@ export function LeitorNotaScreen() {
   const [insights, setInsights] = useState<InsightPreco[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [lancado, setLancado] = useState<number | null>(null);
+  const [dataLancada, setDataLancada] = useState<string | null>(null);
 
   function recomecar() {
     setNota(null);
     setInsights([]);
     setErro(null);
     setLancado(null);
+    setDataLancada(null);
     setFase('lendo');
   }
 
@@ -67,15 +73,47 @@ export function LeitorNotaScreen() {
     }
   }
 
-  async function guardar() {
+  /**
+   * Cupom antigo cai no mês da emissão, que pode ser um mês que você não abre
+   * mais — foi o que aconteceu com uma nota de 2025 lida em 2026: o gasto
+   * entrou certinho e ficou invisível. Então a data vira escolha, e só quando
+   * ela realmente diverge do mês corrente.
+   */
+  function guardar() {
+    if (!nota) return;
+    const emissao = nota.dataEmissao;
+    const hoje = new Date().toISOString().slice(0, 10);
+
+    if (emissao && emissao.slice(0, 7) !== hoje.slice(0, 7)) {
+      Alert.alert(
+        'Nota de outro mês',
+        `Esta nota é de ${dataBR(emissao)}. Em que data devo lançar o gasto?`,
+        [
+          { text: `Na data da nota`, onPress: () => enviar(emissao) },
+          { text: `Hoje (${dataBR(hoje)})`, onPress: () => enviar(hoje) },
+          { text: 'Cancelar', style: 'cancel' },
+        ],
+      );
+      return;
+    }
+    enviar(emissao ?? hoje);
+  }
+
+  async function enviar(date: string) {
     if (!nota) return;
     setFase('consultando');
     try {
-      const { insights: novos, gasto, repetida } = await salvarCompra(nota);
+      const { insights: novos, gasto, repetida } = await salvarCompra(nota, date);
       setInsights(repetida ? [] : novos);
       setLancado(gasto ? Number(gasto.amount) : null);
+      setDataLancada(gasto?.date ?? date);
       setFase('salvo');
-      if (repetida) Alert.alert('Essa nota já estava guardada', 'Não dupliquei o histórico.');
+      if (repetida) {
+        Alert.alert(
+          'Nota já registrada',
+          'Esta nota fiscal já consta no seu histórico. Nenhum lançamento foi duplicado.',
+        );
+      }
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não consegui guardar a compra.');
       setFase('revisando');
@@ -124,7 +162,9 @@ export function LeitorNotaScreen() {
 
         {insights.length > 0 && (
           <>
-            <SectionLabel>O que mudou de preço</SectionLabel>
+            {/* No máximo 5 de cada lado, escolhidos pelo peso em reais: uma nota
+                de mercado tem 100 linhas, e avisar sobre todas é não avisar. */}
+            <SectionLabel>O que mais mudou de preço</SectionLabel>
             {insights.map((i, n) => (
               <Card key={`${i.descricao}-${n}`} style={styles.insight}>
                 <Ionicons
@@ -166,8 +206,8 @@ export function LeitorNotaScreen() {
             tone="info"
             message={
               lancado !== null
-                ? `Lancei ${money(lancado)} como gasto do mês e guardei os preços pra comparar na próxima.`
-                : 'Compra guardada. Na próxima eu comparo os preços.'
+                ? `Lançado: ${money(lancado)} em ${dataBR(dataLancada)}. Os preços ficaram guardados pra comparação.`
+                : 'Compra registrada. Os preços ficaram guardados pra comparação.'
             }
           />
         )}
@@ -229,7 +269,6 @@ function LinhaItem({
 const ICONE_INSIGHT: Record<InsightPreco['tipo'], keyof typeof Ionicons.glyphMap> = {
   mais_caro: 'trending-up',
   mais_barato: 'trending-down',
-  primeira_vez: 'bookmark-outline',
 };
 
 // As mesmas cores do gráfico do Financeiro, já validadas pra daltonismo:
@@ -237,7 +276,6 @@ const ICONE_INSIGHT: Record<InsightPreco['tipo'], keyof typeof Ionicons.glyphMap
 const COR_INSIGHT = (colors: Paleta): Record<InsightPreco['tipo'], string> => ({
   mais_caro: colors.orange,
   mais_barato: colors.violet,
-  primeira_vez: colors.onSurfaceMuted,
 });
 
 const criarEstilos = (colors: Paleta) =>

@@ -70,14 +70,16 @@ export const POST = route(async (req) => {
   // insights de preço — mas NADA é gravado aqui. Gravar é POST /api/purchases,
   // depois que você confirma na tela; consultar a nota não deveria ter efeito.
   const itens = enriquecerNota(nota);
-  const insights = await compararComHistorico(req, itens);
+  const chave = chaveDaUrl(alvo.toString());
+  const insights = await compararComHistorico(req, itens, chave);
 
-  return NextResponse.json({ ...nota, chave: chaveDaUrl(alvo.toString()), itens, insights });
+  return NextResponse.json({ ...nota, chave, itens, insights });
 });
 
 async function compararComHistorico(
   req: Parameters<Parameters<typeof route>[0]>[0],
   itens: ReturnType<typeof enriquecerNota>,
+  chaveAtual: string | null,
 ) {
   try {
     const profileId = await currentProfileId(req);
@@ -89,13 +91,14 @@ async function compararComHistorico(
         valorUnitario: purchaseItems.valorUnitario,
         descricao: purchaseItems.descricao,
         date: purchases.date,
+        chave: purchases.chave,
       })
       .from(purchaseItems)
       .innerJoin(purchases, eq(purchaseItems.purchaseId, purchases.id))
       .where(eq(purchaseItems.profileId, profileId));
 
     const historico = anteriores.map(paraHistorico).filter((h) => h !== null);
-    return gerarInsights(itens.map(paraComparavel), historico);
+    return gerarInsights(itens.map(paraComparavel), historico, { chaveAtual });
   } catch {
     // Insight é enfeite: se o histórico não vier, a nota ainda tem que aparecer.
     return [];

@@ -676,15 +676,20 @@ export async function consultarNota(url: string): Promise<NotaFiscal> {
 /** Grava a nota no histórico — é isso que dá memória à comparação de preços. */
 export async function salvarCompra(
   nota: NotaFiscal,
+  /** Data do lançamento no Financeiro; por padrão, a emissão da nota. */
+  date?: string,
 ): Promise<{
   compra: Compra;
   insights: InsightPreco[];
   /** O gasto lançado no mês a partir do total da nota. */
-  gasto: { id: number; desc: string; amount: string } | null;
+  gasto: { id: number; desc: string; amount: string; date: string } | null;
   repetida?: boolean;
 }> {
   if (!apiIsConfigured) throw new Error('Configure a API pra guardar compras.');
-  return request('/api/purchases', { method: 'POST', body: JSON.stringify(nota) });
+  return request('/api/purchases', {
+    method: 'POST',
+    body: JSON.stringify(date ? { ...nota, date } : nota),
+  });
 }
 
 export async function getCompras(): Promise<Compra[]> {

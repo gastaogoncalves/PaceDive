@@ -17,6 +17,8 @@ export interface ItemEnriquecido extends ItemNota {
   unidadeBase: string | null;
   tamanho: string | null;
   variante: string | null;
+  qualificador: string | null;
+  quantidadeBase: number | null;
 }
 
 export function enriquecerItem(item: ItemNota): ItemEnriquecido {
@@ -27,6 +29,8 @@ export function enriquecerItem(item: ItemNota): ItemEnriquecido {
     marca: p.marca,
     cluster: p.cluster,
     variante: p.variante,
+    qualificador: p.qualificador,
+    quantidadeBase: p.quantidadeBase,
     precoBase: precoPorBase(p, item.valorUnitario),
     unidadeBase: p.unidadeBase,
     tamanho: p.tamanho ? `${p.tamanho.valor}${p.tamanho.unidade}` : null,
@@ -47,14 +51,26 @@ export const paraComparavel = (i: ItemEnriquecido): ItemComparavel => ({
   tamanho: i.tamanho,
   categoria: i.categoria,
   variante: i.variante,
+  qualificador: i.qualificador,
+  quantidadeBase: i.quantidadeBase,
+  quantidade: i.quantidade,
 });
 
 /**
  * E pro lado do histórico, vindo do banco (numeric chega como string).
  *
- * O tamanho é o único campo relido da descrição em vez de gravado: ele sai de
- * um regex sobre "1L"/"350ML", que não muda com o tempo — diferente de marca e
- * categoria, que dependem do dicionário e por isso ficam congeladas na coluna.
+ * O AGRUPAMENTO é recalculado a partir da descrição, não lido da coluna.
+ *
+ * Mudei de ideia sobre isso e vale registrar por quê. Congelar a chave na
+ * ingestão protegia o histórico de mudar sozinho — mas quando o agrupador
+ * melhorou, todo o histórico gravado ficou com chaves velhas, que não casam
+ * com as novas: as comparações simplesmente param de acontecer, sem erro
+ * nenhum. Recalcular na leitura faz o histórico se curar a cada correção.
+ *
+ * O que continua vindo do banco é o que depende do PREÇO pago (valor unitário
+ * e preço por unidade base). Esse é fato consumado da compra e não se
+ * recalcula. A coluna `cluster` fica como registro do que foi entendido na
+ * época.
  */
 export const paraHistorico = (linha: {
   cluster: string | null;
@@ -63,17 +79,21 @@ export const paraHistorico = (linha: {
   valorUnitario: string;
   descricao: string;
   date: string;
+  chave?: string | null;
 }): HistoricoItem | null => {
-  if (!linha.cluster) return null;
-  const tam = entenderProduto(linha.descricao).tamanho;
+  const p = entenderProduto(linha.descricao);
+  if (!p.cluster) return null;
+  const precoBase = linha.precoBase === null ? null : Number(linha.precoBase);
   return {
-    cluster: linha.cluster,
-    marca: linha.marca,
-    precoBase: linha.precoBase === null ? null : Number(linha.precoBase),
+    cluster: p.cluster,
+    marca: p.marca,
+    precoBase,
     valorUnitario: Number(linha.valorUnitario),
     descricao: linha.descricao,
     date: linha.date,
-    tamanho: tam ? `${tam.valor}${tam.unidade}` : null,
+    tamanho: p.tamanho ? `${p.tamanho.valor}${p.tamanho.unidade}` : null,
+    quantidadeBase: p.quantidadeBase,
+    chave: linha.chave ?? null,
   };
 };
 

@@ -5,8 +5,8 @@
 // entre compras eu preciso saber que "LEITE ITALAC INT 1L" e "LEITE JUSSARA
 // INTEGRAL 1L" são A MESMA COISA de marcas diferentes.
 //
-// A chave de agrupamento é: categoria + variante + tamanho, SEM a marca.
-// É exatamente a marca que a gente quer comparar.
+// A chave de agrupamento é: categoria + qualificador + variante + unidade base,
+// SEM a marca — é exatamente a marca que a gente quer comparar.
 //
 // Determinístico de novo, e pelo mesmo motivo dos outros: nome de produto de
 // supermercado é vocabulário pequeno e repetitivo.
@@ -16,6 +16,8 @@ export interface Produto {
   categoria: string | null;
   marca: string | null;
   variante: string | null;
+  /** Segunda palavra descritiva: é ela que separa "creme de leite" de "creme dental". */
+  qualificador: string | null;
   /** Ex.: { valor: 350, unidade: 'ml' } */
   tamanho: { valor: number; unidade: string } | null;
   /** Quantidade na unidade base (litro ou quilo), pra comparar preço. */
@@ -119,7 +121,16 @@ export function entenderProduto(descricao: string): Produto {
     .filter((p) => p.length > 1 && !/^\d+$/.test(p));
 
   const variante = VARIANTES.find((v) => palavras.join(' ').includes(v)) ?? null;
-  const categoria = palavras.filter((p) => p !== variante)[0] ?? null;
+  const descritivas = palavras.filter((p) => p !== variante);
+  const categoria = descritivas[0] ?? null;
+
+  // A SEGUNDA palavra entra na chave. Só a primeira era grosseira demais:
+  // "CR LEITE", "CR RIC IPA" e "CR D ORAL" viravam todos "cr" — creme de
+  // leite, ricota e creme DENTAL no mesmo grupo, comparando preço entre eles.
+  // Com duas palavras eles se separam. O custo é perder alguma comparação
+  // legítima; é o lado certo pra errar, porque comparação que falta ninguém vê
+  // e comparação errada aparece na tela como se fosse informação.
+  const qualificador = descritivas[1] ?? null;
 
   const base = tam ? paraBase(tam.valor, tam.unidade) : null;
 
@@ -133,13 +144,16 @@ export function entenderProduto(descricao: string): Produto {
   // fazia a unidade escorregar pro lugar da variante ("refrigerante|L" lido
   // como variante "L") e abria a porta pra dois produtos diferentes gerarem a
   // mesma chave.
-  const cluster = categoria ? [categoria, variante ?? '', base?.base ?? ''].join('|') : null;
+  const cluster = categoria
+    ? [categoria, qualificador ?? '', variante ?? '', base?.base ?? ''].join('|')
+    : null;
 
   return {
     descricaoOriginal: descricao,
     categoria,
     marca: marca ? marca.toLowerCase() : null,
     variante,
+    qualificador,
     tamanho: tam ? { valor: tam.valor, unidade: tam.unidade.toLowerCase() } : null,
     quantidadeBase: base ? base.qtd : null,
     unidadeBase: base ? base.base : null,
