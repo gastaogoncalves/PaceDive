@@ -1,11 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, LayoutAnimation, Modal, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
   Button,
   Card,
   Chip,
+  EditarValor,
   EmptyState,
   GraficoEvolucao,
   IconBadge,
@@ -27,10 +28,14 @@ import {
   getIncomes,
   getInvestments,
   getResumoMensal,
+  updateExpense,
+  updateIncome,
+  updateInvestment,
 } from '../data/api';
 import type { Expense, ExpenseType, Income, Investment } from '../data/types';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { FinanceiroStackParamList } from '../navigation/types';
+import { paraNumero, type CampoEdicao } from '../components';
 import { colors, radius, spacing } from '../theme';
 import { money, todayISO } from '../lib/date';
 
@@ -63,6 +68,17 @@ const rotuloMes = (mes: string) => {
 
 type Lancamento = { kind: 'entrada' | 'saida'; id: number };
 
+// LayoutAnimation no Android precisa ser ligado explicitamente
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+/** Troca de mês anima em vez de piscar. */
+function trocarMesAnimado(setMes: (m: string) => void, mes: string) {
+  LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
+  setMes(mes);
+}
+
 type Props = NativeStackScreenProps<FinanceiroStackParamList, 'FinanceiroHome'>;
 
 export function FinanceiroScreen({ navigation }: Props) {
@@ -82,9 +98,66 @@ export function FinanceiroScreen({ navigation }: Props) {
   const { data, loading, refreshing, error, clearError, reload, mutate } = useResource(buscar, VAZIO);
   const [novo, setNovo] = useState<'entrada' | 'saida' | null>(null);
 
+  // Edição: guarda o que está sendo editado e como salvar. Antes só dava pra
+  // criar e excluir — corrigir um valor exigia apagar e refazer.
+  const [editando, setEditando] = useState<{
+    titulo: string;
+    campos: CampoEdicao[];
+    salvar: (v: Record<string, string>) => Promise<void>;
+  } | null>(null);
+
+  const editarGasto = (e: Expense) =>
+    setEditando({
+      titulo: 'Editar gasto',
+      campos: [
+        { chave: 'desc', rotulo: 'Descrição', valor: e.desc },
+        { chave: 'amount', rotulo: 'Valor (R$)', valor: String(e.amount).replace('.', ','), tipo: 'dinheiro' },
+      ],
+      salvar: async (v) => {
+        await updateExpense(e.id, { desc: v.desc.trim(), amount: paraNumero(v.amount) });
+        reload();
+      },
+    });
+
+  const editarEntrada = (i: Income) =>
+    setEditando({
+      titulo: 'Editar entrada',
+      campos: [
+        { chave: 'desc', rotulo: 'Descrição', valor: i.desc },
+        { chave: 'amount', rotulo: 'Valor (R$)', valor: String(i.amount).replace('.', ','), tipo: 'dinheiro' },
+      ],
+      salvar: async (v) => {
+        await updateIncome(i.id, { desc: v.desc.trim(), amount: paraNumero(v.amount) });
+        reload();
+      },
+    });
+
+  const editarInvestimento = (inv: Investment) =>
+    setEditando({
+      titulo: 'Editar investimento',
+      campos: [
+        { chave: 'institution', rotulo: 'Instituição', valor: inv.institution },
+        { chave: 'product', rotulo: 'Produto', valor: inv.product },
+        { chave: 'rate', rotulo: 'Taxa', valor: inv.rate ?? '', placeholder: '130% do CDI' },
+        { chave: 'amount', rotulo: 'Valor (R$)', valor: String(inv.amount).replace('.', ','), tipo: 'dinheiro' },
+      ],
+      salvar: async (v) => {
+        await updateInvestment(inv.id, {
+          institution: v.institution.trim(),
+          product: v.product.trim(),
+          rate: v.rate.trim() || null,
+          amount: paraNumero(v.amount),
+        });
+        reload();
+      },
+    });
+
   const resumo = useMemo(() => {
-    const entradas = data.incomes.reduce((s, i) => s + i.amount, 0);
-    const saidas = data.expenses.reduce((s, e) => s + e.amount, 0);
+    // Prefere os totais do resumo (já carregados pros 6 meses): assim o saldo
+    // aparece instantâneo ao trocar de mês, sem esperar a lista do mês novo.
+    const doResumo = data.resumo.find((r) => r.mes === mes);
+    const entradas = doResumo?.entradas ?? data.incomes.reduce((s, i) => s + i.amount, 0);
+    const saidas = doResumo?.saidas ?? data.expenses.reduce((s, e) => s + e.amount, 0);
     const fixos = data.expenses.filter((e) => e.type === 'fixo').reduce((s, e) => s + e.amount, 0);
     const investido = data.investments.reduce((s, i) => s + i.amount, 0);
     return {
@@ -97,7 +170,7 @@ export function FinanceiroScreen({ navigation }: Props) {
       // quanto da renda o gasto consome — a métrica que realmente importa
       consumo: entradas > 0 ? saidas / entradas : 0,
     };
-  }, [data]);
+  }, [data, mes]);
 
   const excluir = useCallback(
     (l: Lancamento, nome: string) => {
@@ -139,14 +212,14 @@ export function FinanceiroScreen({ navigation }: Props) {
         {/* --------------------------------------------------- navegar mês */}
         <View style={styles.mesNav}>
           <Pressable
-            onPress={() => setMes(deslocaMes(mes, -1))}
+            onPress={() => trocarMesAnimado(setMes, deslocaMes(mes, -1))}
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="Mês anterior"
           >
             <Ionicons name="chevron-back" size={22} color={colors.onSurfaceVariant} />
           </Pressable>
-          <Pressable onPress={() => setMes(mesAtual())} accessibilityRole="button">
+          <Pressable onPress={() => trocarMesAnimado(setMes, mesAtual())} accessibilityRole="button">
             <Txt variant="heading" center>
               {rotuloMes(mes)}
             </Txt>
@@ -157,7 +230,7 @@ export function FinanceiroScreen({ navigation }: Props) {
             )}
           </Pressable>
           <Pressable
-            onPress={() => setMes(deslocaMes(mes, 1))}
+            onPress={() => trocarMesAnimado(setMes, deslocaMes(mes, 1))}
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="Próximo mês"
@@ -224,7 +297,7 @@ export function FinanceiroScreen({ navigation }: Props) {
           <>
             <SectionLabel>Evolução</SectionLabel>
             <Card>
-              <GraficoEvolucao dados={data.resumo} mesAtivo={mes} onSelecionar={setMes} />
+              <GraficoEvolucao dados={data.resumo} mesAtivo={mes} onSelecionar={(m) => trocarMesAnimado(setMes, m)} />
             </Card>
           </>
         )}
@@ -285,7 +358,13 @@ export function FinanceiroScreen({ navigation }: Props) {
           {data.investments.length > 0 && <View style={styles.divisorH} />}
 
           {data.investments.map((inv, i) => (
-            <View key={inv.id} style={[styles.investRow, i > 0 && styles.investRowSep]}>
+            <Pressable
+              key={inv.id}
+              onPress={() => editarInvestimento(inv)}
+              accessibilityRole="button"
+              accessibilityLabel={`Editar ${inv.institution}`}
+              style={[styles.investRow, i > 0 && styles.investRowSep]}
+            >
               <View style={styles.flex}>
                 <Txt variant="bodyMedium">{inv.institution}</Txt>
                 <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -296,7 +375,8 @@ export function FinanceiroScreen({ navigation }: Props) {
               <Txt variant="numeric" color={colors.onSurfaceVariant}>
                 {money(inv.amount)}
               </Txt>
-            </View>
+              <Ionicons name="chevron-forward" size={14} color={colors.onSurfaceMuted} />
+            </Pressable>
           ))}
         </Card>
 
@@ -321,7 +401,12 @@ export function FinanceiroScreen({ navigation }: Props) {
                 {i > 0 && <View style={styles.divisorH} />}
                 <View style={styles.linha}>
                   <IconBadge icon="arrow-down" color={colors.green} size={34} />
-                  <View style={styles.flex}>
+                  <Pressable
+                    style={styles.flex}
+                    onPress={() => editarEntrada(inc)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Editar ${inc.desc}`}
+                  >
                     <Txt variant="bodyMedium" numberOfLines={1}>
                       {inc.desc}
                     </Txt>
@@ -330,7 +415,7 @@ export function FinanceiroScreen({ navigation }: Props) {
                         todo mês
                       </Txt>
                     )}
-                  </View>
+                  </Pressable>
                   <Txt variant="numeric" color={colors.success}>
                     {money(inc.amount)}
                   </Txt>
@@ -375,14 +460,19 @@ export function FinanceiroScreen({ navigation }: Props) {
                         color={g.cor}
                         size={34}
                       />
-                      <View style={styles.flex}>
+                      <Pressable
+                        style={styles.flex}
+                        onPress={() => editarGasto(e)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Editar ${e.desc}`}
+                      >
                         <Txt variant="bodyMedium" numberOfLines={1}>
                           {e.desc}
                         </Txt>
                         <Txt variant="caption" color={colors.onSurfaceMuted}>
                           {e.recurring ? 'todo mês' : e.date.split('-').reverse().slice(0, 2).join('/')}
                         </Txt>
-                      </View>
+                      </Pressable>
                       <Txt variant="numeric" color={colors.onSurfaceVariant}>
                         {money(e.amount)}
                       </Txt>
@@ -402,6 +492,16 @@ export function FinanceiroScreen({ navigation }: Props) {
           </View>
         ))}
       </Screen>
+
+      <EditarValor
+        key={editando?.titulo ?? 'fechado'}
+        titulo={editando?.titulo ?? ''}
+        campos={editando?.campos ?? null}
+        onFechar={() => setEditando(null)}
+        onSalvar={async (v) => {
+          await editando?.salvar(v);
+        }}
+      />
 
       <LancamentoSheet
         key={novo ?? 'fechado'}

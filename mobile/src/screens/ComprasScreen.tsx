@@ -109,7 +109,7 @@ export function ComprasScreen() {
   const linha = (item: ShoppingItem) => (
     <View key={item.id} style={styles.linha}>
       <Checkbox checked={item.checked} onToggle={() => alternar(item)} label={item.name} />
-      <Txt style={styles.emoji}>{iconeDoItem(item.name)}</Txt>
+      <Ionicons name={iconeDoItem(item.name)} size={20} color={colors.onSurfaceVariant} />
 
       <View style={styles.info}>
         <Txt
@@ -192,7 +192,7 @@ export function ComprasScreen() {
                 accessibilityLabel={`Adicionar ${s}`}
                 style={styles.sugestao}
               >
-                <Txt variant="caption">{iconeDoItem(s)}</Txt>
+                <Ionicons name={iconeDoItem(s)} size={13} color={colors.onSurfaceMuted} />
                 <Txt variant="caption" color={colors.onSurfaceVariant}>
                   {s}
                 </Txt>
@@ -282,7 +282,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  emoji: { fontSize: 22 },
   info: { flex: 1, gap: 2 },
   riscado: { textDecorationLine: 'line-through' },
   qtd: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

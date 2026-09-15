@@ -18,3 +18,7 @@ export { FundoAnimado } from './FundoAnimado';
 export { BotaoMicrofone } from './BotaoMicrofone';
 export { GraficoEvolucao } from './GraficoEvolucao';
 export { PersonalizarPerfil } from './PersonalizarPerfil';
+export { ResumoAcademia } from './ResumoAcademia';
+export { EditarValor, paraNumero } from './EditarValor';
+export type { CampoEdicao } from './EditarValor';
+export { AvatarPerfil } from './AvatarPerfil';

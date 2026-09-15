@@ -13,6 +13,7 @@ import {
   WishOption,
   Task,
   WorkoutExercise,
+  WorkoutLog,
 } from './types';
 import { tokenAtual } from './session';
 import {
@@ -78,6 +79,7 @@ const local = {
   assets: [] as Asset[],
   shopping: [] as ShoppingItem[],
   wishes: [] as Wish[],
+  workoutLogs: [] as WorkoutLog[],
 };
 
 const nextId = (rows: { id: number }[]) => Math.max(0, ...rows.map((r) => r.id)) + 1;
@@ -584,4 +586,75 @@ export async function getResumoMensal(meses = 6): Promise<
 > {
   if (!apiIsConfigured) return [];
   return request(`/api/financeiro/resumo?meses=${meses}`);
+}
+
+// ------------------------------------------------------- treinos registrados
+export async function getWorkoutLogs(desde?: string): Promise<WorkoutLog[]> {
+  if (!apiIsConfigured) return [...local.workoutLogs];
+  const q = desde ? `?desde=${desde}` : '';
+  return request<WorkoutLog[]>(`/api/workout/logs${q}`);
+}
+
+export async function registrarTreino(day: string, date?: string): Promise<WorkoutLog> {
+  if (!apiIsConfigured) {
+    const l: WorkoutLog = {
+      id: nextId(local.workoutLogs),
+      day: day as WorkoutLog['day'],
+      date: date ?? new Date().toISOString().slice(0, 10),
+      note: null,
+    };
+    local.workoutLogs = [l, ...local.workoutLogs];
+    return l;
+  }
+  return request<WorkoutLog>('/api/workout/logs', {
+    method: 'POST',
+    body: JSON.stringify({ day, ...(date ? { date } : {}) }),
+  });
+}
+
+export async function apagarTreino(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.workoutLogs = local.workoutLogs.filter((l) => l.id !== id);
+    return;
+  }
+  await request(`/api/workout/logs/${id}`, { method: 'DELETE' });
+}
+
+export async function updateExpense(id: number, patch: Partial<Expense>): Promise<Expense> {
+  if (!apiIsConfigured) {
+    local.expenses = local.expenses.map((e) => (e.id === id ? { ...e, ...patch } : e));
+    return local.expenses.find((e) => e.id === id)!;
+  }
+  return toExpense(
+    await request<Raw<Expense, 'amount'>>(`/api/expenses/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  );
+}
+
+export async function updateIncome(id: number, patch: Partial<Income>): Promise<Income> {
+  if (!apiIsConfigured) {
+    local.incomes = local.incomes.map((i) => (i.id === id ? { ...i, ...patch } : i));
+    return local.incomes.find((i) => i.id === id)!;
+  }
+  return toIncome(
+    await request<Raw<Income, 'amount'>>(`/api/incomes/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  );
+}
+
+export async function updateInvestment(id: number, patch: Partial<Investment>): Promise<Investment> {
+  if (!apiIsConfigured) {
+    local.investments = local.investments.map((i) => (i.id === id ? { ...i, ...patch } : i));
+    return local.investments.find((i) => i.id === id)!;
+  }
+  return toInvestment(
+    await request<Raw<Investment, 'amount'>>(`/api/investments/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+  );
 }

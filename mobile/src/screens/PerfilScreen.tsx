@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import * as Application from 'expo-application';
+import * as Updates from 'expo-updates';
 import { StyleSheet, View } from 'react-native';
 import {
   Banner,
@@ -17,6 +18,7 @@ import {
 import { useResource } from '../data/useResource';
 import { apiIsConfigured, getAppVersion, getSettings, updateSettings } from '../data/api';
 import { useAuth } from '../data/AuthContext';
+import { MEDIA_ATTRIBUTION } from '../data/exercises';
 import type { Settings } from '../data/types';
 import { colors, radius, spacing } from '../theme';
 import { money } from '../lib/date';
@@ -34,38 +36,6 @@ export function PerfilScreen() {
 
   const instalada = Application.nativeApplicationVersion ?? '?';
 
-  // Compara a versão instalada com a publicada e só oferece o download quando
-  // há algo novo — em vez de você ter que conferir o GitHub na mão.
-  async function checarAtualizacao() {
-    setChecando(true);
-    try {
-      const { version, url, notes } = await getAppVersion();
-      if (version === instalada) {
-        Alert.alert('Tudo em dia', `Você já está na versão ${instalada}.`);
-        return;
-      }
-      Alert.alert(
-        `Versão ${version} disponível`,
-        `${notes}
-
-Você tem a ${instalada}.`,
-        [
-          { text: 'Agora não', style: 'cancel' },
-          { text: 'Baixar', onPress: () => Linking.openURL(url) },
-        ],
-      );
-    } catch (e) {
-      Alert.alert('Não consegui checar', e instanceof Error ? e.message : 'Tente de novo.');
-    } finally {
-      setChecando(false);
-    }
-  }
-
-  useEffect(() => {
-    setNome(data.displayName);
-    setOrcamento(data.monthlyBudget ? String(data.monthlyBudget).replace('.', ',') : '');
-  }, [data]);
-
   async function salvar() {
     const monthlyBudget = parseFloat(orcamento.replace(/\./g, '').replace(',', '.'));
     if (!Number.isFinite(monthlyBudget) || monthlyBudget < 0) {
@@ -81,6 +51,46 @@ Você tem a ${instalada}.`,
       setSalvo(false);
     } finally {
       setSalvando(false);
+    }
+  }
+
+  // Atualização DENTRO do app: baixa só o JavaScript novo do nosso próprio
+  // servidor de updates e reinicia. Sem baixar APK, sem reinstalar.
+  async function checarAtualizacao() {
+    setChecando(true);
+    try {
+      if (__DEV__) {
+        Alert.alert('Modo desenvolvimento', 'Updates OTA só funcionam no APK instalado.');
+        return;
+      }
+
+      const r = await Updates.checkForUpdateAsync();
+      if (!r.isAvailable) {
+        Alert.alert('Tudo em dia', `Você já está na versão mais recente (${instalada}).`);
+        return;
+      }
+
+      Alert.alert('Atualização disponível', 'Baixar agora? O app reinicia ao terminar.', [
+        { text: 'Agora não', style: 'cancel' },
+        {
+          text: 'Atualizar',
+          onPress: async () => {
+            setChecando(true);
+            try {
+              await Updates.fetchUpdateAsync();
+              await Updates.reloadAsync(); // reinicia já com o código novo
+            } catch (e) {
+              Alert.alert('Falhou', e instanceof Error ? e.message : 'Tente de novo.');
+            } finally {
+              setChecando(false);
+            }
+          },
+        },
+      ]);
+    } catch (e) {
+      Alert.alert('Não consegui checar', e instanceof Error ? e.message : 'Tente de novo.');
+    } finally {
+      setChecando(false);
     }
   }
 
@@ -148,19 +158,28 @@ Você tem a ${instalada}.`,
           <View style={styles.flex}>
             <Txt variant="bodyMedium">Versão {instalada}</Txt>
             <Txt variant="caption" color={colors.onSurfaceMuted}>
-              Toque pra ver se saiu versão nova
+              Atualiza dentro do app, sem baixar APK
             </Txt>
           </View>
         </View>
         <View style={{ height: spacing.lg }} />
         <Button
-          label="Verificar atualização"
+          label="Buscar atualização"
           icon="cloud-download-outline"
           variant="secondary"
           loading={checando}
           full
           onPress={checarAtualizacao}
         />
+      </Card>
+
+      <SectionLabel>Créditos</SectionLabel>
+      <Card>
+        <Txt variant="caption" color={colors.onSurfaceMuted}>
+          Animações dos exercícios: {MEDIA_ATTRIBUTION}. A licença do banco de
+          exercícios exige esse crédito, então ele vive aqui em vez de aparecer
+          em toda tela de treino.
+        </Txt>
       </Card>
 
       <SectionLabel>Conexão</SectionLabel>

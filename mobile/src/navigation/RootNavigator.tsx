@@ -2,9 +2,10 @@ import React from 'react';
 import { NavigationContainer, DarkTheme, Theme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { AvatarPerfil } from '../components';
 import { HojeScreen } from '../screens/HojeScreen';
 import { TarefasScreen } from '../screens/TarefasScreen';
 import { RotinaScreen } from '../screens/RotinaScreen';
@@ -18,7 +19,7 @@ import { ComprasScreen } from '../screens/ComprasScreen';
 import { WishlistScreen } from '../screens/WishlistScreen';
 import { NotasScreen } from '../screens/NotasScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
-import { colors, type } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 import type {
   FinanceiroStackParamList,
   MaisStackParamList,
@@ -49,17 +50,20 @@ const headerOptions = {
   headerTintColor: colors.onSurface,
   headerTitleStyle: type.heading,
   headerShadowVisible: false,
+  // avatar no canto de toda tela: o Perfil deixou de ser item escondido
+  headerRight: () => <AvatarPerfil />,
+  headerRightContainerStyle: { paddingRight: spacing.lg },
 } as const;
 
 function MaisNavigator() {
   return (
     <MaisStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
+      <MaisStack.Screen name="Perfil" component={PerfilScreen} options={{ title: 'Perfil' }} />
       <MaisStack.Screen name="MaisHome" component={MaisScreen} options={{ title: 'Mais' }} />
       <MaisStack.Screen name="Compras" component={ComprasScreen} options={{ title: 'Lista de compras' }} />
       <MaisStack.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Wishlist' }} />
       <MaisStack.Screen name="Calendario" component={CalendarioScreen} options={{ title: 'Calendário' }} />
       <MaisStack.Screen name="Notas" component={NotasScreen} options={{ title: 'Notas' }} />
-      <MaisStack.Screen name="Perfil" component={PerfilScreen} options={{ title: 'Perfil' }} />
     </MaisStack.Navigator>
   );
 }
@@ -96,7 +100,7 @@ function FinanceiroNavigator() {
 }
 
 const ICONS: Record<keyof RootTabParamList, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
-  Hoje: ['today', 'today-outline'],
+  Home: ['home', 'home-outline'],
   Tarefas: ['checkbox', 'checkbox-outline'],
   Rotina: ['barbell', 'barbell-outline'],
   Financeiro: ['wallet', 'wallet-outline'],
@@ -113,7 +117,7 @@ export function RootNavigator() {
   return (
     <NavigationContainer theme={navTheme}>
       <Tab.Navigator
-        initialRouteName="Hoje"
+        initialRouteName="Home"
         screenOptions={({ route }) => ({
           ...headerOptions,
           tabBarActiveTintColor: colors.primary,
@@ -127,19 +131,35 @@ export function RootNavigator() {
             paddingTop: 6,
           },
           tabBarLabelStyle: { ...type.caption, fontSize: 11 },
+          // a aba atual ganha uma pílula de fundo: só a cor do ícone era
+          // sutil demais pra dizer onde você está
           tabBarIcon: ({ color, size, focused }) => {
             const [active, inactive] = ICONS[route.name];
-            return <Ionicons name={focused ? active : inactive} size={size - 2} color={color} />;
+            return (
+              <View style={focused ? tabAtiva : undefined}>
+                <Ionicons name={focused ? active : inactive} size={size - 2} color={color} />
+              </View>
+            );
           },
         })}
       >
         {/* Hoje no CENTRO: é a tela mais usada e fica no alcance do polegar */}
         <Tab.Screen name="Tarefas" component={TarefasScreen} />
         <Tab.Screen name="Rotina" component={RotinaNavigator} options={{ headerShown: false }} />
-        <Tab.Screen name="Hoje" component={HojeScreen} options={{ headerShown: false }} />
+        <Tab.Screen name="Home" component={HojeScreen} options={{ headerShown: false }} />
         <Tab.Screen name="Financeiro" component={FinanceiroNavigator} options={{ headerShown: false }} />
         <Tab.Screen name="Mais" component={MaisNavigator} options={{ headerShown: false }} />
       </Tab.Navigator>
     </NavigationContainer>
   );
 }
+
+// pílula da aba ativa
+const tabAtiva = {
+  backgroundColor: colors.primaryContainer,
+  paddingHorizontal: spacing.lg,
+  paddingVertical: 5,
+  borderRadius: radius.pill,
+  borderWidth: 1,
+  borderColor: colors.primary,
+};

@@ -195,3 +195,10 @@ export interface Wish {
   bought: boolean;
   options: WishOption[];
 }
+
+export interface WorkoutLog {
+  id: number;
+  day: WorkoutDay;
+  date: string; // YYYY-MM-DD
+  note: string | null;
+}

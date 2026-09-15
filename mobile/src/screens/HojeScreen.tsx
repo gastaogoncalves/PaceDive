@@ -12,7 +12,7 @@ import {
   EmptyState,
   IconBadge,
   Loading,
-  ProgressBar,
+  ResumoAcademia,
   Screen,
   SectionLabel,
   Txt,
@@ -25,9 +25,11 @@ import {
   getHabits,
   getSettings,
   getTasks,
+  getWorkoutLogs,
+  registrarTreino,
   updateTask,
 } from '../data/api';
-import type { AppEvent, Expense, Habit, Settings, Task } from '../data/types';
+import type { AppEvent, Expense, Habit, Settings, Task, WorkoutDay, WorkoutLog } from '../data/types';
 import { catColor, colors, eventColor, radius, spacing } from '../theme';
 import {
   humanDate,
@@ -46,19 +48,21 @@ interface Dashboard {
   events: AppEvent[];
   expenses: Expense[];
   settings: Settings;
+  logs: WorkoutLog[];
 }
 
-const EMPTY: Dashboard = { tasks: [], habits: [], events: [], expenses: [], settings: { monthlyBudget: 0, displayName: '', avatarUri: null, accentColor: null, theme: 'escuro' } };
+const EMPTY: Dashboard = { tasks: [], habits: [], events: [], expenses: [], settings: { monthlyBudget: 0, displayName: '', avatarUri: null, accentColor: null, theme: 'escuro' }, logs: [] };
 
 const fetchAll = async (): Promise<Dashboard> => {
-  const [tasks, habits, events, expenses, settings] = await Promise.all([
+  const [tasks, habits, events, expenses, settings, logs] = await Promise.all([
     getTasks(),
     getHabits(),
     getEvents(),
     getExpenses(),
     getSettings(),
+    getWorkoutLogs(),
   ]);
-  return { tasks, habits, events, expenses, settings };
+  return { tasks, habits, events, expenses, settings, logs };
 };
 
 function greeting() {
@@ -184,42 +188,6 @@ export function HojeScreen({ navigation }: Props) {
         )}
       </Card>
 
-      {/* ----------------------------------------------------------- rotina */}
-      <SectionLabel
-        right={
-          <Pressable onPress={() => navigation.navigate('Rotina')} hitSlop={10}>
-            <Txt variant="caption" color={colors.primary}>
-              Abrir
-            </Txt>
-          </Pressable>
-        }
-      >
-        Rotina de hoje
-      </SectionLabel>
-
-      <Card>
-        {todayHabits.length === 0 ? (
-          <EmptyState
-            icon="bed-outline"
-            title="Dia livre"
-            body="Nenhum hábito marcado pra hoje na sua rotina."
-            actionLabel="Montar rotina"
-            onAction={() => navigation.navigate('Rotina')}
-          />
-        ) : (
-          <View style={styles.chipWrap}>
-            {todayHabits.map((h) => (
-              <View key={h.id} style={styles.habitPill}>
-                <Ionicons name="ellipse" size={8} color={colors.orange} />
-                <Txt variant="callout" color={colors.onSurfaceVariant}>
-                  {h.name}
-                </Txt>
-              </View>
-            ))}
-          </View>
-        )}
-      </Card>
-
       {/* ----------------------------------------------------------- agenda */}
       <SectionLabel
         right={
@@ -256,44 +224,20 @@ export function HojeScreen({ navigation }: Props) {
         )}
       </Card>
 
-      {/* ------------------------------------------------------- financeiro */}
-      <SectionLabel
-        right={
-          <Pressable onPress={() => navigation.navigate('Financeiro')} hitSlop={10}>
-            <Txt variant="caption" color={colors.primary}>
-              Detalhar
-            </Txt>
-          </Pressable>
-        }
-      >
-        Este mês
-      </SectionLabel>
-
-      <Card>
-        <View style={styles.budgetHead}>
-          <IconBadge icon="wallet-outline" color={colors.green} size={36} />
-          <View style={styles.taskText}>
-            <Txt variant="numericLarge" color={overBudget ? colors.danger : colors.onSurface}>
-              {money(spent)}
-            </Txt>
-            <Txt variant="caption" color={colors.onSurfaceMuted}>
-              de {money(budget)} de orçamento
-            </Txt>
-          </View>
-        </View>
-        <View style={styles.progress}>
-          <ProgressBar
-            value={budget > 0 ? spent / budget : 0}
-            color={overBudget ? colors.danger : colors.green}
-            label={`Gasto do mês: ${money(spent)} de ${money(budget)}`}
-          />
-        </View>
-        {overBudget && (
-          <Txt variant="caption" color={colors.danger}>
-            Você passou {money(spent - budget)} do orçamento.
-          </Txt>
-        )}
-      </Card>
+      {/* --------------------------------------------------------- academia */}
+      <SectionLabel>Academia</SectionLabel>
+      <ResumoAcademia
+        logs={data.logs}
+        onRegistrar={async (day: WorkoutDay) => {
+          try {
+            const log = await registrarTreino(day);
+            mutate((prev) => ({ ...prev, logs: [log, ...prev.logs] }), async () => {});
+          } catch {
+            reload();
+          }
+        }}
+        onAbrir={() => navigation.navigate('Rotina', { screen: 'Treino' })}
+      />
 
       <Button
         label="Nova tarefa"

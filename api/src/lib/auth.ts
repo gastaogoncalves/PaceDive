@@ -8,6 +8,10 @@ import { NextRequest, NextResponse } from 'next/server';
 // env var no Vercel pro banco ficar público sem ninguém perceber.
 // Pra rodar local sem configurar nada, use ALLOW_INSECURE_LOCAL=1 no .env.
 export function requireApiKey(req: NextRequest): NextResponse | null {
+  // O expo-updates busca o manifesto sem headers nossos, então essa rota fica
+  // fora da trava. Ela só serve bundle público de JS — nenhum dado pessoal.
+  if (new URL(req.url).pathname.startsWith('/api/updates/')) return null;
+
   const expected = process.env.API_KEY;
 
   if (!expected) {

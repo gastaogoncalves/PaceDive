@@ -28,7 +28,6 @@ import {
   type WorkoutDay,
   type WorkoutExercise,
 } from '../data/types';
-import { MEDIA_ATTRIBUTION } from '../data/exercises';
 import { colors, radius, spacing } from '../theme';
 import type { RotinaStackParamList } from '../navigation/types';
 
@@ -238,9 +237,6 @@ export function TreinoScreen({ navigation }: Props) {
               </Card>
             ))}
 
-            <Txt variant="caption" color={colors.onSurfaceMuted} center>
-              Animações {MEDIA_ATTRIBUTION}
-            </Txt>
           </>
         )}
       </Screen>
@@ -313,9 +309,6 @@ export function TreinoScreen({ navigation }: Props) {
             <Txt variant="caption" color={colors.onSurfaceMuted} center>
               {aberto?.sets} séries x {aberto?.reps} repetições
               {aberto?.weight != null ? ` · ${aberto.weight} kg` : ''}
-            </Txt>
-            <Txt variant="caption" color={colors.onSurfaceMuted} center style={{ marginTop: spacing.sm }}>
-              {MEDIA_ATTRIBUTION}
             </Txt>
           </View>
         </Pressable>

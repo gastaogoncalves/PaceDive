@@ -188,3 +188,18 @@ export const wishOptions = pgTable('wish_options', {
   // data de inclusão gerada automaticamente
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+// Registro de treino feito: qual divisão, em que dia.
+//
+// Até aqui `habits.days` só dizia em quais dias o treino ESTÁ PREVISTO. Não
+// havia como marcar que você foi — então não existia sequência, nem progresso
+// da semana, nem histórico. É esta tabela que transforma a Rotina de agenda
+// em acompanhamento.
+export const workoutLogs = pgTable('workout_logs', {
+  id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
+  day: varchar('day', { length: 16 }).notNull(), // push | pull | legs
+  date: date('date').notNull(),
+  note: text('note'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});

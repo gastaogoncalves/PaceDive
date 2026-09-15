@@ -17,7 +17,6 @@ import {
   BODY_PARTS,
   BODY_PART_PT,
   EQUIPMENT_PT,
-  MEDIA_ATTRIBUTION,
   TARGET_PT,
   searchExercises,
   type Exercise,
@@ -111,13 +110,6 @@ export function BancoExerciciosScreen({ route, navigation }: Props) {
               body="Tente outro termo — a busca também aceita inglês (bench press, curl, squat)."
             />
           </Card>
-        }
-        ListFooterComponent={
-          resultados.length > 0 ? (
-            <Txt variant="caption" color={colors.onSurfaceMuted} center style={{ paddingVertical: spacing.lg }}>
-              Animações {MEDIA_ATTRIBUTION}
-            </Txt>
-          ) : null
         }
         renderItem={({ item }) => (
           <Card padded={false} style={{ marginBottom: spacing.md }}>

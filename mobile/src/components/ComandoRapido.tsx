@@ -15,12 +15,9 @@ import { todayISO } from '../lib/date';
 // Exemplos com valores redondos e inventados de propósito. Antes havia aqui
 // "recebi 3800 de salário" — o salário real do Gastão virado placeholder de
 // interface, que aparece em todo print da tela.
-const EXEMPLOS = [
-  'gastei 20 no mercado',
-  'nova tarefa pagar boleto amanhã',
-  'anotar uma ideia',
-  'agendar reunião sexta às 14h',
-];
+// Três, curtos e numa linha só: antes eram cinco frases longas que ocupavam
+// mais espaço que o próprio campo.
+const EXEMPLOS = ['gastei 20 no mercado', 'nova tarefa', 'anotar ideia'];
 
 interface Props {
   onCriado: () => void;
@@ -153,10 +150,10 @@ const styles = StyleSheet.create({
   entrada: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   previa: { marginTop: spacing.md },
   previaLinha: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  exemplos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
+  exemplos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm },
   exemplo: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHigh,
   },

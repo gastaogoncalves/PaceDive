@@ -9,12 +9,13 @@ import { money } from '../lib/date';
 // Sem biblioteca de gráfico — são Views com altura proporcional. Uma lib de
 // chart para RN traz SVG e ~500 KB pra desenhar dois retângulos por mês.
 //
-// AS CORES NÃO SÃO VERDE/VERMELHO de propósito. Verde x vermelho é a convenção
-// de finanças, mas é também o par que some em deuteranopia: medi ΔE 4.8, abaixo
-// até do piso. Azul x laranja dá ΔE 25,5 no mesmo teste. A polaridade fica nos
-// rótulos e nas setas, que funcionam pra todo mundo.
-export const COR_ENTRADA = '#6E86E8';
-export const COR_SAIDA = '#CE8038';
+// AS CORES NÃO SÃO VERDE/VERMELHO de propósito. É a convenção de finanças,
+// mas é o par que some em deuteranopia — medi ΔE 4.8, abaixo até do piso.
+// Este par é o roxo da marca com âmbar, escurecidos pra entrar na faixa de
+// luminosidade do tema escuro: ΔE 24.7, e combinam com o resto do app.
+// Os 5 checks passam (luminosidade, croma, daltonismo, visão normal, contraste).
+export const COR_ENTRADA = '#9B78E0';
+export const COR_SAIDA = '#C77733';
 
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
@@ -32,7 +33,7 @@ interface Props {
   onSelecionar?: (mes: string) => void;
 }
 
-const ALTURA = 116;
+const ALTURA = 168;
 
 export function GraficoEvolucao({ dados, mesAtivo, onSelecionar }: Props) {
   const [tocado, setTocado] = useState<string | null>(null);
@@ -83,7 +84,7 @@ export function GraficoEvolucao({ dados, mesAtivo, onSelecionar }: Props) {
                     {
                       height: Math.max(3, (d.entradas / teto) * (ALTURA - 24)),
                       backgroundColor: COR_ENTRADA,
-                      opacity: emFoco ? 1 : 0.45,
+                      opacity: emFoco ? 1 : 0.38,
                     },
                   ]}
                 />
@@ -93,7 +94,7 @@ export function GraficoEvolucao({ dados, mesAtivo, onSelecionar }: Props) {
                     {
                       height: Math.max(3, (d.saidas / teto) * (ALTURA - 24)),
                       backgroundColor: COR_SAIDA,
-                      opacity: emFoco ? 1 : 0.45,
+                      opacity: emFoco ? 1 : 0.38,
                     },
                   ]}
                 />
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
   coluna: { flex: 1, alignItems: 'center', gap: spacing.sm },
   // 2px de folga entre as barras do mesmo mês, pra não lerem como uma só
   barras: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: ALTURA - 24 },
-  barra: { width: 9, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  barra: { width: 13, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   detalhe: {
     flexDirection: 'row',
     alignItems: 'center',

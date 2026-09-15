@@ -23,7 +23,7 @@ export type FinanceiroStackParamList = {
 };
 
 export type RootTabParamList = {
-  Hoje: undefined;
+  Home: undefined;
   Tarefas: { filtro?: 'hoje' | 'atrasadas' } | undefined;
   Rotina: NavigatorScreenParams<RotinaStackParamList>;
   Financeiro: NavigatorScreenParams<FinanceiroStackParamList>;
