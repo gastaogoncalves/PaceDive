@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Banner, Button, Card, IconBadge, Input, Loading, Txt } from '../components';
+import { Banner, Button, Card, FundoAnimado, Input, Loading, Marca, Txt } from '../components';
 import { useAuth } from '../data/AuthContext';
 import { apiIsConfigured, getProfiles } from '../data/api';
 import type { Profile } from '../data/types';
@@ -58,13 +58,14 @@ export function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <FundoAnimado />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.wrap}>
           <View style={styles.marca}>
-            <IconBadge icon="sparkles" color={colors.primary} size={56} />
+            <Marca size={64} />
             <Txt variant="display" center style={{ marginTop: spacing.lg }}>
               Rotina
             </Txt>
@@ -85,7 +86,7 @@ export function LoginScreen() {
           )}
           {erro && <Banner tone="danger" message={erro} onDismiss={() => setErro(null)} />}
 
-          <Card>
+          <Card style={styles.cartao}>
             {/* Com poucos perfis, mostrar os nomes é mais rápido que digitar */}
             {!criando && perfis.length > 1 && (
               <View style={styles.perfis}>
@@ -179,4 +180,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceHigh,
   },
   perfilOn: { backgroundColor: colors.primaryContainer },
+  cartao: { backgroundColor: colors.surfaceContainer },
 });

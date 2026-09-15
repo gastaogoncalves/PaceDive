@@ -6,16 +6,19 @@ import { Txt } from './Txt';
 import { Card } from './Card';
 import { Input } from './Input';
 import { Button } from './Button';
+import { BotaoMicrofone } from './BotaoMicrofone';
 import { descrever, interpretar, type Intencao } from '../lib/comandoVoz';
 import { createExpense, createIncome, createNote, createTask, createEvent } from '../data/api';
 import { colors, radius, spacing } from '../theme';
 import { todayISO } from '../lib/date';
 
+// Exemplos com valores redondos e inventados de propósito. Antes havia aqui
+// "recebi 3800 de salário" — o salário real do Gastão virado placeholder de
+// interface, que aparece em todo print da tela.
 const EXEMPLOS = [
-  'gastei 50 no mercado',
+  'gastei 20 no mercado',
   'nova tarefa pagar boleto amanhã',
-  'recebi 3800 de salário',
-  'anotar ideia do farol',
+  'anotar uma ideia',
   'agendar reunião sexta às 14h',
 ];
 
@@ -75,18 +78,22 @@ export function ComandoRapido({ onCriado }: Props) {
         <Txt variant="subheading">Comando rápido</Txt>
       </View>
       <Txt variant="caption" color={colors.onSurfaceMuted} style={{ marginBottom: spacing.md }}>
-        Use o microfone do seu teclado e fale — ou digite.
+        Toque no microfone e fale, ou digite.
       </Txt>
 
-      <Input
-        placeholder="gastei 50 no mercado"
-        value={texto}
-        onChangeText={setTexto}
-        autoCapitalize="none"
-        autoCorrect={false}
-        onSubmitEditing={() => intencao && executar(intencao)}
-        returnKeyType="done"
-      />
+      <View style={styles.entrada}>
+        <Input
+          flexible
+          placeholder="toque no microfone e fale"
+          value={texto}
+          onChangeText={setTexto}
+          autoCapitalize="none"
+          autoCorrect={false}
+          onSubmitEditing={() => intencao && executar(intencao)}
+          returnKeyType="done"
+        />
+        <BotaoMicrofone onTexto={(t) => setTexto(t)} />
+      </View>
 
       {/* Confirma ANTES de gravar: comando falado erra, e criar errado em
           silêncio seria pior que pedir um toque a mais. */}
@@ -143,6 +150,7 @@ export function ComandoRapido({ onCriado }: Props) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   cabecalho: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  entrada: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   previa: { marginTop: spacing.md },
   previaLinha: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   exemplos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },

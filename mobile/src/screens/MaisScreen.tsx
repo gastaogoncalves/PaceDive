@@ -16,6 +16,7 @@ const ITENS: {
   color: string;
 }[] = [
   { route: 'Compras', label: 'Lista de compras', sub: 'Mercado, com ícones', icon: 'cart-outline', color: colors.green },
+  { route: 'Wishlist', label: 'Wishlist', sub: 'O que quero comprar', icon: 'gift-outline', color: colors.pink },
   { route: 'Calendario', label: 'Calendário', sub: 'Compromissos e prazos', icon: 'calendar-outline', color: blockColor.calendario },
   { route: 'Notas', label: 'Notas', sub: 'Anotações e resumos', icon: 'document-text-outline', color: blockColor.notas },
   { route: 'Perfil', label: 'Perfil', sub: 'Nome, orçamento e conexão', icon: 'person-outline', color: colors.primary },

@@ -148,3 +148,19 @@ export interface ShoppingItem {
   price: number | null;
   brand: string | null;
 }
+
+export interface WishOption {
+  id: number;
+  url: string | null;
+  price: number | null;
+  description: string | null;
+  createdAt: string;
+}
+
+export interface Wish {
+  id: number;
+  title: string;
+  note: string | null;
+  bought: boolean;
+  options: WishOption[];
+}

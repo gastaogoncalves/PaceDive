@@ -15,6 +15,7 @@ import { PatrimonioScreen } from '../screens/PatrimonioScreen';
 import { MaisScreen } from '../screens/MaisScreen';
 import { CalendarioScreen } from '../screens/CalendarioScreen';
 import { ComprasScreen } from '../screens/ComprasScreen';
+import { WishlistScreen } from '../screens/WishlistScreen';
 import { NotasScreen } from '../screens/NotasScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
 import { colors, type } from '../theme';
@@ -55,6 +56,7 @@ function MaisNavigator() {
     <MaisStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
       <MaisStack.Screen name="MaisHome" component={MaisScreen} options={{ title: 'Mais' }} />
       <MaisStack.Screen name="Compras" component={ComprasScreen} options={{ title: 'Lista de compras' }} />
+      <MaisStack.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Wishlist' }} />
       <MaisStack.Screen name="Calendario" component={CalendarioScreen} options={{ title: 'Calendário' }} />
       <MaisStack.Screen name="Notas" component={NotasScreen} options={{ title: 'Notas' }} />
       <MaisStack.Screen name="Perfil" component={PerfilScreen} options={{ title: 'Perfil' }} />

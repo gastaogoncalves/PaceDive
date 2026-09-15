@@ -13,3 +13,6 @@ export { IconBadge } from './IconBadge';
 export { Loading } from './Loading';
 export { ExerciseGif } from './ExerciseGif';
 export { ComandoRapido } from './ComandoRapido';
+export { Marca } from './Marca';
+export { FundoAnimado } from './FundoAnimado';
+export { BotaoMicrofone } from './BotaoMicrofone';

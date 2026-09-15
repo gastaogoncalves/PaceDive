@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { Alert, Linking } from 'react-native';
+import * as Application from 'expo-application';
 import { StyleSheet, View } from 'react-native';
 import {
   Banner,
@@ -12,7 +14,7 @@ import {
   Txt,
 } from '../components';
 import { useResource } from '../data/useResource';
-import { apiIsConfigured, getSettings, updateSettings } from '../data/api';
+import { apiIsConfigured, getAppVersion, getSettings, updateSettings } from '../data/api';
 import { useAuth } from '../data/AuthContext';
 import type { Settings } from '../data/types';
 import { colors, radius, spacing } from '../theme';
@@ -27,6 +29,36 @@ export function PerfilScreen() {
   const [orcamento, setOrcamento] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState(false);
+  const [checando, setChecando] = useState(false);
+
+  const instalada = Application.nativeApplicationVersion ?? '?';
+
+  // Compara a versão instalada com a publicada e só oferece o download quando
+  // há algo novo — em vez de você ter que conferir o GitHub na mão.
+  async function checarAtualizacao() {
+    setChecando(true);
+    try {
+      const { version, url, notes } = await getAppVersion();
+      if (version === instalada) {
+        Alert.alert('Tudo em dia', `Você já está na versão ${instalada}.`);
+        return;
+      }
+      Alert.alert(
+        `Versão ${version} disponível`,
+        `${notes}
+
+Você tem a ${instalada}.`,
+        [
+          { text: 'Agora não', style: 'cancel' },
+          { text: 'Baixar', onPress: () => Linking.openURL(url) },
+        ],
+      );
+    } catch (e) {
+      Alert.alert('Não consegui checar', e instanceof Error ? e.message : 'Tente de novo.');
+    } finally {
+      setChecando(false);
+    }
+  }
 
   useEffect(() => {
     setNome(data.displayName);
@@ -109,6 +141,28 @@ export function PerfilScreen() {
         </View>
         <View style={{ height: spacing.lg }} />
         <Button label="Sair" icon="log-out-outline" variant="danger" full onPress={sair} />
+      </Card>
+
+      <SectionLabel>Aplicativo</SectionLabel>
+      <Card>
+        <View style={styles.statusRow}>
+          <IconBadge icon="phone-portrait-outline" color={colors.violet} size={36} />
+          <View style={styles.flex}>
+            <Txt variant="bodyMedium">Versão {instalada}</Txt>
+            <Txt variant="caption" color={colors.onSurfaceMuted}>
+              Toque pra ver se saiu versão nova
+            </Txt>
+          </View>
+        </View>
+        <View style={{ height: spacing.lg }} />
+        <Button
+          label="Verificar atualização"
+          icon="cloud-download-outline"
+          variant="secondary"
+          loading={checando}
+          full
+          onPress={checarAtualizacao}
+        />
       </Card>
 
       <SectionLabel>Conexão</SectionLabel>

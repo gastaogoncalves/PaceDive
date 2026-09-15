@@ -161,3 +161,24 @@ export const shoppingItems = pgTable('shopping_items', {
   brand: text('brand'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+// Wishlist: o que você quer comprar. Um desejo agrupa várias OPÇÕES (lojas
+// diferentes do mesmo produto), cada uma com link, preço e descrição.
+export const wishes = pgTable('wishes', {
+  id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
+  title: text('title').notNull(),
+  note: text('note'),
+  bought: boolean('bought').notNull().default(false),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+export const wishOptions = pgTable('wish_options', {
+  id: serial('id').primaryKey(),
+  wishId: integer('wish_id').notNull(),
+  url: text('url'),
+  price: numeric('price', { precision: 10, scale: 2 }),
+  description: text('description'),
+  // data de inclusão gerada automaticamente
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});

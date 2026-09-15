@@ -9,6 +9,8 @@ import {
   Profile,
   Settings,
   ShoppingItem,
+  Wish,
+  WishOption,
   Task,
   WorkoutExercise,
 } from './types';
@@ -75,6 +77,7 @@ const local = {
   investments: [] as Investment[],
   assets: [] as Asset[],
   shopping: [] as ShoppingItem[],
+  wishes: [] as Wish[],
 };
 
 const nextId = (rows: { id: number }[]) => Math.max(0, ...rows.map((r) => r.id)) + 1;
@@ -514,4 +517,63 @@ export async function deleteShoppingItem(id: number): Promise<void> {
     return;
   }
   await request(`/api/shopping/${id}`, { method: 'DELETE' });
+}
+
+// ------------------------------------------------------------------ wishlist
+const toWish = (w: Wish & { options: (WishOption & { price: string | number | null })[] }): Wish => ({
+  ...w,
+  options: (w.options ?? []).map((o) => ({
+    ...o,
+    price: o.price === null || o.price === undefined
+      ? null
+      : typeof o.price === 'string' ? parseFloat(o.price) : o.price,
+  })),
+});
+
+export async function getWishes(): Promise<Wish[]> {
+  if (!apiIsConfigured) return [...local.wishes];
+  return (await request<Wish[]>('/api/wishes')).map(toWish as never);
+}
+
+export async function createWish(title: string): Promise<Wish> {
+  if (!apiIsConfigured) {
+    const w: Wish = { id: nextId(local.wishes), title, note: null, bought: false, options: [] };
+    local.wishes = [w, ...local.wishes];
+    return w;
+  }
+  return toWish(await request<never>('/api/wishes', { method: 'POST', body: JSON.stringify({ title }) }));
+}
+
+export async function updateWish(id: number, patch: Partial<Wish>): Promise<void> {
+  if (!apiIsConfigured) {
+    local.wishes = local.wishes.map((w) => (w.id === id ? { ...w, ...patch } : w));
+    return;
+  }
+  await request(`/api/wishes/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export async function deleteWish(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.wishes = local.wishes.filter((w) => w.id !== id);
+    return;
+  }
+  await request(`/api/wishes/${id}`, { method: 'DELETE' });
+}
+
+export async function addWishOption(
+  wishId: number,
+  input: { url: string | null; price: number | null; description: string | null },
+): Promise<void> {
+  if (!apiIsConfigured) return;
+  await request(`/api/wishes/${wishId}`, { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function deleteWishOption(id: number): Promise<void> {
+  if (!apiIsConfigured) return;
+  await request(`/api/wishes/options/${id}`, { method: 'DELETE' });
+}
+
+/** Versão publicada do APK, pra tela de Perfil oferecer a atualização. */
+export async function getAppVersion(): Promise<{ version: string; url: string; notes: string }> {
+  return request('/api/app/version');
 }

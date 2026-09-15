@@ -1,0 +1,108 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Easing, Pressable, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import {
+  ExpoSpeechRecognitionModule,
+  useSpeechRecognitionEvent,
+} from 'expo-speech-recognition';
+import { colors, radius } from '../theme';
+
+interface Props {
+  /** Chamado a cada trecho reconhecido, inclusive parcial enquanto você fala. */
+  onTexto: (texto: string, final: boolean) => void;
+}
+
+// Reconhecimento roda NO APARELHO (SpeechRecognizer do Android). Não sobe áudio
+// pra servidor nenhum, não custa nada e funciona sem internet quando o idioma
+// está baixado. Antes aqui havia só um ícone de microfone decorativo — que
+// parecia botão e não era, o que é pior do que não ter ícone.
+export function BotaoMicrofone({ onTexto }: Props) {
+  const [ouvindo, setOuvindo] = useState(false);
+  const pulso = useRef(new Animated.Value(1)).current;
+
+  useSpeechRecognitionEvent('start', () => setOuvindo(true));
+  useSpeechRecognitionEvent('end', () => setOuvindo(false));
+  useSpeechRecognitionEvent('result', (e) => {
+    const texto = e.results?.[0]?.transcript ?? '';
+    if (texto) onTexto(texto, !!e.isFinal);
+  });
+  useSpeechRecognitionEvent('error', (e) => {
+    setOuvindo(false);
+    // "no-speech" é só silêncio: não vale um alerta na cara do usuário
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    Alert.alert('Microfone', `Não consegui ouvir (${e.error}). Tente digitar.`);
+  });
+
+  // pulsa enquanto grava, pra ficar claro que está ouvindo
+  useEffect(() => {
+    if (!ouvindo) {
+      pulso.setValue(1);
+      return;
+    }
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulso, { toValue: 1.18, duration: 600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulso, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [ouvindo, pulso]);
+
+  async function alternar() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+
+    if (ouvindo) {
+      ExpoSpeechRecognitionModule.stop();
+      return;
+    }
+
+    const permissao = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    if (!permissao.granted) {
+      Alert.alert(
+        'Microfone bloqueado',
+        'Libere o microfone nas configurações do Android pra ditar. Você também pode digitar no campo.',
+      );
+      return;
+    }
+
+    ExpoSpeechRecognitionModule.start({
+      lang: 'pt-BR',
+      interimResults: true, // mostra o texto enquanto você fala
+      continuous: false, // para sozinho no fim da frase
+      requiresOnDeviceRecognition: false,
+      addsPunctuation: false,
+    });
+  }
+
+  return (
+    <Animated.View style={{ transform: [{ scale: pulso }] }}>
+      <Pressable
+        onPress={alternar}
+        accessibilityRole="button"
+        accessibilityLabel={ouvindo ? 'Parar gravação' : 'Falar o comando'}
+        accessibilityState={{ busy: ouvindo }}
+        style={({ pressed }) => [styles.botao, ouvindo && styles.ouvindo, pressed && { opacity: 0.8 }]}
+      >
+        <Ionicons
+          name={ouvindo ? 'stop' : 'mic'}
+          size={22}
+          color={ouvindo ? colors.onPrimary : colors.primary}
+        />
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  botao: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceHigh,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ouvindo: { backgroundColor: colors.danger },
+});
