@@ -14,6 +14,9 @@ import {
   Task,
   WorkoutExercise,
   WorkoutLog,
+  Compra,
+  InsightPreco,
+  NotaFiscal,
 } from './types';
 import { tokenAtual } from './session';
 import {
@@ -657,4 +660,28 @@ export async function updateInvestment(id: number, patch: Partial<Investment>): 
       body: JSON.stringify(patch),
     }),
   );
+}
+
+// --------------------------------------------------------------- nota fiscal
+// A consulta sai do SERVIDOR (o celular só manda a URL do QR): o parser da
+// SEFAZ pode ser corrigido com um deploy, sem ninguém reinstalar o app.
+export async function consultarNota(url: string): Promise<NotaFiscal> {
+  if (!apiIsConfigured) throw new Error('Configure a API pra ler notas fiscais.');
+  return request<NotaFiscal>('/api/nfce', {
+    method: 'POST',
+    body: JSON.stringify({ url }),
+  });
+}
+
+/** Grava a nota no histórico — é isso que dá memória à comparação de preços. */
+export async function salvarCompra(
+  nota: NotaFiscal,
+): Promise<{ compra: Compra; insights: InsightPreco[]; repetida?: boolean }> {
+  if (!apiIsConfigured) throw new Error('Configure a API pra guardar compras.');
+  return request('/api/purchases', { method: 'POST', body: JSON.stringify(nota) });
+}
+
+export async function getCompras(): Promise<Compra[]> {
+  if (!apiIsConfigured) return [];
+  return request<Compra[]>('/api/purchases');
 }

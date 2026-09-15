@@ -202,3 +202,50 @@ export interface WorkoutLog {
   date: string; // YYYY-MM-DD
   note: string | null;
 }
+
+// ------------------------------------------------------------ nota fiscal
+export interface ItemNota {
+  descricao: string;
+  codigo: string | null;
+  quantidade: number;
+  unidade: string;
+  valorUnitario: number;
+  valorTotal: number;
+  /** Derivados do nome do produto, pelo servidor. */
+  categoria: string | null;
+  marca: string | null;
+  cluster: string | null;
+  /** Preço por litro/quilo — é o que torna tamanhos diferentes comparáveis. */
+  precoBase: number | null;
+  unidadeBase: string | null;
+  tamanho: string | null;
+}
+
+export interface InsightPreco {
+  tipo: 'mais_caro' | 'mais_barato' | 'primeira_vez';
+  descricao: string;
+  texto: string;
+  diferenca?: number;
+  percentual?: number;
+}
+
+export interface NotaFiscal {
+  chave: string | null;
+  estabelecimento: string | null;
+  cnpj: string | null;
+  endereco: string | null;
+  dataEmissao: string | null;
+  total: number | null;
+  formaPagamento: string | null;
+  itens: ItemNota[];
+  insights: InsightPreco[];
+}
+
+export interface Compra {
+  id: number;
+  chave: string;
+  estabelecimento: string | null;
+  date: string;
+  total: string | null;
+  itens: unknown[];
+}

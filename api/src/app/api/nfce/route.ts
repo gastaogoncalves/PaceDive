@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
+import { eq } from 'drizzle-orm';
+import { getDb } from '@/db/client';
+import { purchaseItems, purchases } from '@/db/schema';
 import { parsearNota } from '@/lib/nfceParser';
 import { BadRequest, readJson, route, str } from '@/lib/http';
+import { currentProfileId } from '@/lib/profile';
+import { chaveDaUrl, enriquecerNota, paraComparavel, paraHistorico } from '@/lib/compras';
+import { gerarInsights } from '@/lib/insights';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,5 +66,38 @@ export const POST = route(async (req) => {
     );
   }
 
-  return NextResponse.json(nota);
+  // Os itens já saem entendidos (categoria, marca, preço por litro) e com os
+  // insights de preço — mas NADA é gravado aqui. Gravar é POST /api/purchases,
+  // depois que você confirma na tela; consultar a nota não deveria ter efeito.
+  const itens = enriquecerNota(nota);
+  const insights = await compararComHistorico(req, itens);
+
+  return NextResponse.json({ ...nota, chave: chaveDaUrl(alvo.toString()), itens, insights });
 });
+
+async function compararComHistorico(
+  req: Parameters<Parameters<typeof route>[0]>[0],
+  itens: ReturnType<typeof enriquecerNota>,
+) {
+  try {
+    const profileId = await currentProfileId(req);
+    const anteriores = await getDb()
+      .select({
+        cluster: purchaseItems.cluster,
+        marca: purchaseItems.marca,
+        precoBase: purchaseItems.precoBase,
+        valorUnitario: purchaseItems.valorUnitario,
+        descricao: purchaseItems.descricao,
+        date: purchases.date,
+      })
+      .from(purchaseItems)
+      .innerJoin(purchases, eq(purchaseItems.purchaseId, purchases.id))
+      .where(eq(purchaseItems.profileId, profileId));
+
+    const historico = anteriores.map(paraHistorico).filter((h) => h !== null);
+    return gerarInsights(itens.map(paraComparavel), historico);
+  } catch {
+    // Insight é enfeite: se o histórico não vier, a nota ainda tem que aparecer.
+    return [];
+  }
+}

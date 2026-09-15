@@ -33,6 +33,8 @@ export interface NotaFiscal {
   cnpj: string | null;
   endereco: string | null;
   itens: ItemNota[];
+  /** Data da compra em ISO (AAAA-MM-DD), da emissão da nota. */
+  dataEmissao: string | null;
   total: number | null;
   formaPagamento: string | null;
 }
@@ -91,6 +93,11 @@ export function parsearNota(html: string): NotaFiscal {
   const cnpj = html.match(/CNPJ:\s*([\d./-]{14,20})/i);
   const endereco = html.match(/CNPJ:[\s\S]*?<\/div>\s*<div class="text">([\s\S]*?)<\/div>/i);
 
+  // Ancorado em "Emissão": a página também traz um "Data/Hora" que é a hora da
+  // CONSULTA, não da compra — pegar o primeiro dd/mm/aaaa da página daria a
+  // data errada pra toda nota consultada dias depois.
+  const emissao = html.match(/Emiss[^<]*?:?\s*<\/strong>\s*(\d{2})\/(\d{2})\/(\d{4})/i);
+
   // "Valor a pagar R$:" seguido do span com a classe txtMax
   const total = html.match(/Valor a pagar[\s\S]{0,200}?class="[^"]*txtMax[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
 
@@ -102,6 +109,7 @@ export function parsearNota(html: string): NotaFiscal {
     cnpj: cnpj ? cnpj[1].replace(/\D/g, '') : null,
     endereco: endereco ? texto(endereco[1]).replace(/\s*,\s*,/g, ',').replace(/\s*,\s*$/, '') : null,
     itens,
+    dataEmissao: emissao ? `${emissao[3]}-${emissao[2]}-${emissao[1]}` : null,
     total: total ? numeroBR(total[1]) : null,
     formaPagamento: forma ? texto(forma[1]) : null,
   };

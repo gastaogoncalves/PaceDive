@@ -203,3 +203,34 @@ export const workoutLogs = pgTable('workout_logs', {
   note: text('note'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+// Compras lidas da nota fiscal, pra virar histórico de preço.
+export const purchases = pgTable('purchases', {
+  id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
+  chave: varchar('chave', { length: 44 }).notNull().unique(), // evita a mesma nota duas vezes
+  estabelecimento: text('estabelecimento'),
+  cnpj: varchar('cnpj', { length: 14 }),
+  total: numeric('total', { precision: 10, scale: 2 }),
+  date: date('date').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+export const purchaseItems = pgTable('purchase_items', {
+  id: serial('id').primaryKey(),
+  purchaseId: integer('purchase_id').notNull(),
+  profileId: integer('profile_id').notNull().default(1),
+  descricao: text('descricao').notNull(),
+  // Campos derivados do nome, gravados na ingestão: reprocessar nota antiga
+  // depois seria pior, porque o dicionário de marcas muda com o tempo.
+  categoria: varchar('categoria', { length: 48 }),
+  marca: varchar('marca', { length: 48 }),
+  cluster: varchar('cluster', { length: 96 }),
+  quantidade: numeric('quantidade', { precision: 10, scale: 3 }).notNull().default('1'),
+  unidade: varchar('unidade', { length: 12 }),
+  valorUnitario: numeric('valor_unitario', { precision: 10, scale: 2 }).notNull(),
+  valorTotal: numeric('valor_total', { precision: 10, scale: 2 }).notNull(),
+  /** Preço por litro/quilo — o que torna tamanhos diferentes comparáveis. */
+  precoBase: numeric('preco_base', { precision: 10, scale: 4 }),
+  unidadeBase: varchar('unidade_base', { length: 4 }),
+});

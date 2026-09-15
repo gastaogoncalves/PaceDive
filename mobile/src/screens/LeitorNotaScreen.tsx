@@ -1,10 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Banner, Button, Card, Screen, SectionLabel, Txt } from '../components';
-import { extrairChave, type ChaveNFCe } from '../lib/nfce';
+import { Banner, Button, Card, Loading, Screen, SectionLabel, Txt } from '../components';
+import { extrairChave } from '../lib/nfce';
+import { consultarNota, salvarCompra } from '../data/api';
+import type { InsightPreco, ItemNota, NotaFiscal } from '../data/types';
+import { money } from '../lib/date';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
@@ -14,18 +17,30 @@ import type { Paleta } from '../theme/paletas';
 // decodificar a foto de um cupom e não deu, porque papel térmico fotografado
 // tem curvatura, brilho e ruído. Lendo ao vivo, o decodificador recebe dezenas
 // de quadros por segundo e aproveita o melhor deles.
+//
+// O QR não carrega os itens: ele traz a chave de acesso e uma assinatura. Quem
+// tem a lista é a SEFAZ, e quem consulta é o servidor.
+type Fase = 'lendo' | 'consultando' | 'revisando' | 'salvo';
+
 export function LeitorNotaScreen() {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
 
   const [permissao, pedirPermissao] = useCameraPermissions();
-  const [lendo, setLendo] = useState(true);
-  const [chave, setChave] = useState<ChaveNFCe | null>(null);
-  const [bruto, setBruto] = useState<string | null>(null);
+  const [fase, setFase] = useState<Fase>('lendo');
+  const [nota, setNota] = useState<NotaFiscal | null>(null);
+  const [insights, setInsights] = useState<InsightPreco[]>([]);
+  const [erro, setErro] = useState<string | null>(null);
 
-  function aoLer(conteudo: string) {
-    if (!lendo) return; // a câmera dispara várias vezes com o mesmo código
-    setLendo(false);
+  function recomecar() {
+    setNota(null);
+    setInsights([]);
+    setErro(null);
+    setFase('lendo');
+  }
+
+  async function aoLer(conteudo: string) {
+    if (fase !== 'lendo') return; // a câmera dispara várias vezes com o mesmo código
 
     const lida = extrairChave(conteudo);
     if (!lida) {
@@ -33,24 +48,51 @@ export function LeitorNotaScreen() {
       Alert.alert(
         'Não é uma nota fiscal',
         'Esse QR não tem uma chave de acesso válida. Aponte para o QR do cupom.',
-        [{ text: 'Tentar de novo', onPress: () => setLendo(true) }],
       );
       return;
     }
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setChave(lida);
-    setBruto(conteudo);
+    setFase('consultando');
+    try {
+      const resposta = await consultarNota(conteudo);
+      setNota(resposta);
+      setInsights(resposta.insights ?? []);
+      setFase('revisando');
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não consegui consultar a nota.');
+      setFase('revisando');
+    }
   }
 
-  if (!permissao) return <Screen><Txt>Verificando a câmera…</Txt></Screen>;
+  async function guardar() {
+    if (!nota) return;
+    setFase('consultando');
+    try {
+      const { insights: novos, repetida } = await salvarCompra(nota);
+      setInsights(repetida ? [] : novos);
+      setFase('salvo');
+      if (repetida) Alert.alert('Essa nota já estava guardada', 'Não dupliquei o histórico.');
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não consegui guardar a compra.');
+      setFase('revisando');
+    }
+  }
+
+  if (!permissao) {
+    return (
+      <Screen>
+        <Txt>Verificando a câmera…</Txt>
+      </Screen>
+    );
+  }
 
   if (!permissao.granted) {
     return (
       <Screen>
         <Card>
           <Txt variant="heading">Preciso da câmera</Txt>
-          <Txt variant="callout" color={colors.onSurfaceVariant} style={{ marginVertical: spacing.md }}>
+          <Txt variant="callout" color={colors.onSurfaceVariant} style={styles.explicacao}>
             É só pra ler o QR do cupom. Nenhuma foto é salva nem enviada — o app
             lê o código e usa só a chave de acesso.
           </Txt>
@@ -60,57 +102,66 @@ export function LeitorNotaScreen() {
     );
   }
 
-  if (chave) {
+  if (fase === 'consultando') {
     return (
       <Screen>
-        <Banner
-          tone="info"
-          message="Chave lida. A leitura dos itens ainda está sendo construída."
-        />
+        <Loading />
+        <Txt variant="callout" color={colors.onSurfaceVariant} center style={styles.explicacao}>
+          Consultando na Receita…
+        </Txt>
+      </Screen>
+    );
+  }
 
-        <SectionLabel>Nota reconhecida</SectionLabel>
-        <Card>
-          {[
-            ['Estado', chave.uf],
-            ['Competência', `${String(chave.mes).padStart(2, '0')}/${chave.ano}`],
-            ['Série', String(chave.serie)],
-            ['Número', String(chave.numero)],
-            ['CNPJ', chave.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')],
-          ].map(([r, v]) => (
-            <View key={r} style={styles.linha}>
-              <Txt variant="caption" color={colors.onSurfaceMuted}>
-                {r}
-              </Txt>
-              <Txt variant="bodyMedium">{v}</Txt>
-            </View>
-          ))}
-        </Card>
+  if (fase === 'revisando' || fase === 'salvo') {
+    const cores = COR_INSIGHT(colors);
+    return (
+      <Screen>
+        {erro && <Banner tone="danger" message={erro} />}
 
-        <SectionLabel>Chave de acesso</SectionLabel>
-        <Card>
-          <Txt variant="caption" color={colors.onSurfaceVariant} style={styles.chave}>
-            {chave.chave.replace(/(\d{4})/g, '$1 ').trim()}
-          </Txt>
-        </Card>
-
-        <Button label="Ler outra" icon="scan" variant="secondary" full onPress={() => {
-          setChave(null);
-          setBruto(null);
-          setLendo(true);
-        }} />
-
-        {/* Mostra o conteúdo cru do QR: é o que eu preciso ver pra escrever o
-            parser dos itens contra o formato real da SEFAZ. */}
-        {bruto && (
+        {insights.length > 0 && (
           <>
-            <SectionLabel>Conteúdo do QR</SectionLabel>
+            <SectionLabel>O que mudou de preço</SectionLabel>
+            {insights.map((i, n) => (
+              <Card key={`${i.descricao}-${n}`} style={styles.insight}>
+                <Ionicons
+                  name={ICONE_INSIGHT[i.tipo]}
+                  size={20}
+                  color={cores[i.tipo]}
+                  style={styles.iconeInsight}
+                />
+                <Txt variant="callout" style={styles.textoInsight}>
+                  {i.texto}
+                </Txt>
+              </Card>
+            ))}
+          </>
+        )}
+
+        {nota && (
+          <>
+            <SectionLabel>{nota.estabelecimento ?? 'Compra'}</SectionLabel>
             <Card>
-              <Txt variant="caption" color={colors.onSurfaceMuted} selectable>
-                {bruto}
-              </Txt>
+              {nota.itens.map((item, n) => (
+                <LinhaItem key={`${item.descricao}-${n}`} item={item} styles={styles} colors={colors} />
+              ))}
+              {nota.total !== null && (
+                <View style={[styles.linha, styles.totalLinha]}>
+                  <Txt variant="bodyMedium">Total</Txt>
+                  <Txt variant="bodyMedium">{money(nota.total)}</Txt>
+                </View>
+              )}
             </Card>
           </>
         )}
+
+        {fase === 'revisando' && nota && (
+          <Button label="Guardar no histórico" icon="save-outline" full onPress={guardar} />
+        )}
+        {fase === 'salvo' && (
+          <Banner tone="info" message="Compra guardada. Na próxima eu comparo os preços." />
+        )}
+        <Button label="Ler outra nota" icon="scan" variant="secondary" full onPress={recomecar} />
       </Screen>
     );
   }
@@ -121,7 +172,7 @@ export function LeitorNotaScreen() {
         style={StyleSheet.absoluteFill}
         facing="back"
         barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-        onBarcodeScanned={lendo ? (e) => aoLer(e.data) : undefined}
+        onBarcodeScanned={(e) => aoLer(e.data)}
       />
 
       {/* Moldura: mira onde encostar o QR */}
@@ -135,12 +186,59 @@ export function LeitorNotaScreen() {
   );
 }
 
+function LinhaItem({
+  item,
+  styles,
+  colors,
+}: {
+  item: ItemNota;
+  styles: ReturnType<typeof criarEstilos>;
+  colors: Paleta;
+}) {
+  // O preço por litro/quilo fica visível de propósito: é o número que deixa
+  // embalagem grande e pequena comparáveis, e é dele que sai o insight da
+  // próxima compra. Em item vendido por unidade ele não diz nada, então some.
+  const porBase =
+    item.precoBase !== null && item.unidadeBase && item.unidadeBase !== 'un'
+      ? `  ·  ${money(item.precoBase)}/${item.unidadeBase}`
+      : '';
+
+  return (
+    <View style={styles.item}>
+      <View style={styles.itemTexto}>
+        <Txt variant="bodyMedium">{item.descricao}</Txt>
+        <Txt variant="caption" color={colors.onSurfaceMuted}>
+          {`${item.quantidade} ${item.unidade} × ${money(item.valorUnitario)}${porBase}`}
+        </Txt>
+      </View>
+      <Txt variant="bodyMedium">{money(item.valorTotal)}</Txt>
+    </View>
+  );
+}
+
+const ICONE_INSIGHT: Record<InsightPreco['tipo'], keyof typeof Ionicons.glyphMap> = {
+  mais_caro: 'trending-up',
+  mais_barato: 'trending-down',
+  primeira_vez: 'bookmark-outline',
+};
+
+// As mesmas cores do gráfico do Financeiro, já validadas pra daltonismo:
+// verde/vermelho seria a escolha óbvia e é justamente a que some.
+const COR_INSIGHT = (colors: Paleta): Record<InsightPreco['tipo'], string> => ({
+  mais_caro: colors.orange,
+  mais_barato: colors.violet,
+  primeira_vez: colors.onSurfaceMuted,
+});
+
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
     cheio: { flex: 1, backgroundColor: '#000' },
     sobreposicao: {
       position: 'absolute',
-      top: 0, left: 0, right: 0, bottom: 0,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -153,11 +251,27 @@ const criarEstilos = (colors: Paleta) =>
       backgroundColor: 'transparent',
     },
     dica: { marginTop: spacing.xl, textShadowColor: '#000', textShadowRadius: 6 },
+    explicacao: { marginVertical: spacing.md },
+    insight: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+    iconeInsight: { marginTop: 2 },
+    textoInsight: { flex: 1 },
+    item: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    itemTexto: { flex: 1, gap: 2 },
     linha: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingVertical: spacing.sm,
     },
-    chave: { fontVariant: ['tabular-nums'], lineHeight: 20 },
+    totalLinha: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.outlineVariant,
+      marginTop: spacing.sm,
+    },
   });
