@@ -116,16 +116,21 @@ export function FinanceiroScreen({ navigation }: Props) {
 
   // Voltar pra esta tela recarrega. É o que faz o gasto lançado pelo QR code
   // aparecer no mês assim que você fecha o leitor, sem puxar pra atualizar.
+  //
+  // O `reload` vive numa ref e o efeito não depende de NADA: dependendo dele
+  // direto, o efeito reagia a cada troca de mês (e, antes de `reload` ganhar
+  // identidade estável, a cada render) e disparava busca em cima de busca.
   const primeiroFoco = useRef(true);
+  const recarregar = useRef(reload);
+  recarregar.current = reload;
   useFocusEffect(
     useCallback(() => {
       if (primeiroFoco.current) {
         primeiroFoco.current = false; // o useResource já buscou ao montar
         return;
       }
-      cache.current = {};
-      reload();
-    }, [reload]),
+      recarregar.current();
+    }, []),
   );
   const [novo, setNovo] = useState<'entrada' | 'saida' | null>(null);
 

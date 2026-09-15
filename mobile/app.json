@@ -2,7 +2,7 @@
   "expo": {
     "name": "Rotina",
     "slug": "rotina-app",
-    "version": "1.6.2",
+    "version": "1.6.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",

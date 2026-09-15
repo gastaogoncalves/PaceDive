@@ -39,19 +39,32 @@ export function useResource<T>(fetcher: () => Promise<T>, initial: T): Resource<
     setDataState(next);
   }, []);
 
+  // Só a busca mais recente pode escrever na tela.
+  //
+  // Sem isso, duas buscas em voo disputam: a antiga chega depois e sobrescreve
+  // a nova (mostrando o mês errado), ou falha ao ser descartada e pinta um erro
+  // que não é erro nenhum — foi assim que apareceu um "Fetch request has been
+  // canceled" no Financeiro só por trocar de mês rápido.
+  const corrida = useRef(0);
+
   const run = useCallback(
     async (isRefresh: boolean) => {
+      const meu = ++corrida.current;
       isRefresh ? setRefreshing(true) : setLoading(true);
       try {
         const fresh = await fetcher();
+        if (meu !== corrida.current) return; // já tem busca mais nova
         latest.current = fresh;
         setDataState(fresh);
         setError(null);
       } catch (e) {
+        if (meu !== corrida.current) return; // falha de busca abandonada: não é erro do usuário
         setError(e instanceof Error ? e.message : 'Não consegui carregar os dados.');
       } finally {
-        isRefresh ? setRefreshing(false) : setLoading(false);
-        setJaCarregou(true);
+        if (meu === corrida.current) {
+          isRefresh ? setRefreshing(false) : setLoading(false);
+          setJaCarregou(true);
+        }
       }
     },
     [fetcher],
@@ -76,6 +89,13 @@ export function useResource<T>(fetcher: () => Promise<T>, initial: T): Resource<
     [setData],
   );
 
+  // Identidade ESTÁVEL. Enquanto `reload` era recriado a cada render, qualquer
+  // efeito que dependesse dele (um useFocusEffect, por exemplo) rodava de novo
+  // em todo render e disparava outra busca — laço infinito, com o indicador de
+  // carregamento girando pra sempre.
+  const reload = useCallback(() => run(true), [run]);
+  const clearError = useCallback(() => setError(null), []);
+
   return {
     data,
     setData,
@@ -83,8 +103,8 @@ export function useResource<T>(fetcher: () => Promise<T>, initial: T): Resource<
     primeiraCarga: loading && !jaCarregou,
     refreshing,
     error,
-    clearError: () => setError(null),
-    reload: () => run(true),
+    clearError,
+    reload,
     mutate,
   };
 }
