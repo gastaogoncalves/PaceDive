@@ -4,6 +4,15 @@ interface Resource<T> {
   data: T;
   setData: (next: T) => void;
   loading: boolean;
+  /**
+   * Só a PRIMEIRA carga, quando ainda não há nada pra mostrar.
+   *
+   * `loading` volta a ser true em todo refetch — inclusive quando só mudou um
+   * filtro, tipo o mês do Financeiro. Trocar a tela inteira por um spinner
+   * nessa hora é o que fazia a troca de mês parecer travada: o conteúdo antigo
+   * sumia pra depois voltar quase igual.
+   */
+  primeiraCarga: boolean;
   refreshing: boolean;
   error: string | null;
   clearError: () => void;
@@ -17,6 +26,7 @@ interface Resource<T> {
 export function useResource<T>(fetcher: () => Promise<T>, initial: T): Resource<T> {
   const [data, setDataState] = useState<T>(initial);
   const [loading, setLoading] = useState(true);
+  const [jaCarregou, setJaCarregou] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,6 +51,7 @@ export function useResource<T>(fetcher: () => Promise<T>, initial: T): Resource<
         setError(e instanceof Error ? e.message : 'Não consegui carregar os dados.');
       } finally {
         isRefresh ? setRefreshing(false) : setLoading(false);
+        setJaCarregou(true);
       }
     },
     [fetcher],
@@ -69,6 +80,7 @@ export function useResource<T>(fetcher: () => Promise<T>, initial: T): Resource<
     data,
     setData,
     loading,
+    primeiraCarga: loading && !jaCarregou,
     refreshing,
     error,
     clearError: () => setError(null),

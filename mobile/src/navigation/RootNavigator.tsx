@@ -109,6 +109,11 @@ function FinanceiroNavigator() {
         component={PatrimonioScreen}
         options={{ title: 'Patrimônio' }}
       />
+      <FinanceiroStack.Screen
+        name="LeitorNota"
+        component={LeitorNotaScreen}
+        options={{ title: 'Gasto pelo QR code' }}
+      />
     </FinanceiroStack.Navigator>
   );
 }

@@ -138,9 +138,19 @@ const criarEstilos = (colors: Paleta) =>
   legendaCor: { width: 10, height: 10, borderRadius: 3 },
   plot: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs },
   coluna: { flex: 1, alignItems: 'center', gap: spacing.sm },
-  // 2px de folga entre as barras do mesmo mês, pra não lerem como uma só
-  barras: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: ALTURA - 24 },
-  barra: { width: 13, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  // 3px de folga entre as barras do mesmo mês, pra não lerem como uma só
+  barras: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    alignSelf: 'stretch',
+    gap: 3,
+    height: ALTURA - 24,
+  },
+  // A barra ocupa a coluna em vez de ter largura fixa: com 13px sobrava um vão
+  // enorme entre os meses e as barras ficavam finas demais pra comparar altura.
+  // O teto de 30 evita que um gráfico de poucos meses vire um bloco só.
+  barra: { flex: 1, maxWidth: 30, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   detalhe: {
     flexDirection: 'row',
     alignItems: 'center',

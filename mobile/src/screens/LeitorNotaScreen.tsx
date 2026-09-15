@@ -31,11 +31,13 @@ export function LeitorNotaScreen() {
   const [nota, setNota] = useState<NotaFiscal | null>(null);
   const [insights, setInsights] = useState<InsightPreco[]>([]);
   const [erro, setErro] = useState<string | null>(null);
+  const [lancado, setLancado] = useState<number | null>(null);
 
   function recomecar() {
     setNota(null);
     setInsights([]);
     setErro(null);
+    setLancado(null);
     setFase('lendo');
   }
 
@@ -69,8 +71,9 @@ export function LeitorNotaScreen() {
     if (!nota) return;
     setFase('consultando');
     try {
-      const { insights: novos, repetida } = await salvarCompra(nota);
+      const { insights: novos, gasto, repetida } = await salvarCompra(nota);
       setInsights(repetida ? [] : novos);
+      setLancado(gasto ? Number(gasto.amount) : null);
       setFase('salvo');
       if (repetida) Alert.alert('Essa nota já estava guardada', 'Não dupliquei o histórico.');
     } catch (e) {
@@ -159,7 +162,14 @@ export function LeitorNotaScreen() {
           <Button label="Guardar no histórico" icon="save-outline" full onPress={guardar} />
         )}
         {fase === 'salvo' && (
-          <Banner tone="info" message="Compra guardada. Na próxima eu comparo os preços." />
+          <Banner
+            tone="info"
+            message={
+              lancado !== null
+                ? `Lancei ${money(lancado)} como gasto do mês e guardei os preços pra comparar na próxima.`
+                : 'Compra guardada. Na próxima eu comparo os preços.'
+            }
+          />
         )}
         <Button label="Ler outra nota" icon="scan" variant="secondary" full onPress={recomecar} />
       </Screen>

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  AvatarPerfil,
   Banner,
   Button,
   Card,
@@ -104,13 +105,6 @@ export function HojeScreen({ navigation }: Props) {
 
   if (loading) return <Screen><Loading /></Screen>;
 
-  const initials = (data.settings.displayName || 'Você')
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
-
   return (
     <Screen style={{ paddingTop: insets.top + spacing.sm }} onRefresh={reload} refreshing={refreshing}>
       <View style={styles.header}>
@@ -120,16 +114,10 @@ export function HojeScreen({ navigation }: Props) {
           </Txt>
           <Txt variant="display">{longDate(today)}</Txt>
         </View>
-        <Pressable
-          onPress={() => navigation.navigate('Mais', { screen: 'Perfil' })}
-          accessibilityRole="button"
-          accessibilityLabel="Abrir perfil"
-          style={styles.avatar}
-        >
-          <Txt variant="caption" color={colors.onPrimary}>
-            {initials}
-          </Txt>
-        </Pressable>
+        {/* O MESMO avatar do cabeçalho das outras telas. Aqui existia uma
+            cópia que só desenhava as iniciais e nunca lia a foto — por isso a
+            foto de perfil aparecia em todo lugar menos na Home. */}
+        <AvatarPerfil size={44} />
       </View>
 
       {!apiIsConfigured && (
@@ -264,14 +252,6 @@ const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md },
   headerText: { flex: 1, gap: 2 },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   list: { gap: spacing.md },
   taskRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   taskText: { flex: 1, gap: 2 },

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { desc, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { purchaseItems, purchases } from '@/db/schema';
+import { expenses, purchaseItems, purchases } from '@/db/schema';
 import { BadRequest, readJson, route, str } from '@/lib/http';
 import { currentProfileId } from '@/lib/profile';
 import { chaveDaUrl, dataDaChave, enriquecerItem, paraComparavel, paraHistorico } from '@/lib/compras';
@@ -63,6 +63,12 @@ export const POST = route(async (req) => {
   }
 
   const itens = entrada.map(enriquecerItem);
+
+  // Se a nota não trouxer o total, soma os itens: é o valor que vira gasto.
+  const total =
+    typeof body.total === 'number' && body.total > 0
+      ? body.total
+      : itens.reduce((s, i) => s + i.valorTotal, 0);
   // Ordem de preferência pra data: a emissão da nota, depois o que o cliente
   // mandou, e só no fim o mês da chave — que é grosso (dia 1º) e serve de rede.
   const candidata = [body.dataEmissao, body.date].find(
@@ -95,7 +101,7 @@ export const POST = route(async (req) => {
       chave,
       estabelecimento: str(body, 'estabelecimento', false) ?? null,
       cnpj: str(body, 'cnpj', false)?.replace(/\D/g, '').slice(0, 14) ?? null,
-      total: typeof body.total === 'number' ? body.total.toFixed(2) : null,
+      total: total > 0 ? total.toFixed(2) : null,
       date,
     })
     .returning();
@@ -120,5 +126,24 @@ export const POST = route(async (req) => {
     )
     .returning();
 
-  return NextResponse.json({ compra: { ...compra, itens: gravados }, insights }, { status: 201 });
+  // A nota também vira GASTO. Sem isso, escanear o cupom alimentava só o
+  // histórico de preços e o dinheiro não aparecia no mês — que é a primeira
+  // coisa que se espera de "adicionar gasto pelo QR code".
+  const [gasto] = total > 0
+    ? await db
+        .insert(expenses)
+        .values({
+          profileId,
+          desc: compra.estabelecimento ?? 'Compra',
+          amount: total.toFixed(2),
+          type: 'variavel',
+          date,
+        })
+        .returning()
+    : [null];
+
+  return NextResponse.json(
+    { compra: { ...compra, itens: gravados }, insights, gasto },
+    { status: 201 },
+  );
 });

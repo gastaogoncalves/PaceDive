@@ -21,6 +21,9 @@ export type RotinaStackParamList = {
 export type FinanceiroStackParamList = {
   FinanceiroHome: undefined;
   Patrimonio: undefined;
+  // O leitor de nota mora nas DUAS abas de propósito: escanear cupom é tanto
+  // "lançar um gasto" quanto "abastecer o histórico de compras".
+  LeitorNota: undefined;
 };
 
 export type RootTabParamList = {

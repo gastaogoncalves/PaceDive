@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, LayoutAnimation, Modal, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, LayoutAnimation, Modal, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -34,6 +34,7 @@ import {
 } from '../data/api';
 import type { Expense, ExpenseType, Income, Investment } from '../data/types';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect } from '@react-navigation/native';
 import type { FinanceiroStackParamList } from '../navigation/types';
 import { paraNumero, type CampoEdicao } from '../components';
 import { radius, spacing, useCores } from '../theme';
@@ -87,6 +88,10 @@ export function FinanceiroScreen({ navigation }: Props) {
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [mes, setMes] = useState(mesAtual());
 
+  // Guarda o que já foi carregado de cada mês. Voltar pra um mês visitado fica
+  // instantâneo: os números aparecem do cache e a rede só confirma depois.
+  const cache = useRef<Record<string, Financeiro>>({});
+
   // refaz o fetch quando o mês muda — por isso o fetcher depende de `mes`
   const buscar = useCallback(async (): Promise<Financeiro> => {
     const [expenses, incomes, investments, resumo] = await Promise.all([
@@ -95,10 +100,33 @@ export function FinanceiroScreen({ navigation }: Props) {
       getInvestments(),
       getResumoMensal(6),
     ]);
-    return { expenses, incomes, investments, resumo };
+    const fresco = { expenses, incomes, investments, resumo };
+    cache.current[mes] = fresco;
+    return fresco;
   }, [mes]);
 
-  const { data, loading, refreshing, error, clearError, reload, mutate } = useResource(buscar, VAZIO);
+  const { data, loading, primeiraCarga, refreshing, error, clearError, reload, mutate, setData } =
+    useResource(buscar, VAZIO);
+
+  // Mês já visitado entra na tela antes da resposta da API.
+  useEffect(() => {
+    const guardado = cache.current[mes];
+    if (guardado) setData(guardado);
+  }, [mes, setData]);
+
+  // Voltar pra esta tela recarrega. É o que faz o gasto lançado pelo QR code
+  // aparecer no mês assim que você fecha o leitor, sem puxar pra atualizar.
+  const primeiroFoco = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (primeiroFoco.current) {
+        primeiroFoco.current = false; // o useResource já buscou ao montar
+        return;
+      }
+      cache.current = {};
+      reload();
+    }, [reload]),
+  );
   const [novo, setNovo] = useState<'entrada' | 'saida' | null>(null);
 
   // Edição: guarda o que está sendo editado e como salvar. Antes só dava pra
@@ -196,7 +224,7 @@ export function FinanceiroScreen({ navigation }: Props) {
     [mutate],
   );
 
-  if (loading) return <Screen><Loading /></Screen>;
+  if (primeiraCarga) return <Screen><Loading /></Screen>;
 
   const negativo = resumo.saldo < 0;
   const porGrupo = [
@@ -223,9 +251,14 @@ export function FinanceiroScreen({ navigation }: Props) {
             <Ionicons name="chevron-back" size={22} color={colors.onSurfaceVariant} />
           </Pressable>
           <Pressable onPress={() => trocarMesAnimado(setMes, mesAtual())} accessibilityRole="button">
-            <Txt variant="heading" center>
-              {rotuloMes(mes)}
-            </Txt>
+            <View style={styles.mesTitulo}>
+              <Txt variant="heading" center>
+                {rotuloMes(mes)}
+              </Txt>
+              {/* Atualizando em segundo plano: um ponto girando de 14px em vez
+                  de um spinner no lugar da tela toda. */}
+              {loading && <ActivityIndicator size="small" color={colors.onSurfaceMuted} />}
+            </View>
             {mes !== mesAtual() && (
               <Txt variant="caption" color={colors.primary} center>
                 voltar pro mês atual
@@ -315,6 +348,16 @@ export function FinanceiroScreen({ navigation }: Props) {
           />
           <Button label="Gasto" icon="add" onPress={() => setNovo('saida')} style={styles.flex} />
         </View>
+
+        {/* Lançar pelo cupom: lê o QR, busca os itens na Receita e grava o
+            gasto do valor da nota — sem digitar valor nem nome da loja. */}
+        <Button
+          label="Gasto pelo QR code da nota"
+          icon="qr-code-outline"
+          variant="secondary"
+          full
+          onPress={() => navigation.navigate('LeitorNota')}
+        />
 
         <Card padded={false}>
           <Pressable
@@ -625,6 +668,7 @@ function LancamentoSheet({
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   flex: { flex: 1 },
+  mesTitulo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   mesNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   fluxo: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg },
   fluxoItem: { flex: 1, gap: 2 },
