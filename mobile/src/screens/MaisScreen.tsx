@@ -17,6 +17,7 @@ const criarItens = (colors: Paleta): {
   color: string;
 }[] => [
   { route: 'Compras', label: 'Lista de compras', sub: 'O que falta comprar', icon: 'cart-outline', color: colors.green },
+  { route: 'LeitorNota', label: 'Ler nota fiscal', sub: 'Escanear o QR do cupom', icon: 'scan-outline', color: colors.blue },
   { route: 'Wishlist', label: 'Wishlist', sub: 'O que quero comprar', icon: 'gift-outline', color: colors.pink },
   { route: 'Calendario', label: 'Calendário', sub: 'Compromissos e prazos', icon: 'calendar-outline', color: blockColor.calendario },
   { route: 'Notas', label: 'Notas', sub: 'Anotações e resumos', icon: 'document-text-outline', color: blockColor.notas },

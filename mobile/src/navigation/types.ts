@@ -4,6 +4,7 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 export type MaisStackParamList = {
   MaisHome: undefined;
   Compras: undefined;
+  LeitorNota: undefined;
   Wishlist: undefined;
   Calendario: undefined;
   Notas: undefined;

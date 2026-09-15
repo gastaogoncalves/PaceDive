@@ -2,7 +2,7 @@
   "expo": {
     "name": "Rotina",
     "slug": "rotina-app",
-    "version": "1.4.1",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -18,13 +18,19 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.gastaovictor.rotina",
-      "versionCode": 7,
+      "versionCode": 8,
       "softwareKeyboardLayoutMode": "pan"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O Rotina usa a câmera só para ler o QR da nota fiscal. Nenhuma foto é salva."
+        }
+      ],
       "expo-font",
       "expo-image",
       [
@@ -44,6 +50,6 @@
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
     },
-    "runtimeVersion": "1"
+    "runtimeVersion": "2"
   }
 }
