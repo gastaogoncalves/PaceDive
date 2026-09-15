@@ -26,6 +26,7 @@ import { CAMPOS_POR_TIPO, ICONE_POR_TIPO, resumoDoBem } from '../lib/patrimonio'
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { money } from '../lib/date';
+import { useAlturaTeclado } from '../lib/useTeclado';
 
 const COR_POR_TIPO = (colors: Paleta): Record<AssetKind, string> => ({
   imovel: colors.blue,
@@ -190,6 +191,7 @@ function BemSheet({
 }) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const teclado = useAlturaTeclado();
   const [kind, setKind] = useState<AssetKind>(asset?.kind ?? 'imovel');
   const [name, setName] = useState(asset?.name ?? '');
   const [valor, setValor] = useState(asset ? String(asset.value).replace('.', ',') : '');
@@ -229,7 +231,7 @@ function BemSheet({
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fechar" />
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, { paddingBottom: teclado + spacing.xxl }]}>
         <View style={styles.grabber} />
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Txt variant="title">{asset ? 'Editar bem' : 'Novo bem'}</Txt>

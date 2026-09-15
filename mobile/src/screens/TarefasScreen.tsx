@@ -25,6 +25,7 @@ import {
 import { catColor, radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, isOverdue, todayISO } from '../lib/date';
+import { useAlturaTeclado } from '../lib/useTeclado';
 
 type Filter = 'abertas' | 'hoje' | 'atrasadas' | 'todas';
 
@@ -240,6 +241,7 @@ interface SheetProps {
 function TaskSheet({ task, visible, onClose, onSave }: SheetProps) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const teclado = useAlturaTeclado();
   const [title, setTitle] = useState(task?.title ?? '');
   const [category, setCategory] = useState<TaskCategory>(task?.category ?? 'trabalho');
   const [dueDate, setDueDate] = useState<string | null>(task?.dueDate ?? null);
@@ -249,7 +251,7 @@ function TaskSheet({ task, visible, onClose, onSave }: SheetProps) {
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fechar" />
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, { paddingBottom: teclado + spacing.xxl }]}>
         <View style={styles.grabber} />
         <Txt variant="title">{task ? 'Editar tarefa' : 'Nova tarefa'}</Txt>
 

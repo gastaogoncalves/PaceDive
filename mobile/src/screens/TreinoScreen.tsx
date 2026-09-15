@@ -31,6 +31,7 @@ import {
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import type { RotinaStackParamList } from '../navigation/types';
+import { useAlturaTeclado } from '../lib/useTeclado';
 
 type Props = NativeStackScreenProps<RotinaStackParamList, 'Treino'>;
 
@@ -43,6 +44,7 @@ const DAY_COLOR = (colors: Paleta): Record<WorkoutDay, string> => ({
 export function TreinoScreen({ navigation }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const teclado = useAlturaTeclado();
   const { data, loading, refreshing, error, clearError, reload, mutate } = useResource(
     getWorkout,
     [] as WorkoutExercise[],
@@ -252,7 +254,7 @@ export function TreinoScreen({ navigation }: Props) {
         onRequestClose={() => setEditandoCarga(null)}
       >
         <Pressable style={styles.backdrop} onPress={() => setEditandoCarga(null)}>
-          <Pressable style={styles.cargaBox} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={[styles.cargaBox, { paddingBottom: teclado + spacing.xxl }]} onPress={(e) => e.stopPropagation()}>
             <Txt variant="heading" center>
               {editandoCarga?.name}
             </Txt>

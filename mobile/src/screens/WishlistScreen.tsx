@@ -25,6 +25,7 @@ import type { Wish } from '../data/types';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { money, shortStamp } from '../lib/date';
+import { useAlturaTeclado } from '../lib/useTeclado';
 
 /** Mostra só o domínio: "amazon.com.br" em vez da URL gigante de tracking. */
 function dominio(url: string): string {
@@ -294,6 +295,7 @@ function OpcaoSheet({
 }) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const teclado = useAlturaTeclado();
   const [url, setUrl] = useState('');
   const [preco, setPreco] = useState('');
   const [desc, setDesc] = useState('');
@@ -328,7 +330,7 @@ function OpcaoSheet({
   return (
     <Modal visible={!!wish} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fechar" />
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, { paddingBottom: teclado + spacing.xxl }]}>
         <View style={styles.grabber} />
         <Txt variant="title" numberOfLines={1}>
           {wish?.title}

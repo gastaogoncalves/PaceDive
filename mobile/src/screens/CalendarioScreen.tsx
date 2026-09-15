@@ -27,6 +27,7 @@ import {
 import { eventColor, radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, longDate, todayISO } from '../lib/date';
+import { useAlturaTeclado } from '../lib/useTeclado';
 
 export function CalendarioScreen() {
   const colors = useCores();
@@ -184,6 +185,7 @@ function EventSheet({
 }) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const teclado = useAlturaTeclado();
   const [title, setTitle] = useState('');
   const [type, setType] = useState<EventType>('reuniao');
   const [date, setDate] = useState(todayISO());
@@ -201,7 +203,7 @@ function EventSheet({
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fechar" />
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, { paddingBottom: teclado + spacing.xxl }]}>
         <View style={styles.grabber} />
         <Txt variant="title">Novo compromisso</Txt>
 

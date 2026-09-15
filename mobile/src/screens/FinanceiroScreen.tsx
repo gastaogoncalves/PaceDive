@@ -40,12 +40,14 @@ import { paraNumero, type CampoEdicao } from '../components';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { money, todayISO } from '../lib/date';
+import { useAlturaTeclado } from '../lib/useTeclado';
 
 interface Financeiro {
   expenses: Expense[];
   incomes: Income[];
   investments: Investment[];
-  resumo: { mes: string; entradas: number; saidas: number; saldo: number }[];
+  // O último mês vem como previsão (`previsto`), projetado do que é recorrente.
+  resumo: { mes: string; entradas: number; saidas: number; saldo: number; previsto?: boolean }[];
 }
 
 const VAZIO: Financeiro = { expenses: [], incomes: [], investments: [], resumo: [] };
@@ -576,6 +578,7 @@ function LancamentoSheet({
 }) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const teclado = useAlturaTeclado();
   const [desc, setDesc] = useState('');
   const [valor, setValor] = useState('');
   const [tipo, setTipo] = useState<ExpenseType>('variavel');
@@ -616,7 +619,7 @@ function LancamentoSheet({
   return (
     <Modal visible={kind !== null} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fechar" />
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, { paddingBottom: teclado + spacing.xxl }]}>
         <View style={styles.grabber} />
         <Txt variant="title">{entrada ? 'Nova entrada' : 'Novo gasto'}</Txt>
 

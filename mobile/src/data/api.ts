@@ -585,7 +585,7 @@ export async function getAppVersion(): Promise<{ version: string; url: string; n
 
 /** N últimos meses de uma vez — evita uma ida à rede por troca de mês. */
 export async function getResumoMensal(meses = 6): Promise<
-  { mes: string; entradas: number; saidas: number; saldo: number }[]
+  { mes: string; entradas: number; saidas: number; saldo: number; previsto?: boolean }[]
 > {
   if (!apiIsConfigured) return [];
   return request(`/api/financeiro/resumo?meses=${meses}`);

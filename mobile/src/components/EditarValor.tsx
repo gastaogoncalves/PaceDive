@@ -5,6 +5,7 @@ import { Input } from './Input';
 import { Button } from './Button';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
+import { useAlturaTeclado } from '../lib/useTeclado';
 
 export interface CampoEdicao {
   chave: string;
@@ -30,6 +31,7 @@ export const paraNumero = (s: string) => parseFloat(s.replace(/\./g, '').replace
 export function EditarValor({ titulo, campos, onFechar, onSalvar }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const teclado = useAlturaTeclado();
   const [valores, setValores] = useState<Record<string, string>>(
     () => Object.fromEntries((campos ?? []).map((c) => [c.chave, c.valor])),
   );
@@ -64,7 +66,7 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar }: Props) {
   return (
     <Modal visible={!!campos} transparent animationType="slide" onRequestClose={onFechar}>
       <Pressable style={styles.backdrop} onPress={onFechar} accessibilityLabel="Fechar" />
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, { paddingBottom: teclado + spacing.xxl }]}>
         <View style={styles.grabber} />
         <Txt variant="title">{titulo}</Txt>
 

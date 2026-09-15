@@ -24,6 +24,7 @@ import {
 import { catColor, radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { shortStamp } from '../lib/date';
+import { useAlturaTeclado } from '../lib/useTeclado';
 
 export function NotasScreen() {
   const colors = useCores();
@@ -161,6 +162,7 @@ function NoteSheet({
 }) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const teclado = useAlturaTeclado();
   const insets = useSafeAreaInsets();
   const [title, setTitle] = useState(note?.title ?? '');
   const [category, setCategory] = useState<TaskCategory>(note?.category ?? 'pessoal');
@@ -183,7 +185,7 @@ function NoteSheet({
           />
         </View>
 
-        <View style={styles.fullBody}>
+        <View style={[styles.fullBody, { paddingBottom: teclado + spacing.xxl }]}>
           <Input placeholder="Título" value={title} onChangeText={setTitle} autoFocus />
 
           <View style={styles.chips}>

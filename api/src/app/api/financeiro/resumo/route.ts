@@ -20,12 +20,17 @@ export const GET = route(async (req) => {
     db.select().from(incomes).where(eq(incomes.profileId, profileId)),
   ]);
 
+  // Os N meses passados MAIS o próximo. O mês futuro é projeção: só entra
+  // nele o que se repete (salário, gastos fixos) e o que você já lançou com
+  // data lá na frente. Nada é inventado — é a mesma conta dos outros meses,
+  // aplicada a um mês que ainda não aconteceu.
   const hoje = new Date();
   const meses: string[] = [];
-  for (let i = n - 1; i >= 0; i--) {
+  for (let i = n - 1; i >= -1; i--) {
     const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
     meses.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
   }
+  const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
 
   // Um lançamento recorrente conta em todo mês a partir do lançamento.
   const valeNoMes = (data: string, recorrente: boolean, mes: string) =>
@@ -38,7 +43,7 @@ export const GET = route(async (req) => {
     const recebido = entradas
       .filter((e) => valeNoMes(String(e.date), e.recurring, mes))
       .reduce((s, e) => s + Number(e.amount), 0);
-    return { mes, entradas: recebido, saidas, saldo: recebido - saidas };
+    return { mes, entradas: recebido, saidas, saldo: recebido - saidas, previsto: mes > mesAtual };
   });
 
   return NextResponse.json(resumo);
