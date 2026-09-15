@@ -131,12 +131,16 @@ export function RootNavigator() {
             paddingTop: 6,
           },
           tabBarLabelStyle: { ...type.caption, fontSize: 11 },
-          // a aba atual ganha uma pílula de fundo: só a cor do ícone era
-          // sutil demais pra dizer onde você está
+          // Trocar de aba volta a aba pro início. Sem isso a pilha fica salva
+          // e você reabre "Rotina" no Banco de exercícios em vez da Rotina.
+          unmountOnBlur: true,
+          // Indicador ACIMA do ícone, não em volta: a pílula envolvendo o
+          // ícone o cobria e ficava pesada.
           tabBarIcon: ({ color, size, focused }) => {
             const [active, inactive] = ICONS[route.name];
             return (
-              <View style={focused ? tabAtiva : undefined}>
+              <View style={estilosTab.item}>
+                <View style={[estilosTab.marca, focused && estilosTab.marcaAtiva]} />
                 <Ionicons name={focused ? active : inactive} size={size - 2} color={color} />
               </View>
             );
@@ -154,12 +158,10 @@ export function RootNavigator() {
   );
 }
 
-// pílula da aba ativa
-const tabAtiva = {
-  backgroundColor: colors.primaryContainer,
-  paddingHorizontal: spacing.lg,
-  paddingVertical: 5,
-  borderRadius: radius.pill,
-  borderWidth: 1,
-  borderColor: colors.primary,
-};
+const estilosTab = StyleSheet.create({
+  item: { alignItems: 'center', gap: 5 },
+  // barra fina no topo do item; invisível quando a aba não está ativa, mas
+  // ocupando o mesmo espaço, pra o ícone não pular ao trocar de aba
+  marca: { width: 22, height: 3, borderRadius: 2, backgroundColor: 'transparent' },
+  marcaAtiva: { backgroundColor: colors.primary },
+});
