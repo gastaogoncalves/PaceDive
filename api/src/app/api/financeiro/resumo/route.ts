@@ -32,16 +32,21 @@ export const GET = route(async (req) => {
   }
   const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
 
-  // Um lançamento recorrente conta em todo mês a partir do lançamento.
-  const valeNoMes = (data: string, recorrente: boolean, mes: string) =>
-    recorrente ? data.slice(0, 7) <= mes : data.slice(0, 7) === mes;
+  // Um lançamento recorrente conta em todo mês a partir do lançamento, até o
+  // mês em que foi encerrado (`until`). É o encerramento que preserva o
+  // passado: o salário antigo continua valendo nos meses dele.
+  const valeNoMes = (data: string, recorrente: boolean, mes: string, ate?: string | null) => {
+    if (!recorrente) return data.slice(0, 7) === mes;
+    if (data.slice(0, 7) > mes) return false;
+    return !ate || ate.slice(0, 7) >= mes;
+  };
 
   const resumo = meses.map((mes) => {
     const saidas = gastos
       .filter((g) => valeNoMes(String(g.date), g.recurring, mes))
       .reduce((s, g) => s + Number(g.amount), 0);
     const recebido = entradas
-      .filter((e) => valeNoMes(String(e.date), e.recurring, mes))
+      .filter((e) => valeNoMes(String(e.date), e.recurring, mes, e.until ? String(e.until) : null))
       .reduce((s, e) => s + Number(e.amount), 0);
     return { mes, entradas: recebido, saidas, saldo: recebido - saidas, previsto: mes > mesAtual };
   });

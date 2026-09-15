@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { and, desc, eq, gte, lte } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { incomes } from '@/db/schema';
 import { amount, readJson, route, str } from '@/lib/http';
@@ -11,13 +11,25 @@ export const GET = route(async (req) => {
   const profileId = await currentProfileId(req);
   const { inicio, fim } = faixaDoMes(mesDaQuery(req));
 
-  const rows = await getDb()
+  // Entrada recorrente vale em todo mês a partir da data — igual aos gastos
+  // fixos. Antes a lista filtrava só pelo mês da data, então o cartão do mês
+  // mostrava "entrou R$ 3.800" (que vem do resumo, e projeta) e a lista logo
+  // abaixo aparecia vazia.
+  //
+  // `until` é o fim da validade: é ele que impede o salário novo de reescrever
+  // os meses em que você ganhava o antigo.
+  const todas = await getDb()
     .select()
     .from(incomes)
-    .where(and(eq(incomes.profileId, profileId), gte(incomes.date, inicio), lte(incomes.date, fim)))
+    .where(eq(incomes.profileId, profileId))
     .orderBy(desc(incomes.date));
 
-  return NextResponse.json(rows);
+  const doMes = todas.filter((i) => {
+    if (!i.recurring) return i.date >= inicio && i.date <= fim;
+    return i.date <= fim && (!i.until || i.until >= inicio);
+  });
+
+  return NextResponse.json(doMes);
 });
 
 // POST /api/incomes — body: { desc, amount, date?, recurring? }
@@ -30,6 +42,7 @@ export const POST = route(async (req) => {
     desc: str(body, 'desc')!,
     amount: amount(body, 'amount')!.toFixed(2),
     ...(typeof body.date === 'string' ? { date: body.date } : {}),
+    ...(typeof body.until === 'string' ? { until: body.until } : {}),
     recurring: body.recurring === true,
   };
 

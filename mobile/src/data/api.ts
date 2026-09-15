@@ -392,6 +392,9 @@ export async function deleteIncome(id: number): Promise<void> {
 const toInvestment = (row: Raw<Investment, 'amount'>): Investment => ({
   ...row,
   amount: typeof row.amount === 'string' ? parseFloat(row.amount) : row.amount,
+  // O rendimento já vem calculado do servidor, em número: é lá que o CDI do
+  // Banco Central é buscado e capitalizado dia a dia.
+  rendimento: row.rendimento ?? null,
 });
 
 export async function getInvestments(): Promise<Investment[]> {
@@ -695,4 +698,23 @@ export async function salvarCompra(
 export async function getCompras(): Promise<Compra[]> {
   if (!apiIsConfigured) return [];
   return request<Compra[]>('/api/purchases');
+}
+
+/**
+ * Muda uma entrada recorrente a partir de um mês, preservando o passado.
+ *
+ * Um PATCH no valor reescreveria a história: a linha é projetada em todo mês
+ * desde a data dela. Aqui a antiga é encerrada e uma nova começa — cada mês
+ * guarda o que de fato entrou nele. `amount: 0` só encerra (perdeu a renda).
+ */
+export async function reajustarEntrada(
+  id: number,
+  amount: number,
+  desde: string,
+): Promise<{ encerrada: Income; nova: Income | null }> {
+  if (!apiIsConfigured) throw new Error('Configure a API pra reajustar entradas.');
+  return request(`/api/incomes/${id}/reajuste`, {
+    method: 'POST',
+    body: JSON.stringify({ amount, desde }),
+  });
 }

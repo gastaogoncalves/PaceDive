@@ -138,6 +138,8 @@ export interface Income {
   amount: number; // numeric -> normalizado em api.ts
   date: string; // YYYY-MM-DD
   recurring: boolean;
+  /** Último dia em que ainda vale. Preenchido quando a entrada é reajustada. */
+  until?: string | null;
 }
 
 export interface Investment {
@@ -146,6 +148,21 @@ export interface Investment {
   product: string;
   rate: string | null; // ex.: '130% do CDI'
   amount: number;
+  /** Desde quando rende (AAAA-MM-DD). */
+  appliedAt: string;
+  /** Calculado no servidor com o CDI do Banco Central. null = sem como calcular. */
+  rendimento: Rendimento | null;
+}
+
+export interface Rendimento {
+  bruto: number;
+  ir: number;
+  liquido: number;
+  saldoLiquido: number;
+  dias: number;
+  diasUteis: number;
+  aliquotaIr: number;
+  percentualCdi: number;
 }
 
 export type AssetKind = 'imovel' | 'veiculo' | 'outro';

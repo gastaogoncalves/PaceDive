@@ -72,6 +72,13 @@ export const incomes = pgTable('incomes', {
   amount: numeric('amount', { precision: 10, scale: 2 }).notNull(),
   date: date('date').notNull().defaultNow(),
   recurring: boolean('recurring').notNull().default(false),
+  // Último mês em que esta entrada ainda vale (AAAA-MM-DD), pra recorrente.
+  //
+  // Sem isso, mudar o salário reescrevia o passado: a linha é projetada em
+  // todo mês a partir da data, então trocar 3800 por 4500 fazia parecer que
+  // você sempre ganhou 4500. Agora a linha antiga é encerrada e uma nova
+  // começa, e cada mês guarda o que de fato entrou nele.
+  until: date('until'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
@@ -84,6 +91,12 @@ export const investments = pgTable('investments', {
   product: varchar('product', { length: 64 }).notNull(),
   rate: varchar('rate', { length: 48 }),
   amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+  // Data da aplicação — de quando o dinheiro está rendendo.
+  //
+  // Separada do `updatedAt`, que é carimbo técnico e muda a cada edição: se o
+  // rendimento saísse dele, corrigir um centavo no saldo zeraria o histórico
+  // de juros. Começa na data do cadastro e você ajusta se aplicou antes.
+  appliedAt: date('applied_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
 

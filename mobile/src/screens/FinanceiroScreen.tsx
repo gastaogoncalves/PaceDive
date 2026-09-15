@@ -30,6 +30,7 @@ import {
   getResumoMensal,
   updateExpense,
   updateIncome,
+  reajustarEntrada,
   updateInvestment,
 } from '../data/api';
 import type { Expense, ExpenseType, Income, Investment } from '../data/types';
@@ -71,6 +72,33 @@ const rotuloMes = (mes: string) => {
 };
 
 type Lancamento = { kind: 'entrada' | 'saida'; id: number };
+
+type Alcance = 'daqui' | 'tudo' | 'cancelar';
+
+/**
+ * Pergunta se o valor novo vale só daqui pra frente ou reescreve o passado.
+ *
+ * Alert com 3 botões em vez de uma tela: a pergunta aparece no meio de um
+ * salvamento, e obrigar a navegar pra responder faria o usuário desistir e
+ * aceitar o padrão — que aqui é justamente a escolha que estraga o histórico.
+ */
+function perguntarAlcance(antes: number, depois: number): Promise<Alcance> {
+  return new Promise((resolve) => {
+    Alert.alert(
+      'Vale a partir de quando?',
+      `${money(antes)} → ${money(depois)}
+
+Esse valor vale só deste mês em diante, ` +
+        'ou os meses passados também mudam?',
+      [
+        { text: 'Deste mês em diante', onPress: () => resolve('daqui') },
+        { text: 'Mudar o passado também', style: 'destructive', onPress: () => resolve('tudo') },
+        { text: 'Cancelar', style: 'cancel', onPress: () => resolve('cancelar') },
+      ],
+      { cancelable: true, onDismiss: () => resolve('cancelar') },
+    );
+  });
+}
 
 // LayoutAnimation no Android precisa ser ligado explicitamente
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -165,7 +193,28 @@ export function FinanceiroScreen({ navigation }: Props) {
         { chave: 'amount', rotulo: 'Valor (R$)', valor: String(i.amount).replace('.', ','), tipo: 'dinheiro' },
       ],
       salvar: async (v) => {
-        await updateIncome(i.id, { desc: v.desc.trim(), amount: paraNumero(v.amount) });
+        const novo = paraNumero(v.amount);
+        const mudouValor = Math.abs(novo - i.amount) > 0.004;
+
+        // Entrada recorrente é projetada em TODO mês a partir da data dela.
+        // Mudar o valor direto reescreveria meses já fechados: um aumento de
+        // salário faria parecer que você sempre ganhou o valor novo, e a linha
+        // do gráfico mentiria sobre o passado.
+        //
+        // Só pergunta quando a pergunta faz diferença — valor mudou, e a
+        // entrada se repete.
+        if (i.recurring && mudouValor) {
+          const escolha = await perguntarAlcance(i.amount, novo);
+          if (escolha === 'cancelar') return;
+          if (escolha === 'daqui') {
+            await reajustarEntrada(i.id, novo, mes);
+            if (v.desc.trim() !== i.desc) await updateIncome(i.id, { desc: v.desc.trim() });
+            reload();
+            return;
+          }
+        }
+
+        await updateIncome(i.id, { desc: v.desc.trim(), amount: novo });
         reload();
       },
     });
@@ -178,6 +227,12 @@ export function FinanceiroScreen({ navigation }: Props) {
         { chave: 'product', rotulo: 'Produto', valor: inv.product },
         { chave: 'rate', rotulo: 'Taxa', valor: inv.rate ?? '', placeholder: '130% do CDI' },
         { chave: 'amount', rotulo: 'Valor (R$)', valor: String(inv.amount).replace('.', ','), tipo: 'dinheiro' },
+        {
+          chave: 'appliedAt',
+          rotulo: 'Aplicado em (AAAA-MM-DD)',
+          valor: inv.appliedAt,
+          placeholder: '2026-01-31',
+        },
       ],
       salvar: async (v) => {
         await updateInvestment(inv.id, {
@@ -185,6 +240,10 @@ export function FinanceiroScreen({ navigation }: Props) {
           product: v.product.trim(),
           rate: v.rate.trim() || null,
           amount: paraNumero(v.amount),
+          // A data manda no rendimento: é dela que o CDI é capitalizado.
+          ...(/^\d{4}-\d{2}-\d{2}$/.test(v.appliedAt.trim())
+            ? { appliedAt: v.appliedAt.trim() }
+            : {}),
         });
         reload();
       },
@@ -198,6 +257,7 @@ export function FinanceiroScreen({ navigation }: Props) {
     const saidas = doResumo?.saidas ?? data.expenses.reduce((s, e) => s + e.amount, 0);
     const fixos = data.expenses.filter((e) => e.type === 'fixo').reduce((s, e) => s + e.amount, 0);
     const investido = data.investments.reduce((s, i) => s + i.amount, 0);
+    const rendeu = data.investments.reduce((s, i) => s + (i.rendimento?.liquido ?? 0), 0);
     return {
       entradas,
       saidas,
@@ -205,6 +265,7 @@ export function FinanceiroScreen({ navigation }: Props) {
       variaveis: saidas - fixos,
       saldo: entradas - saidas,
       investido,
+      rendeu,
       // quanto da renda o gasto consome — a métrica que realmente importa
       consumo: entradas > 0 ? saidas / entradas : 0,
     };
@@ -405,6 +466,11 @@ export function FinanceiroScreen({ navigation }: Props) {
                   ? `${(resumo.investido / resumo.entradas).toFixed(1)}x o que entra por mês`
                   : 'total aplicado'}
               </Txt>
+              {resumo.rendeu > 0 && (
+                <Txt variant="caption" color={colors.success}>
+                  + {money(resumo.rendeu)} rendidos, já com o IR descontado
+                </Txt>
+              )}
             </View>
           </View>
 
@@ -425,9 +491,17 @@ export function FinanceiroScreen({ navigation }: Props) {
                   {inv.rate ? ` · ${inv.rate}` : ''}
                 </Txt>
               </View>
-              <Txt variant="numeric" color={colors.onSurfaceVariant}>
-                {money(inv.amount)}
-              </Txt>
+              <View style={styles.investValor}>
+                <Txt variant="numeric" color={colors.onSurfaceVariant}>
+                  {money(inv.amount)}
+                </Txt>
+                {/* Rendimento LÍQUIDO: o bruto anima e some no imposto. */}
+                {inv.rendimento && inv.rendimento.liquido > 0 && (
+                  <Txt variant="caption" color={colors.success}>
+                    + {money(inv.rendimento.liquido)}
+                  </Txt>
+                )}
+              </View>
               <Ionicons name="chevron-forward" size={14} color={colors.onSurfaceMuted} />
             </Pressable>
           ))}
@@ -686,6 +760,7 @@ const criarEstilos = (colors: Paleta) =>
   acoes: { flexDirection: 'row', gap: spacing.md },
   investHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
   investRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  investValor: { alignItems: 'flex-end' },
   investRowSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outlineVariant },
   grupo: { gap: spacing.sm },
   patrimonioRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
