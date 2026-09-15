@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { radius, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { gifUrlFor } from '../data/exercises';
 
 interface Props {
@@ -15,6 +16,8 @@ interface Props {
 // Os GIFs têm fundo branco (vêm assim do Gym visual), então a moldura é clara
 // de propósito — em cima do fundo escuro do app ficaria um retângulo branco solto.
 export function ExerciseGif({ gif, size = 64, label }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   if (!gif) {
     return (
       <View style={[styles.frame, styles.empty, { width: size, height: size }]}>
@@ -35,7 +38,8 @@ export function ExerciseGif({ gif, size = 64, label }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   frame: { borderRadius: radius.md, backgroundColor: '#FFFFFF' },
   empty: {
     backgroundColor: colors.surfaceHigh,

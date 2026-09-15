@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Txt } from './Txt';
 import { Button } from './Button';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 interface Props {
   icon: keyof typeof Ionicons.glyphMap;
@@ -15,6 +16,8 @@ interface Props {
 
 // Antes o vazio era um "Nada por aqui." em itálico cinza que reprovava contraste.
 export function EmptyState({ icon, title, body, actionLabel, onAction }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   return (
     <View style={styles.wrap}>
       <View style={styles.icon}>
@@ -35,7 +38,8 @@ export function EmptyState({ icon, title, body, actionLabel, onAction }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   wrap: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxl },
   icon: {
     width: 48,

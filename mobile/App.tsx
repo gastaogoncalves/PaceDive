@@ -13,7 +13,8 @@ import {
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { AuthProvider, useAuth } from './src/data/AuthContext';
-import { colors } from './src/theme';
+import { TemaProvider, useCores } from './src/theme';
+
 
 export default function App() {
   // Sora (títulos) e Manrope (corpo) vinham do protótipo mas nunca eram
@@ -28,18 +29,18 @@ export default function App() {
 
   // Se a fonte falhar, segue com a do sistema em vez de travar o app numa tela vazia.
   if (!fontsLoaded && !fontError) {
-    return <View style={{ flex: 1, backgroundColor: colors.surface }} />;
+    return <View style={{ flex: 1, backgroundColor: '#131118' }} />;
   }
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
       {/* Esconde a barra de navegação do Android (no-op no iOS). Ela reaparece
           quando você desliza da borda de baixo e some de novo sozinha. O tab bar
           continua somando o inset, que passa a ser ~0 com a barra escondida. */}
-      {Platform.OS === 'android' && <NavigationBar hidden style="light" />}
       <AuthProvider>
-        <Raiz />
+        <TemaProvider>
+          <Raiz />
+        </TemaProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );
@@ -49,6 +50,22 @@ export default function App() {
 // o login e depois o app seria pior que esperar 100ms.
 function Raiz() {
   const { profile, carregando } = useAuth();
-  if (carregando) return <View style={{ flex: 1, backgroundColor: colors.surface }} />;
-  return profile ? <RootNavigator /> : <LoginScreen />;
+  const colors = useCores();
+
+  return (
+    <>
+      {/* StatusBar e barra de navegação seguem o tema escolhido */}
+      <StatusBar style={colors.esquema === 'light' ? 'dark' : 'light'} />
+      {Platform.OS === 'android' && (
+        <NavigationBar hidden style={colors.esquema === 'light' ? 'dark' : 'light'} />
+      )}
+      {carregando ? (
+        <View style={{ flex: 1, backgroundColor: colors.surface }} />
+      ) : profile ? (
+        <RootNavigator />
+      ) : (
+        <LoginScreen />
+      )}
+    </>
+  );
 }

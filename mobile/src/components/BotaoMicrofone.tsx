@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Easing, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -6,7 +6,8 @@ import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
-import { colors, radius } from '../theme';
+import { radius, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 interface Props {
   /** Chamado a cada trecho reconhecido, inclusive parcial enquanto você fala. */
@@ -18,6 +19,8 @@ interface Props {
 // está baixado. Antes aqui havia só um ícone de microfone decorativo — que
 // parecia botão e não era, o que é pior do que não ter ícone.
 export function BotaoMicrofone({ onTexto }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [ouvindo, setOuvindo] = useState(false);
   const pulso = useRef(new Animated.Value(1)).current;
 
@@ -95,7 +98,8 @@ export function BotaoMicrofone({ onTexto }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   botao: {
     width: 48,
     height: 48,

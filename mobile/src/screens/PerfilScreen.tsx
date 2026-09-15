@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import * as Application from 'expo-application';
 import * as Updates from 'expo-updates';
@@ -19,14 +19,19 @@ import { useResource } from '../data/useResource';
 import { apiIsConfigured, getAppVersion, getSettings, updateSettings } from '../data/api';
 import { useAuth } from '../data/AuthContext';
 import { MEDIA_ATTRIBUTION } from '../data/exercises';
+import { useTema } from '../theme';
 import type { Settings } from '../data/types';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { money } from '../lib/date';
 
 const EMPTY: Settings = { monthlyBudget: 0, displayName: '', avatarUri: null, accentColor: null, theme: 'escuro' };
 
 export function PerfilScreen() {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { profile, sair } = useAuth();
+  const { settings: aparencia, atualizar: atualizarAparencia } = useTema();
   const { data, loading, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
   const [nome, setNome] = useState('');
   const [orcamento, setOrcamento] = useState('');
@@ -108,15 +113,11 @@ export function PerfilScreen() {
       {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
 
       <PersonalizarPerfil
-        settings={data}
-        onMudar={async (patch) => {
-          // otimista: a foto aparece na hora, sem esperar a rede
+        settings={{ ...data, ...aparencia }}
+        onMudar={(patch) => {
+          // vai pro contexto: a foto e o tema refletem no app inteiro na hora
+          atualizarAparencia(patch);
           setData({ ...data, ...patch });
-          try {
-            await updateSettings(patch);
-          } catch {
-            reload();
-          }
         }}
       />
 
@@ -204,7 +205,8 @@ export function PerfilScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   avatar: {

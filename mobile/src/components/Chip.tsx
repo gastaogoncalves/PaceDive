@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Txt } from './Txt';
-import { colors, radius, spacing, touch } from '../theme';
+import { radius, spacing, touch, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 interface Props {
   label: string;
@@ -14,6 +15,8 @@ interface Props {
 }
 
 export function Chip({ label, selected, onPress, dotColor }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const content = (
     <>
       {dotColor && <View style={[styles.dot, { backgroundColor: dotColor }]} />}
@@ -45,7 +48,8 @@ export function Chip({ label, selected, onPress, dotColor }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

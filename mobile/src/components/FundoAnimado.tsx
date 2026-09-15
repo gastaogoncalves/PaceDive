@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors } from '../theme';
+import { useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 // Água subindo — líquido de verdade, não partículas.
 //
@@ -105,6 +106,7 @@ function Onda({
 }
 
 export function FundoAnimado() {
+  const colors = useCores();
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.surface }]} />
@@ -117,7 +119,11 @@ export function FundoAnimado() {
 
       {/* véu: segura o contraste do texto por cima de tudo */}
       <LinearGradient
-        colors={['rgba(19,17,24,0.72)', 'rgba(19,17,24,0.86)', 'rgba(19,17,24,0.96)']}
+        colors={
+          colors.esquema === 'light'
+            ? ['rgba(251,249,254,0.62)', 'rgba(251,249,254,0.82)', 'rgba(251,249,254,0.95)']
+            : ['rgba(19,17,24,0.72)', 'rgba(19,17,24,0.86)', 'rgba(19,17,24,0.96)']
+        }
         locations={[0, 0.5, 1]}
         style={StyleSheet.absoluteFill}
       />

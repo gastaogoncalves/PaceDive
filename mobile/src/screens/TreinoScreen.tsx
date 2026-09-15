@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -28,18 +28,21 @@ import {
   type WorkoutDay,
   type WorkoutExercise,
 } from '../data/types';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import type { RotinaStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RotinaStackParamList, 'Treino'>;
 
-const DAY_COLOR: Record<WorkoutDay, string> = {
+const DAY_COLOR = (colors: Paleta): Record<WorkoutDay, string> => ({
   push: colors.blue,
   pull: colors.violet,
   legs: colors.green,
-};
+});
 
 export function TreinoScreen({ navigation }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data, loading, refreshing, error, clearError, reload, mutate } = useResource(
     getWorkout,
     [] as WorkoutExercise[],
@@ -124,7 +127,7 @@ export function TreinoScreen({ navigation }: Props) {
             <Chip
               key={d}
               label={WORKOUT_DAY_LABEL[d]}
-              dotColor={DAY_COLOR[d]}
+              dotColor={DAY_COLOR(colors)[d]}
               selected={day === d}
               onPress={() => setDay(d)}
             />
@@ -317,7 +320,8 @@ export function TreinoScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   dias: { gap: spacing.sm, paddingVertical: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
   info: { flex: 1, gap: 2 },

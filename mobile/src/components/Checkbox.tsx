@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { colors, radius, touch } from '../theme';
+import { radius, touch, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 interface Props {
   checked: boolean;
@@ -13,6 +14,8 @@ interface Props {
 // A caixa continua com 22px visuais, mas a área tocável vai a 44 via hitSlop —
 // o truque recomendado pra não engordar o layout e ainda passar no mínimo de toque.
 export function Checkbox({ checked, onToggle, label }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   return (
     <Pressable
       onPress={() => {
@@ -30,7 +33,8 @@ export function Checkbox({ checked, onToggle, label }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   box: {
     width: 22,
     height: 22,

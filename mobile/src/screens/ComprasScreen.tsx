@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -23,10 +23,13 @@ import {
 } from '../data/api';
 import type { ShoppingItem } from '../data/types';
 import { iconeDoItem, sugerirItens } from '../lib/alimentos';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { money } from '../lib/date';
 
 export function ComprasScreen() {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data, loading, refreshing, error, clearError, reload, mutate } = useResource(
     getShoppingList,
     [] as ShoppingItem[],
@@ -262,7 +265,8 @@ export function ComprasScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   sugestoes: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   sugestao: {

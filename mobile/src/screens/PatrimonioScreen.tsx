@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -23,18 +23,21 @@ import {
   type AssetKind,
 } from '../data/types';
 import { CAMPOS_POR_TIPO, ICONE_POR_TIPO, resumoDoBem } from '../lib/patrimonio';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { money } from '../lib/date';
 
-const COR_POR_TIPO: Record<AssetKind, string> = {
+const COR_POR_TIPO = (colors: Paleta): Record<AssetKind, string> => ({
   imovel: colors.blue,
   veiculo: colors.orange,
   outro: colors.violet,
-};
+});
 
 const paraNumero = (s: string) => parseFloat(s.replace(/\./g, '').replace(',', '.'));
 
 export function PatrimonioScreen() {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data, loading, refreshing, error, clearError, reload, mutate } = useResource(
     getAssets,
     [] as Asset[],
@@ -122,7 +125,7 @@ export function PatrimonioScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={`Editar ${a.name}`}
                       >
-                        <IconBadge icon={ICONE_POR_TIPO[a.kind]} color={COR_POR_TIPO[a.kind]} size={40} />
+                        <IconBadge icon={ICONE_POR_TIPO[a.kind]} color={COR_POR_TIPO(colors)[a.kind]} size={40} />
                         <View style={styles.info}>
                           <Txt variant="subheading" numberOfLines={1}>
                             {a.name}
@@ -185,6 +188,8 @@ function BemSheet({
   onClose: () => void;
   onSalvo: () => void;
 }) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [kind, setKind] = useState<AssetKind>(asset?.kind ?? 'imovel');
   const [name, setName] = useState(asset?.name ?? '');
   const [valor, setValor] = useState(asset ? String(asset.value).replace('.', ',') : '');
@@ -289,7 +294,8 @@ function BemSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   gap: { height: spacing.lg },
   grupo: { gap: spacing.sm },

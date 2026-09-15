@@ -1,20 +1,21 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Card, IconBadge, Screen, Txt } from '../components';
-import { blockColor, colors, spacing, touch } from '../theme';
+import { blockColor, spacing, touch, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import type { MaisStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<MaisStackParamList, 'MaisHome'>;
 
-const ITENS: {
+const criarItens = (colors: Paleta): {
   route: keyof MaisStackParamList;
   label: string;
   sub: string;
   icon: keyof typeof Ionicons.glyphMap;
   color: string;
-}[] = [
+}[] => [
   { route: 'Compras', label: 'Lista de compras', sub: 'O que falta comprar', icon: 'cart-outline', color: colors.green },
   { route: 'Wishlist', label: 'Wishlist', sub: 'O que quero comprar', icon: 'gift-outline', color: colors.pink },
   { route: 'Calendario', label: 'Calendário', sub: 'Compromissos e prazos', icon: 'calendar-outline', color: blockColor.calendario },
@@ -22,6 +23,9 @@ const ITENS: {
 ];
 
 export function MaisScreen({ navigation }: Props) {
+  const colors = useCores();
+  const ITENS = criarItens(colors);
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   return (
     <Screen>
       <Card padded={false}>
@@ -50,7 +54,8 @@ export function MaisScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',

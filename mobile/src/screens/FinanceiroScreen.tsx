@@ -36,7 +36,8 @@ import type { Expense, ExpenseType, Income, Investment } from '../data/types';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { FinanceiroStackParamList } from '../navigation/types';
 import { paraNumero, type CampoEdicao } from '../components';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { money, todayISO } from '../lib/date';
 
 interface Financeiro {
@@ -82,6 +83,8 @@ function trocarMesAnimado(setMes: (m: string) => void, mes: string) {
 type Props = NativeStackScreenProps<FinanceiroStackParamList, 'FinanceiroHome'>;
 
 export function FinanceiroScreen({ navigation }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [mes, setMes] = useState(mesAtual());
 
   // refaz o fetch quando o mês muda — por isso o fetcher depende de `mes`
@@ -523,6 +526,8 @@ function LancamentoSheet({
   onClose: () => void;
   onSalvo: () => void;
 }) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [desc, setDesc] = useState('');
   const [valor, setValor] = useState('');
   const [tipo, setTipo] = useState<ExpenseType>('variavel');
@@ -617,7 +622,8 @@ function LancamentoSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   mesNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   fluxo: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg },

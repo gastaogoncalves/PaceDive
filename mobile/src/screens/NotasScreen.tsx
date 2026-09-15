@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,10 +21,13 @@ import {
   type Note,
   type TaskCategory,
 } from '../data/types';
-import { catColor, colors, radius, spacing } from '../theme';
+import { catColor, radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { shortStamp } from '../lib/date';
 
 export function NotasScreen() {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data: notes, loading, refreshing, error, clearError, reload, mutate } = useResource(
     getNotes,
     [] as Note[],
@@ -156,6 +159,8 @@ function NoteSheet({
     existing: Note | null,
   ) => void;
 }) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const insets = useSafeAreaInsets();
   const [title, setTitle] = useState(note?.title ?? '');
   const [category, setCategory] = useState<TaskCategory>(note?.category ?? 'pessoal');
@@ -207,7 +212,8 @@ function NoteSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   note: { padding: spacing.lg, gap: spacing.sm },
   noteHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

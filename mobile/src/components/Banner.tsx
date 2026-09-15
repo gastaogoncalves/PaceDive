@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Txt } from './Txt';
-import { colors, radius, spacing, touch } from '../theme';
+import { radius, spacing, touch, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 type Tone = 'warning' | 'danger' | 'info';
 
@@ -15,6 +16,8 @@ interface Props {
 
 // Antes, uma falha de API sumia em silêncio (o toggle só voltava sozinho).
 export function Banner({ tone = 'warning', message, onDismiss, onRetry }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const color = { warning: colors.warning, danger: colors.danger, info: colors.primary }[tone];
   const icon = {
     warning: 'cloud-offline-outline',
@@ -44,7 +47,8 @@ export function Banner({ tone = 'warning', message, onDismiss, onRetry }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',

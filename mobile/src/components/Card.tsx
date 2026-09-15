@@ -1,6 +1,7 @@
 import React, { PropsWithChildren } from 'react';
 import { StyleSheet, View, ViewStyle } from 'react-native';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 interface Props {
   style?: ViewStyle;
@@ -17,6 +18,7 @@ export function Card({
   level = 'default',
   padded = true,
 }: PropsWithChildren<Props>) {
+  const colors = useCores();
   const bg =
     level === 'low'
       ? colors.surfaceLow

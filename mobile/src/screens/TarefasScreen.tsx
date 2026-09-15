@@ -22,7 +22,8 @@ import {
   type Task,
   type TaskCategory,
 } from '../data/types';
-import { catColor, colors, radius, spacing, touch } from '../theme';
+import { catColor, radius, spacing, touch, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, isOverdue, todayISO } from '../lib/date';
 
 type Filter = 'abertas' | 'hoje' | 'atrasadas' | 'todas';
@@ -42,6 +43,8 @@ const PRAZOS = [
 ];
 
 export function TarefasScreen() {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data: tasks, loading, refreshing, error, clearError, reload, mutate } = useResource(getTasks, [] as Task[]);
   const [filter, setFilter] = useState<Filter>('abertas');
   const [editing, setEditing] = useState<Task | 'novo' | null>(null);
@@ -235,6 +238,8 @@ interface SheetProps {
 }
 
 function TaskSheet({ task, visible, onClose, onSave }: SheetProps) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [title, setTitle] = useState(task?.title ?? '');
   const [category, setCategory] = useState<TaskCategory>(task?.category ?? 'trabalho');
   const [dueDate, setDueDate] = useState<string | null>(task?.dueDate ?? null);
@@ -307,7 +312,8 @@ function TaskSheet({ task, visible, onClose, onSave }: SheetProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   filters: { gap: spacing.sm, paddingVertical: spacing.xs },
   group: { gap: spacing.sm },
   row: {

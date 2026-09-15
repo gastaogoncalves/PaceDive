@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +7,8 @@ import { Txt } from './Txt';
 import { Card } from './Card';
 import { SectionLabel } from './SectionLabel';
 import { CORES_PERFIL, TEMAS, TEMA_LABEL, type Settings, type Tema } from '../data/types';
-import { colors, radius, spacing, touch } from '../theme';
+import { radius, spacing, touch, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 interface Props {
   settings: Settings;
@@ -18,6 +19,8 @@ interface Props {
 // imagem inteira no banco custaria megabytes por perfil sem ganho nenhum
 // num app de uso pessoal.
 export function PersonalizarPerfil({ settings, onMudar }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [escolhendo, setEscolhendo] = useState(false);
   const corNome = settings.accentColor ?? colors.onSurface;
 
@@ -153,7 +156,8 @@ export function PersonalizarPerfil({ settings, onMudar }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   topo: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   avatarBotao: { width: 68, height: 68 },

@@ -1,15 +1,18 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Banner, Button, Card, FundoAnimado, Input, Loading, Marca, Txt } from '../components';
 import { useAuth } from '../data/AuthContext';
 import { apiIsConfigured, getProfiles } from '../data/api';
 import type { Profile } from '../data/types';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 // Sem nenhum perfil cadastrado, a tela já abre em modo "criar" — não faz
 // sentido pedir login antes de existir alguém pra logar.
 export function LoginScreen() {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { entrar, criar } = useAuth();
   const [perfis, setPerfis] = useState<Profile[] | null>(null);
   const [criando, setCriando] = useState(false);
@@ -173,7 +176,8 @@ export function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   flex: { flex: 1 },
   wrap: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.lg },

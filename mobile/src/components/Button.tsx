@@ -3,7 +3,8 @@ import { ActivityIndicator, Pressable, StyleSheet, View, ViewStyle } from 'react
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Txt } from './Txt';
-import { colors, radius, spacing, touch } from '../theme';
+import { radius, spacing, touch, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -31,6 +32,7 @@ export function Button({
   style,
   a11yLabel,
 }: Props) {
+  const colors = useCores();
   const isOff = disabled || loading;
   const bg = {
     primary: colors.primary,

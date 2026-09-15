@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -26,11 +26,13 @@ import {
   getSettings,
   getTasks,
   getWorkoutLogs,
+  apagarTreino,
   registrarTreino,
   updateTask,
 } from '../data/api';
 import type { AppEvent, Expense, Habit, Settings, Task, WorkoutDay, WorkoutLog } from '../data/types';
-import { catColor, colors, eventColor, radius, spacing } from '../theme';
+import { catColor, eventColor, radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import {
   humanDate,
   isOverdue,
@@ -77,6 +79,8 @@ function greeting() {
 // resumo do dia: o que vence hoje, a rotina de hoje, o próximo compromisso
 // e quanto do orçamento já foi.
 export function HojeScreen({ navigation }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const insets = useSafeAreaInsets();
   const today = todayISO();
   const { data, loading, refreshing, error, clearError, reload, mutate } = useResource(fetchAll, EMPTY);
@@ -228,14 +232,20 @@ export function HojeScreen({ navigation }: Props) {
       <SectionLabel>Academia</SectionLabel>
       <ResumoAcademia
         logs={data.logs}
-        onRegistrar={async (day: WorkoutDay) => {
+        onRegistrar={async (day: WorkoutDay, data?: string) => {
           try {
-            const log = await registrarTreino(day);
+            const log = await registrarTreino(day, data);
             mutate((prev) => ({ ...prev, logs: [log, ...prev.logs] }), async () => {});
           } catch {
             reload();
           }
         }}
+        onApagar={(id) =>
+          mutate(
+            (prev) => ({ ...prev, logs: prev.logs.filter((l) => l.id !== id) }),
+            () => apagarTreino(id),
+          )
+        }
         onAbrir={() => navigation.navigate('Rotina', { screen: 'Treino' })}
       />
 
@@ -250,7 +260,8 @@ export function HojeScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md },
   headerText: { flex: 1, gap: 2 },
   avatar: {

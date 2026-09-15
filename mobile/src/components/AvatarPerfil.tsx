@@ -1,11 +1,10 @@
-import React, { useCallback, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
-import { useFocusEffect } from '@react-navigation/native';
 import { Txt } from './Txt';
-import { getSettings } from '../data/api';
-import { colors, radius } from '../theme';
+import { radius, useCores, useTema } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 interface Props {
   size?: number;
@@ -19,25 +18,14 @@ interface Props {
 // Relê as settings ao focar a tela: trocar a foto no Perfil tem que refletir
 // aqui na hora de voltar, sem reabrir o app.
 export function AvatarPerfil({ size = 34 }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const navigation = useNavigation<never>();
-  const [uri, setUri] = useState<string | null>(null);
-  const [nome, setNome] = useState('');
-
-  useFocusEffect(
-    useCallback(() => {
-      let vivo = true;
-      getSettings()
-        .then((s) => {
-          if (!vivo) return;
-          setUri(s.avatarUri);
-          setNome(s.displayName);
-        })
-        .catch(() => {});
-      return () => {
-        vivo = false;
-      };
-    }, []),
-  );
+  // Vem do contexto, não de um fetch por cabeçalho: era por isso que a foto
+  // aparecia numa tela e não em outra — cada avatar buscava por conta própria.
+  const { settings } = useTema();
+  const uri = settings.avatarUri;
+  const nome = settings.displayName;
 
   const iniciais = (nome || 'V')
     .split(' ')
@@ -75,7 +63,8 @@ export function AvatarPerfil({ size = 34 }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   avatar: { borderWidth: 1.5, borderColor: colors.primary },
   iniciais: {
     backgroundColor: colors.primary,

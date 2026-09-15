@@ -1,11 +1,13 @@
 import React from 'react';
 import { Text, TextProps, TextStyle } from 'react-native';
-import { colors, type } from '../theme';
+import { type, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 type Variant = keyof typeof type;
 
 interface Props extends TextProps {
   variant?: Variant;
+  /** Sem cor explícita, usa o texto de ênfase alta da paleta ativa. */
   color?: string;
   center?: boolean;
 }
@@ -14,14 +16,15 @@ interface Props extends TextProps {
 // seja inventado fora da escala definida em theme/typography.ts.
 export function Txt({
   variant = 'body',
-  color = colors.onSurface,
+  color,
   center,
   style,
   ...rest
 }: Props) {
+  const colors = useCores();
   return (
     <Text
-      style={[type[variant] as TextStyle, { color }, center && { textAlign: 'center' }, style]}
+      style={[type[variant] as TextStyle, { color: color ?? colors.onSurface }, center && { textAlign: 'center' }, style]}
       {...rest}
     />
   );

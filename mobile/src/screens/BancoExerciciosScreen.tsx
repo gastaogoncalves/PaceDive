@@ -22,7 +22,8 @@ import {
   type Exercise,
 } from '../data/exercises';
 import { WORKOUT_DAY_LABEL } from '../data/types';
-import { colors, spacing, touch } from '../theme';
+import { spacing, touch, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import type { RotinaStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RotinaStackParamList, 'BancoExercicios'>;
@@ -30,6 +31,7 @@ type Props = NativeStackScreenProps<RotinaStackParamList, 'BancoExercicios'>;
 // 1.324 exercícios com animação. A busca roda em cima do índice embutido
 // (149 KB), então não depende de rede — só o GIF é que vem por URL.
 export function BancoExerciciosScreen({ route, navigation }: Props) {
+  const colors = useCores();
   const { day } = route.params;
   const [busca, setBusca] = useState('');
   const [parte, setParte] = useState<string | undefined>();

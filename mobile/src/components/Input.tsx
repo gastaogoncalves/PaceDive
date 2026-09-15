@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, TextInputProps, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Txt } from './Txt';
-import { colors, radius, spacing, touch, type } from '../theme';
+import { radius, spacing, touch, type, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 interface Props extends TextInputProps {
   label?: string;
@@ -12,6 +13,8 @@ interface Props extends TextInputProps {
 }
 
 export function Input({ label, hint, flexible, style, secureTextEntry, ...rest }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   // Campo de senha sem olho é um convite a errar e não saber por quê — ainda
   // mais com teclado de celular, que troca letra sozinho.
   const [revelado, setRevelado] = useState(false);
@@ -62,7 +65,8 @@ export function Input({ label, hint, flexible, style, secureTextEntry, ...rest }
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   wrap: { gap: spacing.xs },
   flexible: { flex: 1 },
   campo: { justifyContent: 'center' },

@@ -24,10 +24,13 @@ import {
   type EventRepeat,
   type EventType,
 } from '../data/types';
-import { colors, eventColor, radius, spacing } from '../theme';
+import { eventColor, radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, longDate, todayISO } from '../lib/date';
 
 export function CalendarioScreen() {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data: events, loading, refreshing, error, clearError, reload, mutate } = useResource(
     getEvents,
     [] as AppEvent[],
@@ -179,6 +182,8 @@ function EventSheet({
   onClose: () => void;
   onSave: (draft: Omit<AppEvent, 'id'>) => void;
 }) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [title, setTitle] = useState('');
   const [type, setType] = useState<EventType>('reuniao');
   const [date, setDate] = useState(todayISO());
@@ -275,7 +280,8 @@ function EventSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   group: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },

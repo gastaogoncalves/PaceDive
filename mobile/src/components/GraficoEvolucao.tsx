@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Txt } from './Txt';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { money } from '../lib/date';
 
 // Barras agrupadas: entrou x saiu, por mês.
@@ -36,6 +37,8 @@ interface Props {
 const ALTURA = 168;
 
 export function GraficoEvolucao({ dados, mesAtivo, onSelecionar }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [tocado, setTocado] = useState<string | null>(null);
 
   if (dados.length === 0) return null;
@@ -128,7 +131,8 @@ export function GraficoEvolucao({ dados, mesAtivo, onSelecionar }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   legenda: { flexDirection: 'row', gap: spacing.lg, marginBottom: spacing.md },
   legendaItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
   legendaCor: { width: 10, height: 10, borderRadius: 3 },

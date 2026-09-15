@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -22,7 +22,8 @@ import {
   updateWish,
 } from '../data/api';
 import type { Wish } from '../data/types';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { money, shortStamp } from '../lib/date';
 
 /** Mostra só o domínio: "amazon.com.br" em vez da URL gigante de tracking. */
@@ -35,6 +36,8 @@ function dominio(url: string): string {
 }
 
 export function WishlistScreen() {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data, loading, refreshing, error, clearError, reload, mutate } = useResource(
     getWishes,
     [] as Wish[],
@@ -289,6 +292,8 @@ function OpcaoSheet({
   onClose: () => void;
   onSalvo: () => void;
 }) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [url, setUrl] = useState('');
   const [preco, setPreco] = useState('');
   const [desc, setDesc] = useState('');
@@ -353,7 +358,8 @@ function OpcaoSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   cabecalho: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },

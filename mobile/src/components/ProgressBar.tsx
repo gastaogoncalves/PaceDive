@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { colors, radius } from '../theme';
+import { radius, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 interface Props {
   /** 0 a 1 (aceita >1; a barra satura e troca de cor). */
@@ -9,7 +10,9 @@ interface Props {
   label: string;
 }
 
-export function ProgressBar({ value, color = colors.primary, label }: Props) {
+export function ProgressBar({ value, color, label }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const pct = Math.max(0, Math.min(1, value));
   return (
     <View
@@ -18,12 +21,13 @@ export function ProgressBar({ value, color = colors.primary, label }: Props) {
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
     >
-      <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: color }]} />
+      <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: color ?? colors.primary }]} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   track: {
     height: 8,
     borderRadius: radius.pill,

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Txt } from './Txt';
 import { Input } from './Input';
 import { Button } from './Button';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 export interface CampoEdicao {
   chave: string;
@@ -27,6 +28,8 @@ export const paraNumero = (s: string) => parseFloat(s.replace(/\./g, '').replace
 // diferentes, mas o fluxo é o mesmo — um só componente evita três telas
 // quase iguais que saem de sincronia com o tempo.
 export function EditarValor({ titulo, campos, onFechar, onSalvar }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [valores, setValores] = useState<Record<string, string>>(
     () => Object.fromEntries((campos ?? []).map((c) => [c.chave, c.valor])),
   );
@@ -85,7 +88,8 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: {

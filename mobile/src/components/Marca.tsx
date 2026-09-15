@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { colors, radius } from '../theme';
+import { radius, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 // Marca do app, desenhada com Views — sem ícone de biblioteca.
 //
@@ -9,6 +10,8 @@ import { colors, radius } from '../theme';
 // de uma lista, a primeira já concluída. Lê como checklist, não como "gerado
 // por IA", e não depende de fonte de ícone nenhuma.
 export function Marca({ size = 64 }: { size?: number }) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const u = size / 64; // tudo proporcional ao tamanho pedido
 
   return (
@@ -50,7 +53,8 @@ export function Marca({ size = 64 }: { size?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   tile: { backgroundColor: colors.primary, justifyContent: 'center' },
   linha: { flexDirection: 'row', alignItems: 'center' },
   marcador: { borderColor: colors.onPrimary },

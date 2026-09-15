@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -18,13 +18,16 @@ import {
 import { useResource } from '../data/useResource';
 import { apiIsConfigured, createHabit, deleteHabit, getHabits, updateHabit } from '../data/api';
 import type { Habit } from '../data/types';
-import { colors, radius, spacing, touch } from '../theme';
+import { radius, spacing, touch, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { WEEKDAYS_FULL, WEEKDAYS_SHORT, todayISO, weekdayIndex } from '../lib/date';
 import type { RotinaStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RotinaStackParamList, 'RotinaHome'>;
 
 export function RotinaScreen({ navigation }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data: habits, loading, refreshing, error, clearError, reload, mutate } = useResource(
     getHabits,
     [] as Habit[],
@@ -202,7 +205,8 @@ export function RotinaScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   habitHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   week: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.lg },

@@ -1,4 +1,4 @@
-import React, { PropsWithChildren } from 'react';
+import React, { PropsWithChildren, useMemo } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -9,7 +9,8 @@ import {
   ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, spacing } from '../theme';
+import { spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 interface Props {
   style?: ViewStyle;
@@ -28,6 +29,8 @@ export function Screen({
   onRefresh,
   refreshing = false,
 }: PropsWithChildren<Props>) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const body = scroll ? (
     <ScrollView
       contentContainerStyle={[styles.content, style]}
@@ -65,7 +68,8 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   flex: { flex: 1 },
   content: { padding: spacing.lg, paddingBottom: spacing.xxxl * 2, gap: spacing.md },

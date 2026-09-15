@@ -1,25 +1,30 @@
-import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Txt } from './Txt';
 import { Card } from './Card';
 import { WORKOUT_DAY_LABEL, type WorkoutDay, type WorkoutLog } from '../data/types';
 import { calcularProgresso } from '../lib/treino';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 const LETRA_DIA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 
 interface Props {
   logs: WorkoutLog[];
-  onRegistrar: (day: WorkoutDay) => void;
+  onRegistrar: (day: WorkoutDay, data?: string) => void;
+  /** Desfaz o registro daquele dia. */
+  onApagar?: (id: number) => void;
   onAbrir: () => void;
 }
 
 // Resumo da academia na tela Hoje: o que treinar, se já treinou, a sequência
 // e a semana. Um toque registra o treino — sem abrir outra tela, porque
 // registrar tem que ser mais fácil do que não registrar.
-export function ResumoAcademia({ logs, onRegistrar, onAbrir }: Props) {
+export function ResumoAcademia({ logs, onRegistrar, onApagar, onAbrir }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const p = calcularProgresso(logs);
   const jaTreinou = p.treinouHoje !== null;
 
@@ -53,16 +58,42 @@ export function ResumoAcademia({ logs, onRegistrar, onAbrir }: Props) {
 
       {/* últimos 7 dias: preenchido = treinou */}
       <View style={styles.semana}>
-        {p.ultimos7.map((d, i) => (
-          <View key={d.data} style={styles.diaCol}>
-            <View style={[styles.dia, d.day ? styles.diaFeito : styles.diaVazio]}>
-              {d.day && <Ionicons name="checkmark" size={12} color={colors.onPrimary} />}
-            </View>
-            <Txt variant="caption" color={colors.onSurfaceMuted}>
-              {LETRA_DIA[i]}
-            </Txt>
-          </View>
-        ))}
+        {p.ultimos7.map((d, i) => {
+          const log = logs.find((l) => l.date === d.data);
+          return (
+            <Pressable
+              key={d.data}
+              style={styles.diaCol}
+              accessibilityRole="button"
+              accessibilityLabel={
+                d.day ? `Treino de ${d.data} registrado. Tocar pra desfazer.` : `Marcar treino em ${d.data}`
+              }
+              onPress={() => {
+                const dia = d.data.split('-').reverse().slice(0, 2).join('/');
+                if (log) {
+                  Alert.alert('Desfazer treino', `Remover o treino de ${dia}?`, [
+                    { text: 'Cancelar', style: 'cancel' },
+                    { text: 'Remover', style: 'destructive', onPress: () => onApagar?.(log.id) },
+                  ]);
+                  return;
+                }
+                // Confirma antes: marcar dia errado por toque acidental
+                // estragaria a sequência silenciosamente.
+                Alert.alert('Registrar treino', `Você treinou em ${dia}?`, [
+                  { text: 'Não', style: 'cancel' },
+                  { text: 'Sim, treinei', onPress: () => onRegistrar(p.sugestao, d.data) },
+                ]);
+              }}
+            >
+              <View style={[styles.dia, d.day ? styles.diaFeito : styles.diaVazio]}>
+                {d.day && <Ionicons name="checkmark" size={12} color={colors.onPrimary} />}
+              </View>
+              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                {LETRA_DIA[i]}
+              </Txt>
+            </Pressable>
+          );
+        })}
       </View>
 
       <Txt variant="caption" color={colors.onSurfaceVariant} style={{ marginTop: spacing.sm }}>
@@ -98,7 +129,8 @@ export function ResumoAcademia({ logs, onRegistrar, onAbrir }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   topo: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   sequencia: {

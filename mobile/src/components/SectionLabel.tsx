@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Txt } from './Txt';
-import { colors, spacing } from '../theme';
+import { spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 
 interface Props {
   children: string;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function SectionLabel({ children, right }: Props) {
+  const colors = useCores();
   return (
     <View style={styles.row}>
       <Txt variant="overline" color={colors.onSurfaceMuted} accessibilityRole="header">

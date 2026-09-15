@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -9,7 +9,8 @@ import { Button } from './Button';
 import { BotaoMicrofone } from './BotaoMicrofone';
 import { descrever, interpretar, type Intencao } from '../lib/comandoVoz';
 import { createExpense, createIncome, createNote, createTask, createEvent } from '../data/api';
-import { colors, radius, spacing } from '../theme';
+import { radius, spacing, useCores } from '../theme';
+import type { Paleta } from '../theme/paletas';
 import { todayISO } from '../lib/date';
 
 // Exemplos com valores redondos e inventados de propósito. Antes havia aqui
@@ -28,6 +29,8 @@ interface Props {
 // dedicado (um toque só) exige módulo nativo, que não roda no Expo Go — entra
 // quando o APK existir.
 export function ComandoRapido({ onCriado }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [texto, setTexto] = useState('');
   const [salvando, setSalvando] = useState(false);
   const intencao = texto.trim() ? interpretar(texto) : null;
@@ -144,7 +147,8 @@ export function ComandoRapido({ onCriado }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const criarEstilos = (colors: Paleta) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   cabecalho: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   entrada: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
