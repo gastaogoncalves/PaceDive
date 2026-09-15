@@ -9,6 +9,7 @@ import {
   IconBadge,
   Input,
   Loading,
+  PersonalizarPerfil,
   Screen,
   SectionLabel,
   Txt,
@@ -20,7 +21,7 @@ import type { Settings } from '../data/types';
 import { colors, radius, spacing } from '../theme';
 import { money } from '../lib/date';
 
-const EMPTY: Settings = { monthlyBudget: 0, displayName: '' };
+const EMPTY: Settings = { monthlyBudget: 0, displayName: '', avatarUri: null, accentColor: null, theme: 'escuro' };
 
 export function PerfilScreen() {
   const { profile, sair } = useAuth();
@@ -96,21 +97,18 @@ Você tem a ${instalada}.`,
     <Screen>
       {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
 
-      <Card>
-        <View style={styles.head}>
-          <View style={styles.avatar}>
-            <Txt variant="title" color={colors.onPrimary}>
-              {iniciais}
-            </Txt>
-          </View>
-          <View style={styles.flex}>
-            <Txt variant="heading">{data.displayName || 'Você'}</Txt>
-            <Txt variant="caption" color={colors.onSurfaceMuted}>
-              Orçamento de {money(data.monthlyBudget)} por mês
-            </Txt>
-          </View>
-        </View>
-      </Card>
+      <PersonalizarPerfil
+        settings={data}
+        onMudar={async (patch) => {
+          // otimista: a foto aparece na hora, sem esperar a rede
+          setData({ ...data, ...patch });
+          try {
+            await updateSettings(patch);
+          } catch {
+            reload();
+          }
+        }}
+      />
 
       <SectionLabel>Ajustes</SectionLabel>
       <Card>

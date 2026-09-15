@@ -51,4 +51,25 @@ for (const f of [
 
 console.log(`\nacertos ${ok}/${CASOS.length} (${((ok / CASOS.length) * 100).toFixed(0)}%)`);
 if (falhas.length) { console.log('\nFALHAS:'); falhas.forEach((f) => console.log(f)); }
-process.exit(falhas.length === 0 ? 0 : 1);
+
+// --- quantidade e plural (feedback: "Dois guarda-chuvas por" era literal) ---
+console.log('\n--- descrição com quantidade ---');
+const QTD: [string, string][] = [
+  ['comprei dois guarda-chuvas por 67,98', '2x Guarda-chuva'],
+  ['gastei 30 em 3 cervejas', '3x Cerveja'],
+  ['comprei 12 ovos por 15', '12x Ovo'],
+  ['paguei 45 em duas camisas', '2x Camisa'],
+  ['gastei 50 no mercado', 'Mercado'],
+  ['comprei um livro por 40', 'Livro'],
+];
+let qok = 0;
+for (const [frase, esperado] of QTD) {
+  const r = interpretar(frase);
+  const got = r && r.tipo === 'gasto' ? r.desc : '(nao entendi)';
+  const ok2 = got === esperado;
+  ok2 ? qok++ : null;
+  console.log(`${ok2 ? 'OK  ' : 'ERRO'} ${frase.padEnd(40)} -> "${got}"${ok2 ? '' : ` (esperado "${esperado}")`}`);
+}
+console.log(`quantidade: ${qok}/${QTD.length}`);
+
+process.exit(falhas.length === 0 && qok === QTD.length ? 0 : 1);

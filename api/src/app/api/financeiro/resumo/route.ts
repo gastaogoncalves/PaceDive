@@ -1,0 +1,45 @@
+import { NextResponse } from 'next/server';
+import { eq } from 'drizzle-orm';
+import { getDb } from '@/db/client';
+import { expenses, incomes } from '@/db/schema';
+import { route } from '@/lib/http';
+import { currentProfileId } from '@/lib/profile';
+
+// GET /api/financeiro/resumo?meses=6
+//
+// Devolve os N últimos meses de uma vez. Antes a tela buscava mês a mês, então
+// cada toque na seta disparava 3 requisições e travava esperando — com o
+// resumo, navegar entre meses é instantâneo e offline.
+export const GET = route(async (req) => {
+  const profileId = await currentProfileId(req);
+  const n = Math.min(24, Math.max(1, Number(new URL(req.url).searchParams.get('meses') ?? 6)));
+
+  const db = getDb();
+  const [gastos, entradas] = await Promise.all([
+    db.select().from(expenses).where(eq(expenses.profileId, profileId)),
+    db.select().from(incomes).where(eq(incomes.profileId, profileId)),
+  ]);
+
+  const hoje = new Date();
+  const meses: string[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+    meses.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+  }
+
+  // Um lançamento recorrente conta em todo mês a partir do lançamento.
+  const valeNoMes = (data: string, recorrente: boolean, mes: string) =>
+    recorrente ? data.slice(0, 7) <= mes : data.slice(0, 7) === mes;
+
+  const resumo = meses.map((mes) => {
+    const saidas = gastos
+      .filter((g) => valeNoMes(String(g.date), g.recurring, mes))
+      .reduce((s, g) => s + Number(g.amount), 0);
+    const recebido = entradas
+      .filter((e) => valeNoMes(String(e.date), e.recurring, mes))
+      .reduce((s, e) => s + Number(e.amount), 0);
+    return { mes, entradas: recebido, saidas, saldo: recebido - saidas };
+  });
+
+  return NextResponse.json(resumo);
+});

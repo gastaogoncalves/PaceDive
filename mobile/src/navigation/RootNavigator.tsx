@@ -113,6 +113,7 @@ export function RootNavigator() {
   return (
     <NavigationContainer theme={navTheme}>
       <Tab.Navigator
+        initialRouteName="Hoje"
         screenOptions={({ route }) => ({
           ...headerOptions,
           tabBarActiveTintColor: colors.primary,
@@ -132,9 +133,10 @@ export function RootNavigator() {
           },
         })}
       >
-        <Tab.Screen name="Hoje" component={HojeScreen} options={{ headerShown: false }} />
+        {/* Hoje no CENTRO: é a tela mais usada e fica no alcance do polegar */}
         <Tab.Screen name="Tarefas" component={TarefasScreen} />
         <Tab.Screen name="Rotina" component={RotinaNavigator} options={{ headerShown: false }} />
+        <Tab.Screen name="Hoje" component={HojeScreen} options={{ headerShown: false }} />
         <Tab.Screen name="Financeiro" component={FinanceiroNavigator} options={{ headerShown: false }} />
         <Tab.Screen name="Mais" component={MaisNavigator} options={{ headerShown: false }} />
       </Tab.Navigator>

@@ -15,7 +15,15 @@ import {
 } from '../components';
 import { useResource } from '../data/useResource';
 import { apiIsConfigured, createEvent, deleteEvent, getEvents } from '../data/api';
-import { EVENT_LABEL, EVENT_TYPES, type AppEvent, type EventType } from '../data/types';
+import {
+  EVENT_LABEL,
+  EVENT_REPEATS,
+  EVENT_TYPES,
+  REPEAT_LABEL,
+  type AppEvent,
+  type EventRepeat,
+  type EventType,
+} from '../data/types';
 import { colors, eventColor, radius, spacing } from '../theme';
 import { addDays, humanDate, longDate, todayISO } from '../lib/date';
 
@@ -107,6 +115,7 @@ export function CalendarioScreen() {
                         <Txt variant="caption" color={colors.onSurfaceMuted}>
                           {EVENT_LABEL[e.type]}
                           {e.time ? ` · ${e.time}` : ''}
+                          {e.repeat && e.repeat !== 'nenhum' ? ` · ${REPEAT_LABEL[e.repeat].toLowerCase()}` : ''}
                         </Txt>
                       </View>
                       <Pressable
@@ -174,12 +183,14 @@ function EventSheet({
   const [type, setType] = useState<EventType>('reuniao');
   const [date, setDate] = useState(todayISO());
   const [time, setTime] = useState('');
+  const [repeat, setRepeat] = useState<EventRepeat>('nenhum');
 
   const reset = () => {
     setTitle('');
     setType('reuniao');
     setDate(todayISO());
     setTime('');
+    setRepeat('nenhum');
   };
 
   return (
@@ -223,6 +234,22 @@ function EventSheet({
           </Txt>
         </View>
 
+        <View style={styles.field}>
+          <Txt variant="caption" color={colors.onSurfaceVariant}>
+            Repetição
+          </Txt>
+          <View style={styles.chips}>
+            {EVENT_REPEATS.map((r) => (
+              <Chip
+                key={r}
+                label={REPEAT_LABEL[r]}
+                selected={repeat === r}
+                onPress={() => setRepeat(r)}
+              />
+            ))}
+          </View>
+        </View>
+
         <Input
           label="Horário (opcional)"
           placeholder="14:00"
@@ -237,7 +264,7 @@ function EventSheet({
             label="Criar"
             disabled={!title.trim()}
             onPress={() => {
-              onSave({ title: title.trim(), type, date, time: time.trim() || null });
+              onSave({ title: title.trim(), type, date, time: time.trim() || null, repeat });
               reset();
             }}
             style={styles.flex}

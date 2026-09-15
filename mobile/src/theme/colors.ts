@@ -68,5 +68,7 @@ export const eventColor: Record<string, string> = {
   reuniao: colors.blue,
   prova: colors.danger,
   entrega: colors.orange,
+  faculdade: colors.violet,
+  trabalho: colors.blue,
   pessoal: colors.green,
 };

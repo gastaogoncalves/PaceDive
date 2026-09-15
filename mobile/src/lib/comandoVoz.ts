@@ -87,18 +87,43 @@ function extrairHora(texto: string): { time: string | null; resto: string } {
   };
 }
 
-/** Valor em reais: "50", "50,90", "1.200,50", "50 reais", "50 conto" */
+/**
+ * Valor em reais: "50", "50,90", "1.200,50", "50 reais", "50 conto".
+ *
+ * Quando a frase tem MAIS DE UM número — "12 ovos por 15" — o primeiro é a
+ * quantidade, não o preço. Então o candidato vencedor é, em ordem:
+ *   1. o que vem depois de "por"/"a"/"R$"   ("...por 15")
+ *   2. o seguido de "reais"/"conto"          ("50 reais...")
+ *   3. o último da frase                     (o preço costuma fechar a fala)
+ */
 function extrairValor(texto: string): { valor: number | null; resto: string } {
-  const m = texto.match(/\b(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:reais|real|conto|pila|r\$)?\b/);
-  if (!m) return { valor: null, resto: texto };
+  const NUM = /(^|\s|r\$\s?|por\s|a\s)(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(reais|real|conto|pila)?/g;
 
-  let bruto = m[1];
+  const achados = [...texto.matchAll(NUM)].map((m) => ({
+    texto: m[0],
+    numero: m[2],
+    aposPreposicao: /por\s|a\s|r\$/.test(m[1]),
+    comMoeda: !!m[3],
+  }));
+  if (achados.length === 0) return { valor: null, resto: texto };
+
+  // "gastei 30 em 3 cervejas": 30 é o preço (vem colado no verbo) e 3 é a
+  // quantidade. Já em "12 ovos por 15", o "por" manda e o preço é 15.
+  const comecaComNumero = /^\s*\d/.test(texto);
+
+  const escolhido =
+    achados.find((a) => a.aposPreposicao) ??
+    (comecaComNumero ? achados[0] : undefined) ??
+    achados.find((a) => a.comMoeda) ??
+    achados[achados.length - 1];
+
   // "1.200,50" -> 1200.50   |   "50,90" -> 50.90   |   "50.90" -> 50.90
+  let bruto = escolhido.numero;
   if (bruto.includes(',')) bruto = bruto.replace(/\./g, '').replace(',', '.');
   const valor = parseFloat(bruto);
   if (!Number.isFinite(valor) || valor <= 0) return { valor: null, resto: texto };
 
-  return { valor, resto: texto.replace(m[0], ' ') };
+  return { valor, resto: texto.replace(escolhido.texto, ' ') };
 }
 
 // A categoria é só uma DICA: a palavra CONTINUA no título. Antes eu removia,
@@ -121,8 +146,37 @@ function extrairCategoria(texto: string): { categoria: TaskCategory; resto: stri
 // Preposição e artigo sobram nas duas pontas depois que a data e o valor saem:
 // "gastei 50 no mercado" deixa "no mercado", e "adicionar gasto de 99 na
 // academia" deixa "de na academia". Limpa até parar de mudar.
-const INICIO = /^(de|do|da|dos|das|com|no|na|nos|nas|em|para|pra|pro|o|a|os|as|um|uma)\b\s*/;
-const FIM = /\s*\b(de|do|da|com|no|na|em|para|pra|pro)\s*$/;
+// qualquer palavra, e "academia" viraria "cademia".
+const INICIO = /^(de|do|da|dos|das|com|no|na|nos|nas|em|para|pra|pro|por|o|a|os|as|um|uma)\b\s*/;
+// "por" no fim sobra sempre que o valor vem depois: "dois guarda-chuvas POR 67,98"
+const FIM = /\s*\b(de|do|da|com|no|na|em|para|pra|pro|por|a|ao)\s*$/;
+
+// Números por extenso: quem fala diz "dois guarda-chuvas", não "2".
+const EXTENSO: Record<string, number> = {
+  um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6,
+  sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, quinze: 15, vinte: 20,
+};
+
+/** Separa a quantidade do começo da descrição. */
+function extrairQuantidade(texto: string): { qtd: number | null; resto: string } {
+  const m = texto.match(/^(\d{1,3}|[a-zç]+)\s+(.+)$/);
+  if (!m) return { qtd: null, resto: texto };
+
+  const bruto = m[1];
+  const qtd = /^\d+$/.test(bruto) ? Number(bruto) : EXTENSO[bruto];
+  // "1x alguma coisa" não agrega nada, então só conta de 2 pra cima
+  if (!qtd || qtd < 2) return { qtd: null, resto: texto };
+
+  return { qtd, resto: m[2] };
+}
+
+/** Plural simples, pra "2x guarda-chuvas" virar "2x guarda-chuva". */
+function singular(palavra: string): string {
+  if (/oes$/.test(palavra)) return palavra.replace(/oes$/, 'ao');
+  if (/ns$/.test(palavra)) return palavra.replace(/ns$/, 'm');
+  if (/[^s]s$/.test(palavra) && palavra.length > 3) return palavra.slice(0, -1);
+  return palavra;
+}
 
 const arrumar = (s: string) => {
   let t = s.replace(/\s+/g, ' ').trim();
@@ -161,8 +215,18 @@ export function interpretar(falado: string): Intencao | null {
       const { valor, resto } = extrairValor(semGatilho);
       if (valor === null) return null; // gasto sem valor não é gasto
       const fixo = /\b(fixo|todo mes|mensal|assinatura)\b/.test(resto);
-      const desc = arrumar(resto.replace(/\b(fixo|todo mes|mensal)\b/g, ''));
-      return { tipo: 'gasto', desc: desc || 'Gasto', valor, fixo };
+
+      const limpo = arrumar(resto.replace(/\b(fixo|todo mes|mensal)\b/g, ''));
+      // "dois guarda-chuvas" vira "2x Guarda-chuva", em vez de repetir a frase
+      const { qtd, resto: semQtd } = extrairQuantidade(limpo.toLowerCase());
+      const nome = arrumar(qtd ? semQtd.split(' ').map(singular).join(' ') : limpo);
+
+      return {
+        tipo: 'gasto',
+        desc: nome ? (qtd ? `${qtd}x ${nome}` : nome) : 'Gasto',
+        valor,
+        fixo,
+      };
     }
     case 'entrada': {
       const { valor, resto } = extrairValor(semGatilho);

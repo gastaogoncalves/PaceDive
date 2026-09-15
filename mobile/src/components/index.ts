@@ -16,3 +16,5 @@ export { ComandoRapido } from './ComandoRapido';
 export { Marca } from './Marca';
 export { FundoAnimado } from './FundoAnimado';
 export { BotaoMicrofone } from './BotaoMicrofone';
+export { GraficoEvolucao } from './GraficoEvolucao';
+export { PersonalizarPerfil } from './PersonalizarPerfil';

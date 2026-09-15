@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { settings } from '@/db/schema';
-import { amount, BadRequest, readJson, route, str } from '@/lib/http';
+import { amount, BadRequest, oneOf, readJson, route, str } from '@/lib/http';
+
+export const THEMES = ['escuro', 'claro', 'auto'] as const;
 
 const ROW_ID = 1; // app de usuário único: a config vive numa linha só
 
-const DEFAULTS = { id: ROW_ID, monthlyBudget: '2500', displayName: 'Você' };
+const DEFAULTS = { id: ROW_ID, monthlyBudget: '0', displayName: 'Você' };
 
 // GET /api/settings — cria a linha padrão na primeira chamada, pra o app nunca
 // receber 404 num banco recém-criado que ainda não passou pelo seed.
@@ -28,6 +30,9 @@ export const PATCH = route(async (req) => {
       ? { monthlyBudget: String(amount(body, 'monthlyBudget')!) }
       : {}),
     ...(body.displayName !== undefined ? { displayName: str(body, 'displayName')! } : {}),
+    ...(body.avatarUri !== undefined ? { avatarUri: str(body, 'avatarUri', false) ?? null } : {}),
+    ...(body.accentColor !== undefined ? { accentColor: str(body, 'accentColor', false) ?? null } : {}),
+    ...(body.theme !== undefined ? { theme: oneOf(body, 'theme', THEMES)! } : {}),
   };
   if (Object.keys(patch).length === 0) throw new BadRequest('nenhum campo pra atualizar');
 

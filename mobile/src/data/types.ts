@@ -25,14 +25,28 @@ export interface Habit {
   days: boolean[]; // 7 posições, domingo -> sábado
 }
 
-export type EventType = 'reuniao' | 'prova' | 'entrega' | 'pessoal';
+export type EventType = 'reuniao' | 'prova' | 'entrega' | 'faculdade' | 'trabalho' | 'pessoal';
 
-export const EVENT_TYPES: EventType[] = ['reuniao', 'prova', 'entrega', 'pessoal'];
+export type EventRepeat = 'nenhum' | 'semanal' | 'quinzenal' | 'mensal' | 'anual';
+
+export const EVENT_REPEATS: EventRepeat[] = ['nenhum', 'semanal', 'quinzenal', 'mensal', 'anual'];
+
+export const REPEAT_LABEL: Record<EventRepeat, string> = {
+  nenhum: 'Uma vez',
+  semanal: 'Toda semana',
+  quinzenal: 'A cada 15 dias',
+  mensal: 'Todo mês',
+  anual: 'Todo ano',
+};
+
+export const EVENT_TYPES: EventType[] = ['reuniao', 'prova', 'entrega', 'faculdade', 'trabalho', 'pessoal'];
 
 export const EVENT_LABEL: Record<EventType, string> = {
   reuniao: 'Reunião',
   prova: 'Prova',
   entrega: 'Entrega',
+  faculdade: 'Faculdade',
+  trabalho: 'Trabalho',
   pessoal: 'Pessoal',
 };
 
@@ -42,6 +56,7 @@ export interface AppEvent {
   type: EventType;
   date: string; // YYYY-MM-DD
   time: string | null;
+  repeat: EventRepeat;
 }
 
 export interface Note {
@@ -68,9 +83,25 @@ export interface Expense {
   type: ExpenseType;
 }
 
+export type Tema = 'escuro' | 'claro' | 'auto';
+
+export const TEMAS: Tema[] = ['escuro', 'claro', 'auto'];
+
+export const TEMA_LABEL: Record<Tema, string> = {
+  escuro: 'Escuro',
+  claro: 'Claro',
+  auto: 'Do sistema',
+};
+
+/** Cores disponíveis pro nome no perfil. */
+export const CORES_PERFIL = ['#AE8FEC', '#7C93F0', '#5FC98F', '#F0A15C', '#F16FA0', '#F3F1F6'];
+
 export interface Settings {
   monthlyBudget: number;
   displayName: string;
+  avatarUri: string | null;
+  accentColor: string | null;
+  theme: Tema;
 }
 
 export type WorkoutDay = 'push' | 'pull' | 'legs';

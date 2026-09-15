@@ -36,6 +36,8 @@ export const events = pgTable('events', {
   type: varchar('type', { length: 32 }).notNull(), // reuniao | prova | entrega | pessoal
   date: date('date').notNull(),
   time: varchar('time', { length: 16 }), // ex: "14h", opcional
+  // nenhum | semanal | quinzenal | mensal | anual
+  repeat: varchar('repeat', { length: 16 }).notNull().default('nenhum'),
 });
 
 export const notes = pgTable('notes', {
@@ -127,7 +129,11 @@ export const profileSessions = pgTable('profile_sessions', {
 export const settings = pgTable('settings', {
   id: integer('id').primaryKey().default(1),
   monthlyBudget: numeric('monthly_budget', { precision: 10, scale: 2 }).notNull().default('2500'),
-  displayName: text('display_name').notNull().default('Gastão Victor'),
+  displayName: text('display_name').notNull().default(''),
+  // personalização do perfil
+  avatarUri: text('avatar_uri'),           // foto da galeria (uri local)
+  accentColor: varchar('accent_color', { length: 9 }),  // cor do nome
+  theme: varchar('theme', { length: 8 }).notNull().default('escuro'), // escuro | claro | auto
 });
 
 // Exercícios do treino do usuário, agrupados por divisão (push/pull/legs).

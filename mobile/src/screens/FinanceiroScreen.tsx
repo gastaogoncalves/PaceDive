@@ -7,6 +7,7 @@ import {
   Card,
   Chip,
   EmptyState,
+  GraficoEvolucao,
   IconBadge,
   Input,
   Loading,
@@ -25,6 +26,7 @@ import {
   getExpenses,
   getIncomes,
   getInvestments,
+  getResumoMensal,
 } from '../data/api';
 import type { Expense, ExpenseType, Income, Investment } from '../data/types';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -36,9 +38,10 @@ interface Financeiro {
   expenses: Expense[];
   incomes: Income[];
   investments: Investment[];
+  resumo: { mes: string; entradas: number; saidas: number; saldo: number }[];
 }
 
-const VAZIO: Financeiro = { expenses: [], incomes: [], investments: [] };
+const VAZIO: Financeiro = { expenses: [], incomes: [], investments: [], resumo: [] };
 
 const MESES = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
@@ -67,12 +70,13 @@ export function FinanceiroScreen({ navigation }: Props) {
 
   // refaz o fetch quando o mês muda — por isso o fetcher depende de `mes`
   const buscar = useCallback(async (): Promise<Financeiro> => {
-    const [expenses, incomes, investments] = await Promise.all([
+    const [expenses, incomes, investments, resumo] = await Promise.all([
       getExpenses(mes),
       getIncomes(mes),
       getInvestments(),
+      getResumoMensal(6),
     ]);
-    return { expenses, incomes, investments };
+    return { expenses, incomes, investments, resumo };
   }, [mes]);
 
   const { data, loading, refreshing, error, clearError, reload, mutate } = useResource(buscar, VAZIO);
@@ -215,6 +219,15 @@ export function FinanceiroScreen({ navigation }: Props) {
             </>
           )}
         </Card>
+
+        {data.resumo.length > 0 && (
+          <>
+            <SectionLabel>Evolução</SectionLabel>
+            <Card>
+              <GraficoEvolucao dados={data.resumo} mesAtivo={mes} onSelecionar={setMes} />
+            </Card>
+          </>
+        )}
 
         <View style={styles.acoes}>
           <Button

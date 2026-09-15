@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { asc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { events } from '@/db/schema';
-import { EVENT_TYPES, isoDate, oneOf, readJson, route, str } from '@/lib/http';
+import { EVENT_REPEATS,
+  EVENT_TYPES, isoDate, oneOf, readJson, route, str } from '@/lib/http';
 
 // GET /api/events — em ordem cronológica (a tela mostra "a seguir" primeiro)
 export const GET = route(async () => {
@@ -18,6 +19,7 @@ export const POST = route(async (req) => {
     type: oneOf(body, 'type', EVENT_TYPES)!,
     date: isoDate(body, 'date')!,
     time: str(body, 'time', false) ?? null,
+    repeat: oneOf(body, 'repeat', EVENT_REPEATS, false) ?? 'nenhum',
   };
 
   const [created] = await getDb().insert(events).values(values).returning();

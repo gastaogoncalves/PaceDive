@@ -126,6 +126,7 @@ export function weekDays(body: Record<string, unknown>, field: string, required 
 }
 
 export const TASK_CATEGORIES = ['trabalho', 'faculdade', 'pessoal', 'academia'] as const;
-export const EVENT_TYPES = ['reuniao', 'prova', 'entrega', 'pessoal'] as const;
+export const EVENT_TYPES = ['reuniao', 'prova', 'entrega', 'faculdade', 'trabalho', 'pessoal'] as const;
+export const EVENT_REPEATS = ['nenhum', 'semanal', 'quinzenal', 'mensal', 'anual'] as const;
 export const EXPENSE_TYPES = ['fixo', 'variavel'] as const;
 export const WORKOUT_DAYS = ['push', 'pull', 'legs'] as const;

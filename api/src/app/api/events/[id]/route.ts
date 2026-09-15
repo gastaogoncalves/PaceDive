@@ -4,6 +4,7 @@ import { getDb } from '@/db/client';
 import { events } from '@/db/schema';
 import {
   BadRequest,
+  EVENT_REPEATS,
   EVENT_TYPES,
   isoDate,
   numericId,
@@ -25,6 +26,7 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
     ...(body.type !== undefined ? { type: oneOf(body, 'type', EVENT_TYPES)! } : {}),
     ...(body.date !== undefined ? { date: isoDate(body, 'date')! } : {}),
     ...(body.time !== undefined ? { time: str(body, 'time', false) ?? null } : {}),
+    ...(body.repeat !== undefined ? { repeat: oneOf(body, 'repeat', EVENT_REPEATS)! } : {}),
   };
   if (Object.keys(patch).length === 0) throw new BadRequest('nenhum campo pra atualizar');
 

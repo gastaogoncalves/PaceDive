@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Banner, Button, Card, FundoAnimado, Input, Loading, Marca, Txt } from '../components';
 import { useAuth } from '../data/AuthContext';
@@ -61,9 +61,15 @@ export function LoginScreen() {
       <FundoAnimado />
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.wrap}>
+        {/* Em ScrollView o campo sempre sobe acima do teclado, e o conteúdo
+            continua alcançável mesmo em tela pequena com o teclado aberto. */}
+        <ScrollView
+          contentContainerStyle={styles.wrap}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.marca}>
             <Marca size={64} />
             <Txt variant="display" center style={{ marginTop: spacing.lg }}>
@@ -161,7 +167,7 @@ export function LoginScreen() {
               </Txt>
             </Pressable>
           )}
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -170,7 +176,7 @@ export function LoginScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   flex: { flex: 1 },
-  wrap: { flex: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.lg },
+  wrap: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.lg },
   marca: { alignItems: 'center', marginBottom: spacing.lg },
   perfis: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg },
   perfil: {

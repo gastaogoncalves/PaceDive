@@ -58,7 +58,7 @@ export function ComandoRapido({ onCriado }: Props) {
           await createNote({ title: i.titulo, category: 'pessoal', content: '' });
           break;
         case 'evento':
-          await createEvent({ title: i.titulo, type: 'pessoal', date: i.date, time: i.time });
+          await createEvent({ title: i.titulo, type: 'pessoal', date: i.date, time: i.time, repeat: 'nenhum' });
           break;
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});

@@ -577,3 +577,11 @@ export async function deleteWishOption(id: number): Promise<void> {
 export async function getAppVersion(): Promise<{ version: string; url: string; notes: string }> {
   return request('/api/app/version');
 }
+
+/** N últimos meses de uma vez — evita uma ida à rede por troca de mês. */
+export async function getResumoMensal(meses = 6): Promise<
+  { mes: string; entradas: number; saidas: number; saldo: number }[]
+> {
+  if (!apiIsConfigured) return [];
+  return request(`/api/financeiro/resumo?meses=${meses}`);
+}

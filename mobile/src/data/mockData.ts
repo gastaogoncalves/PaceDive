@@ -15,4 +15,10 @@ export const mockHabits: Habit[] = [];
 export const mockEvents: AppEvent[] = [];
 export const mockNotes: Note[] = [];
 export const mockExpenses: Expense[] = [];
-export const mockSettings: Settings = { monthlyBudget: 0, displayName: '' };
+export const mockSettings: Settings = {
+  monthlyBudget: 0,
+  displayName: '',
+  avatarUri: null,
+  accentColor: null,
+  theme: 'escuro',
+};
