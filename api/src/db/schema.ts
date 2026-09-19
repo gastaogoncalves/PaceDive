@@ -124,7 +124,14 @@ export const assets = pgTable('assets', {
 export const profiles = pgTable('profiles', {
   id: serial('id').primaryKey(),
   name: varchar('name', { length: 48 }).notNull().unique(),
+  // Continua obrigatório: quem entra pelo Google recebe um hash aleatório que
+  // ninguém conhece. Perfil sem senha utilizável é melhor do que uma coluna
+  // que às vezes é nula — a rota de senha nunca precisa de um caso especial.
   passwordHash: text('password_hash').notNull(),
+  // Identidade Google, quando existir. O `sub` é o id estável da conta; o
+  // e-mail o Google deixa mudar, então ele serve pra exibir, não pra casar.
+  googleSub: varchar('google_sub', { length: 64 }).unique(),
+  email: varchar('email', { length: 160 }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 

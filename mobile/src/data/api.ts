@@ -718,3 +718,18 @@ export async function reajustarEntrada(
     body: JSON.stringify({ amount, desde }),
   });
 }
+
+/**
+ * Troca o id_token do Google por uma sessão nossa.
+ *
+ * Quem valida o token é o servidor — o app só transporta. Confiar no celular
+ * pra dizer quem é o dono da conta seria confiar em quem está do lado de fora.
+ */
+export async function loginComGoogle(
+  idToken: string,
+): Promise<{ token: string; profile: Profile }> {
+  return request<{ token: string; profile: Profile }>('/api/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ idToken }),
+  });
+}

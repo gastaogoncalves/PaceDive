@@ -1,12 +1,19 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import * as api from './api';
 import { carregarSessao, limparSessao, salvarSessao } from './session';
+import { estadoBiometria, pedirDigital } from '../lib/biometria';
+import { entrarComGoogle as autorizarNoGoogle } from '../lib/google';
 import type { Profile } from './types';
 
 interface AuthState {
   profile: Profile | null;
   carregando: boolean;
+  /** Sessão existe, mas está atrás da digital. */
+  trancado: boolean;
+  destrancar: () => Promise<boolean>;
   entrar: (name: string, password: string) => Promise<void>;
+  /** Login pelo Google. `false` se você desistiu na tela do Google. */
+  entrarComGoogle: () => Promise<boolean>;
   criar: (name: string, password: string) => Promise<void>;
   sair: () => Promise<void>;
 }
@@ -16,20 +23,46 @@ const Ctx = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [trancado, setTrancado] = useState(false);
 
   // Restaura a sessão no boot pra não pedir senha toda vez que abre o app.
+  //
+  // Com a digital ligada, a sessão volta TRANCADA: os dados só aparecem depois
+  // do dedo. É o que separa "não precisar digitar senha" de "qualquer um que
+  // pegar o celular destravado ver o seu financeiro".
   useEffect(() => {
     (async () => {
       const s = await carregarSessao();
-      if (s) setProfile(s.profile);
+      if (s) {
+        const bio = await estadoBiometria();
+        setProfile(s.profile);
+        setTrancado(bio.ativa && bio.temHardware && bio.cadastrada);
+      }
       setCarregando(false);
     })();
+  }, []);
+
+  const destrancar = useCallback(async () => {
+    const ok = await pedirDigital();
+    if (ok) setTrancado(false);
+    return ok;
   }, []);
 
   const entrar = useCallback(async (name: string, password: string) => {
     const { token, profile: p } = await api.login(name, password);
     await salvarSessao(token, p);
     setProfile(p);
+    setTrancado(false);
+  }, []);
+
+  const entrarGoogle = useCallback(async () => {
+    const idToken = await autorizarNoGoogle();
+    if (!idToken) return false; // desistiu na tela do Google
+    const { token, profile: p } = await api.loginComGoogle(idToken);
+    await salvarSessao(token, p);
+    setProfile(p);
+    setTrancado(false);
+    return true;
   }, []);
 
   // Cria e já entra — evita fazer você digitar a senha duas vezes seguidas.
@@ -45,9 +78,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await api.logout();
     await limparSessao();
     setProfile(null);
+    setTrancado(false);
   }, []);
 
-  return <Ctx.Provider value={{ profile, carregando, entrar, criar, sair }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider
+      value={{
+        profile,
+        carregando,
+        trancado,
+        destrancar,
+        entrar,
+        entrarComGoogle: entrarGoogle,
+        criar,
+        sair,
+      }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useAuth(): AuthState {

@@ -3,7 +3,7 @@ import { Alert, Linking } from 'react-native';
 import * as Application from 'expo-application';
 import { VERSAO } from '../versao';
 import * as Updates from 'expo-updates';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import {
   Banner,
   Button,
@@ -16,6 +16,13 @@ import {
   SectionLabel,
   Txt,
 } from '../components';
+import {
+  comoSeChama,
+  definirBiometria,
+  estadoBiometria,
+  pedirDigital,
+  type EstadoBiometria,
+} from '../lib/biometria';
 import { useResource } from '../data/useResource';
 import { apiIsConfigured, getAppVersion, getSettings, updateSettings } from '../data/api';
 import { useAuth } from '../data/AuthContext';
@@ -48,6 +55,34 @@ export function PerfilScreen() {
   // acompanha. A versão nativa continua visível, porque é ela que diz quando
   // um APK novo é realmente necessário.
   const instalada = VERSAO;
+
+  // Estado da biometria: hardware, cadastro no sistema e preferência do app.
+  const [bio, setBio] = useState<EstadoBiometria>({
+    temHardware: false,
+    cadastrada: false,
+    ativa: false,
+  });
+  const [metodo, setMetodo] = useState('digital');
+
+  useEffect(() => {
+    estadoBiometria().then(setBio);
+    comoSeChama().then(setMetodo);
+  }, []);
+
+  async function alternarBiometria() {
+    const ligando = !bio.ativa;
+
+    // Ao LIGAR, confirma o dedo na hora. Ligar sem testar deixaria você
+    // descobrir que o leitor não funciona só no próximo boot — já trancado
+    // para fora.
+    if (ligando && !(await pedirDigital(`Confirme sua ${metodo} para ativar`))) {
+      Alert.alert('Não consegui confirmar', `A trava por ${metodo} não foi ativada.`);
+      return;
+    }
+
+    await definirBiometria(ligando);
+    setBio((a) => ({ ...a, ativa: ligando }));
+  }
   const nativa = Application.nativeApplicationVersion ?? '?';
 
   async function salvar() {
@@ -157,6 +192,37 @@ export function PerfilScreen() {
             </Txt>
           </View>
         </View>
+        {/* Trava por digital. Só aparece quando o aparelho tem leitor E há
+            digital cadastrada: oferecer o que não funciona é pior que não
+            oferecer. */}
+        {bio.temHardware && bio.cadastrada && (
+          <>
+            <View style={styles.divisor} />
+            <Pressable
+              style={styles.statusRow}
+              onPress={alternarBiometria}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: bio.ativa }}
+            >
+              <IconBadge icon="finger-print" color={colors.blue} size={36} />
+              <View style={styles.flex}>
+                <Txt variant="bodyMedium">Desbloquear com {metodo}</Txt>
+                <Txt variant="caption" color={colors.onSurfaceMuted}>
+                  {bio.ativa
+                    ? `Pede sua ${metodo} ao abrir o app`
+                    : 'Hoje o app abre direto, sem pedir nada'}
+                </Txt>
+              </View>
+              <Switch
+                value={bio.ativa}
+                onValueChange={alternarBiometria}
+                trackColor={{ false: colors.surfaceHighest, true: colors.primaryContainer }}
+                thumbColor={bio.ativa ? colors.primary : colors.outline}
+              />
+            </Pressable>
+          </>
+        )}
+
         <View style={{ height: spacing.lg }} />
         <Button label="Sair" icon="log-out-outline" variant="danger" full onPress={sair} />
       </Card>
@@ -230,6 +296,11 @@ const criarEstilos = (colors: Paleta) =>
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  divisor: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.outlineVariant,
+    marginVertical: spacing.lg,
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

@@ -12,6 +12,7 @@ import {
 } from '@expo-google-fonts/manrope';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { LoginScreen } from './src/screens/LoginScreen';
+import { TrancaScreen } from './src/screens/TrancaScreen';
 import { AuthProvider, useAuth } from './src/data/AuthContext';
 import { TemaProvider, useCores } from './src/theme';
 
@@ -49,7 +50,7 @@ export default function App() {
 // Enquanto a sessão é restaurada do keystore, segura numa tela vazia — piscar
 // o login e depois o app seria pior que esperar 100ms.
 function Raiz() {
-  const { profile, carregando } = useAuth();
+  const { profile, carregando, trancado } = useAuth();
   const colors = useCores();
 
   return (
@@ -61,6 +62,9 @@ function Raiz() {
       )}
       {carregando ? (
         <View style={{ flex: 1, backgroundColor: colors.surface }} />
+      ) : profile && trancado ? (
+        // Sessão válida, mas atrás da digital: o app nem monta antes do dedo.
+        <TrancaScreen />
       ) : profile ? (
         <RootNavigator />
       ) : (

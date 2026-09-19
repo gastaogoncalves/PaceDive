@@ -2,6 +2,7 @@
   "expo": {
     "name": "Rotina",
     "slug": "rotina-app",
+    "scheme": "rotina",
     "version": "1.10.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -18,7 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.gastaovictor.rotina",
-      "versionCode": 8,
+      "versionCode": 9,
       "softwareKeyboardLayoutMode": "pan"
     },
     "web": {
@@ -28,7 +29,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "O Rotina usa a câmera só para ler o QR da nota fiscal. Nenhuma foto é salva."
+          "cameraPermission": "O app usa a câmera só para ler o QR da nota fiscal. Nenhuma foto é salva."
         }
       ],
       "expo-font",
@@ -41,7 +42,12 @@
       ],
       "expo-secure-store",
       "expo-speech-recognition",
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "expo-web-browser",
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "Permite desbloquear o app com o seu rosto." }
+      ]
     ],
     "backgroundColor": "#131118",
     "updates": {
@@ -50,6 +56,6 @@
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
     },
-    "runtimeVersion": "2"
+    "runtimeVersion": "3"
   }
 }

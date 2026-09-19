@@ -66,3 +66,14 @@ export async function hashToken(token: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   return Buffer.from(new Uint8Array(digest)).toString('hex');
 }
+
+/**
+ * Hash de uma senha aleatória que ninguém conhece — nem quem gerou.
+ *
+ * Serve pro perfil criado por login social: a coluna `password_hash` continua
+ * obrigatória, e o valor aqui não abre porta nenhuma, porque a senha de origem
+ * é descartada no mesmo instante em que é criada.
+ */
+export async function randomPassword(): Promise<string> {
+  return hashPassword(newSessionToken());
+}
