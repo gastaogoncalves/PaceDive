@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import * as api from './api';
-import { carregarSessao, limparSessao, salvarSessao } from './session';
+import { quandoPerderSessao } from './api';
+import { carregarSessao, guardarUltimoPerfil, limparSessao, salvarSessao } from './session';
 import { estadoBiometria, pedirDigital } from '../lib/biometria';
 import { entrarComGoogle as autorizarNoGoogle } from '../lib/google';
 import type { Profile } from './types';
@@ -24,6 +25,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [trancado, setTrancado] = useState(false);
+
+  // Servidor recusou a sessão: cai pra tela de login em vez de insistir.
+  //
+  // Registrado uma vez, fora do ciclo de render, porque qualquer requisição
+  // de qualquer tela pode ser a que descobre que a sessão morreu.
+  useEffect(() => {
+    quandoPerderSessao(() => {
+      limparSessao().catch(() => {});
+      setProfile(null);
+      setTrancado(false);
+    });
+  }, []);
 
   // Restaura a sessão no boot pra não pedir senha toda vez que abre o app.
   //
@@ -51,6 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const entrar = useCallback(async (name: string, password: string) => {
     const { token, profile: p } = await api.login(name, password);
     await salvarSessao(token, p);
+    await guardarUltimoPerfil(p.name);
     setProfile(p);
     setTrancado(false);
   }, []);

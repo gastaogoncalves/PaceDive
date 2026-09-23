@@ -6,6 +6,9 @@ import { requireApiKey } from './auth';
 
 export class BadRequest extends Error {}
 
+/** 401: quem está pedindo não provou quem é. O app reage mandando entrar de novo. */
+export class Unauthorized extends Error {}
+
 type Handler<C> = (req: NextRequest, ctx: C) => Promise<NextResponse>;
 
 /** Envolve o handler com auth + tratamento de erro. */
@@ -19,9 +22,18 @@ export function route<C>(handler: Handler<C>): Handler<C> {
       if (e instanceof BadRequest) {
         return NextResponse.json({ error: e.message }, { status: 400 });
       }
+      if (e instanceof Unauthorized) {
+        return NextResponse.json({ error: e.message }, { status: 401 });
+      }
+
+      // O erro cru vai pro log do servidor, NÃO pra resposta.
+      //
+      // Antes a mensagem da exceção era devolvida ao cliente, e mensagem de
+      // banco costuma trazer nome de tabela, coluna e às vezes pedaço da
+      // string de conexão — um mapa do sistema entregue a quem provocou o erro
+      // de propósito.
       console.error('[api]', e);
-      const msg = e instanceof Error ? e.message : 'erro inesperado';
-      return NextResponse.json({ error: msg }, { status: 500 });
+      return NextResponse.json({ error: 'erro interno' }, { status: 500 });
     }
   };
 }

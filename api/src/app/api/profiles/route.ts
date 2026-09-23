@@ -3,10 +3,28 @@ import { asc, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { profiles } from '@/db/schema';
 import { BadRequest, readJson, route, str } from '@/lib/http';
-import { hashPassword } from '@/lib/password';
+import { hashPassword, validarSenha } from '@/lib/password';
+import { currentProfileId } from '@/lib/profile';
 
 // GET /api/profiles — só id e nome. O hash da senha NUNCA sai daqui.
-export const GET = route(async () => {
+//
+// Exige sessão: serve pra trocar de perfil DEPOIS de entrar, não pra
+// descobrir quem existe antes. A tela de login usa /api/auth/existe, que
+// responde só se há algum perfil — sem dizer quais.
+export const GET = route(async (req) => {
+  // Compatibilidade com o APK antigo, que ainda chama esta rota na tela de
+  // login e trava se ela falhar. Sem sessão ele recebe um marcador sem nome:
+  // a tela dele entende "existe um perfil, peça nome e senha" e o login segue
+  // funcionando, sem que nome nenhum saia daqui.
+  //
+  // Pode sair quando o APK novo estiver instalado — ele usa /api/auth/existe.
+  try {
+    await currentProfileId(req);
+  } catch {
+    const [algum] = await getDb().select({ id: profiles.id }).from(profiles).limit(1);
+    return NextResponse.json(algum ? [{ id: 0, name: '' }] : []);
+  }
+
   const rows = await getDb()
     .select({ id: profiles.id, name: profiles.name })
     .from(profiles)
@@ -15,11 +33,20 @@ export const GET = route(async () => {
 });
 
 // POST /api/profiles — body: { name, password }
+//
+// O PRIMEIRO perfil é livre: sem ele não há como entrar, e exigir sessão
+// pra criar a primeira sessão seria um nó. Do segundo em diante exige estar
+// logado — senão qualquer um com a chave do aplicativo abre perfis no banco
+// à vontade, e a conta do banco é sua.
 export const POST = route(async (req) => {
+  const [primeiro] = await getDb().select({ id: profiles.id }).from(profiles).limit(1);
+  if (primeiro) await currentProfileId(req);
+
   const body = await readJson(req);
   const name = str(body, 'name')!;
   const password = str(body, 'password')!;
-  if (password.length < 4) throw new BadRequest('a senha precisa ter pelo menos 4 caracteres');
+  const problema = validarSenha(password, name);
+  if (problema) throw new BadRequest(problema);
 
   const db = getDb();
 

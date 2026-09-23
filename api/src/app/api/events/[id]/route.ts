@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { events } from '@/db/schema';
 import {
@@ -13,11 +13,13 @@ import {
   route,
   str,
 } from '@/lib/http';
+import { currentProfileId } from '@/lib/profile';
 
 type Ctx = { params: Promise<{ id: string }> };
 
 // PATCH /api/events/:id
 export const PATCH = route<Ctx>(async (req, { params }) => {
+  const profileId = await currentProfileId(req);
   const id = numericId((await params).id);
   const body = await readJson(req);
 
@@ -30,15 +32,23 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   };
   if (Object.keys(patch).length === 0) throw new BadRequest('nenhum campo pra atualizar');
 
-  const [updated] = await getDb().update(events).set(patch).where(eq(events.id, id)).returning();
+  const [updated] = await getDb()
+    .update(events)
+    .set(patch)
+    .where(and(eq(events.id, id), eq(events.profileId, profileId)))
+    .returning();
   if (!updated) return NextResponse.json({ error: 'not found' }, { status: 404 });
   return NextResponse.json(updated);
 });
 
 // DELETE /api/events/:id
-export const DELETE = route<Ctx>(async (_req, { params }) => {
+export const DELETE = route<Ctx>(async (req, { params }) => {
+  const profileId = await currentProfileId(req);
   const id = numericId((await params).id);
-  const [deleted] = await getDb().delete(events).where(eq(events.id, id)).returning();
+  const [deleted] = await getDb()
+    .delete(events)
+    .where(and(eq(events.id, id), eq(events.profileId, profileId)))
+    .returning();
   if (!deleted) return NextResponse.json({ error: 'not found' }, { status: 404 });
   return NextResponse.json({ ok: true });
 });

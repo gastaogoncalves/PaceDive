@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { notes } from '@/db/schema';
 import {
@@ -11,11 +11,13 @@ import {
   str,
   TASK_CATEGORIES,
 } from '@/lib/http';
+import { currentProfileId } from '@/lib/profile';
 
 type Ctx = { params: Promise<{ id: string }> };
 
 // PATCH /api/notes/:id — sempre carimba updatedAt, que é o que ordena a lista
 export const PATCH = route<Ctx>(async (req, { params }) => {
+  const profileId = await currentProfileId(req);
   const id = numericId((await params).id);
   const body = await readJson(req);
 
@@ -29,7 +31,7 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   const [updated] = await getDb()
     .update(notes)
     .set({ ...patch, updatedAt: new Date() })
-    .where(eq(notes.id, id))
+    .where(and(eq(notes.id, id), eq(notes.profileId, profileId)))
     .returning();
 
   if (!updated) return NextResponse.json({ error: 'not found' }, { status: 404 });
@@ -37,9 +39,13 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
 });
 
 // DELETE /api/notes/:id
-export const DELETE = route<Ctx>(async (_req, { params }) => {
+export const DELETE = route<Ctx>(async (req, { params }) => {
+  const profileId = await currentProfileId(req);
   const id = numericId((await params).id);
-  const [deleted] = await getDb().delete(notes).where(eq(notes.id, id)).returning();
+  const [deleted] = await getDb()
+    .delete(notes)
+    .where(and(eq(notes.id, id), eq(notes.profileId, profileId)))
+    .returning();
   if (!deleted) return NextResponse.json({ error: 'not found' }, { status: 404 });
   return NextResponse.json({ ok: true });
 });

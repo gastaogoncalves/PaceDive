@@ -11,7 +11,7 @@ export interface CampoEdicao {
   chave: string;
   rotulo: string;
   valor: string;
-  tipo?: 'texto' | 'dinheiro';
+  tipo?: 'texto' | 'dinheiro' | 'senha';
   placeholder?: string;
 }
 
@@ -78,6 +78,12 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar }: Props) {
             value={valores[c.chave] ?? ''}
             onChangeText={(t) => setValores((v) => ({ ...v, [c.chave]: t }))}
             keyboardType={c.tipo === 'dinheiro' ? 'decimal-pad' : 'default'}
+            // Campo de senha esconde o texto e, no Android, desliga a
+            // sugestão do teclado — senão a senha entra no dicionário do
+            // aparelho e reaparece como sugestão em qualquer outro campo.
+            secureTextEntry={c.tipo === 'senha'}
+            autoCapitalize={c.tipo === 'senha' ? 'none' : 'sentences'}
+            autoCorrect={c.tipo !== 'senha'}
           />
         ))}
 

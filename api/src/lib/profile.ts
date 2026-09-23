@@ -3,28 +3,39 @@ import { and, eq, gt } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { profileSessions } from '@/db/schema';
 import { hashToken } from './password';
-import { BadRequest } from './http';
+import { Unauthorized } from './http';
 
-// O perfil vem do header `x-profile-token`, emitido por POST /api/auth/login.
-// Vale lembrar o que isso é e o que não é: a API inteira já está atrás da
-// `x-api-key`, que viaja dentro do APK — então a senha de perfil separa QUEM
-// está usando o app, não protege a API de quem extraiu a chave do APK.
+// Quem é o dono desta requisição.
+//
+// O perfil vem do header `x-profile-token`, emitido no login. Antes, request
+// sem token caía no perfil 1 — e como a `x-api-key` viaja dentro do APK,
+// qualquer um que extraísse a chave lia e escrevia os dados do perfil 1 sem
+// nunca fazer login. O padrão existia de quando o app tinha um usuário só, e
+// era a brecha mais séria que restava.
+//
+// Agora falha fechado: sem sessão válida, a rota não responde dado nenhum. A
+// `x-api-key` continua na frente como primeira barreira, mas ela identifica o
+// APLICATIVO, não a pessoa — só o token de sessão diz quem é você.
 
-const PROFILE_PADRAO = 1;
-
-/** Resolve o perfil do request. Sem token, cai no perfil 1 (dados antigos). */
 export async function currentProfileId(req: NextRequest): Promise<number> {
   const token = req.headers.get('x-profile-token');
-  if (!token) return PROFILE_PADRAO;
+  if (!token) throw new Unauthorized('faça login para continuar');
 
   const [sessao] = await getDb()
     .select()
     .from(profileSessions)
     .where(
-      and(eq(profileSessions.tokenHash, await hashToken(token)), gt(profileSessions.expiresAt, new Date())),
+      and(
+        eq(profileSessions.tokenHash, await hashToken(token)),
+        gt(profileSessions.expiresAt, new Date()),
+      ),
     );
 
-  if (!sessao) throw new BadRequest('sessão expirada — faça login de novo');
+  // Mesma resposta pra token inexistente e expirado: o app reage igual nos dois
+  // casos (mandar você entrar de novo), e distinguir só ajudaria quem está
+  // testando tokens.
+  if (!sessao) throw new Unauthorized('sessão expirada — entre de novo');
+
   return sessao.profileId;
 }
 

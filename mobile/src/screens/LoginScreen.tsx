@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Banner, Button, Card, FundoAnimado, Input, Loading, Marca, Txt } from '../components';
 import { useAuth } from '../data/AuthContext';
-import { apiIsConfigured, getProfiles } from '../data/api';
+import { algumPerfilExiste, apiIsConfigured } from '../data/api';
+import { lembrarUltimoPerfil } from '../data/session';
 import { googleConfigurado } from '../lib/google';
-import type { Profile } from '../data/types';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
@@ -16,7 +16,8 @@ export function LoginScreen() {
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { entrar, criar, entrarComGoogle } = useAuth();
   const [comGoogle, setComGoogle] = useState(false);
-  const [perfis, setPerfis] = useState<Profile[] | null>(null);
+  const [pronto, setPronto] = useState(false);
+  const [existePerfil, setExistePerfil] = useState(true);
   const [criando, setCriando] = useState(false);
   const [nome, setNome] = useState('');
   const [senha, setSenha] = useState('');
@@ -35,14 +36,21 @@ export function LoginScreen() {
   }
   const [enviando, setEnviando] = useState(false);
 
+  // Pergunta só se JÁ EXISTE algum perfil — nunca quais. O nome de quem usa
+  // este aparelho fica guardado localmente e é sugerido no campo; ele nunca
+  // volta do servidor pra quem ainda não entrou.
   useEffect(() => {
-    getProfiles()
-      .then((p) => {
-        setPerfis(p);
-        if (p.length === 0) setCriando(true);
-        else if (p.length === 1) setNome(p[0].name);
+    lembrarUltimoPerfil().then((ultimo) => {
+      if (ultimo) setNome(ultimo);
+    });
+
+    algumPerfilExiste()
+      .then((existe) => {
+        setExistePerfil(existe);
+        setCriando(!existe);
+        setPronto(true);
       })
-      .catch(() => setPerfis([]));
+      .catch(() => setPronto(true));
   }, []);
 
   const enviar = useCallback(async () => {
@@ -63,7 +71,7 @@ export function LoginScreen() {
     }
   }, [nome, senha, criando, criar, entrar]);
 
-  if (perfis === null) {
+  if (!pronto) {
     return (
       <SafeAreaView style={styles.safe}>
         <Loading />
@@ -71,7 +79,7 @@ export function LoginScreen() {
     );
   }
 
-  const primeiroAcesso = perfis.length === 0;
+  const primeiroAcesso = !existePerfil;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -93,11 +101,7 @@ export function LoginScreen() {
               Rotina
             </Txt>
             <Txt variant="callout" color={colors.onSurfaceVariant} center>
-              {primeiroAcesso
-                ? 'Crie seu perfil pra começar'
-                : criando
-                  ? 'Novo perfil'
-                  : 'Entre pra continuar'}
+              {primeiroAcesso ? 'Crie seu perfil pra começar' : 'Entre pra continuar'}
             </Txt>
           </View>
 
@@ -110,46 +114,19 @@ export function LoginScreen() {
           {erro && <Banner tone="danger" message={erro} onDismiss={() => setErro(null)} />}
 
           <Card style={styles.cartao}>
-            {/* Com poucos perfis, mostrar os nomes é mais rápido que digitar */}
-            {!criando && perfis.length > 1 && (
-              <View style={styles.perfis}>
-                {perfis.map((p) => (
-                  <Pressable
-                    key={p.id}
-                    onPress={() => setNome(p.name)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: nome === p.name }}
-                    accessibilityLabel={`Perfil ${p.name}`}
-                    style={[styles.perfil, nome === p.name && styles.perfilOn]}
-                  >
-                    <Txt
-                      variant="bodyMedium"
-                      color={nome === p.name ? colors.onPrimaryContainer : colors.onSurfaceVariant}
-                    >
-                      {p.name}
-                    </Txt>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-
-            {(criando || perfis.length <= 1) && (
-              <>
-                <Input
-                  label="Perfil"
-                  placeholder="Seu nome"
-                  value={nome}
-                  onChangeText={setNome}
-                  autoCapitalize="words"
-                  autoCorrect={false}
-                />
-                <View style={{ height: spacing.lg }} />
-              </>
-            )}
+            <Input
+              label="Perfil"
+              placeholder="Seu nome"
+              value={nome}
+              onChangeText={setNome}
+              autoCapitalize="words"
+              autoCorrect={false}
+            />
+            <View style={{ height: spacing.lg }} />
 
             <Input
               label="Senha"
-              placeholder={criando ? 'Mínimo 4 caracteres' : '••••••'}
+              placeholder={criando ? 'Mínimo 8 caracteres' : '••••••'}
               value={senha}
               onChangeText={setSenha}
               secureTextEntry
@@ -190,22 +167,6 @@ export function LoginScreen() {
             )}
           </Card>
 
-          {!primeiroAcesso && (
-            <Pressable
-              onPress={() => {
-                setCriando((c) => !c);
-                setErro(null);
-                setSenha('');
-                if (!criando) setNome('');
-              }}
-              hitSlop={12}
-              accessibilityRole="button"
-            >
-              <Txt variant="caption" color={colors.primary} center>
-                {criando ? 'Já tenho perfil — entrar' : 'Criar outro perfil'}
-              </Txt>
-            </Pressable>
-          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -225,13 +186,5 @@ const criarEstilos = (colors: Paleta) =>
   flex: { flex: 1 },
   wrap: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.lg },
   marca: { alignItems: 'center', marginBottom: spacing.lg },
-  perfis: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg },
-  perfil: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceHigh,
-  },
-  perfilOn: { backgroundColor: colors.primaryContainer },
   cartao: { backgroundColor: colors.surfaceContainer },
 });

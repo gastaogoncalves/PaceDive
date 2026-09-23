@@ -1,13 +1,15 @@
 import { NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { workoutExercises } from '@/db/schema';
 import { amount, BadRequest, numericId, oneOf, readJson, route, str, WORKOUT_DAYS } from '@/lib/http';
+import { currentProfileId } from '@/lib/profile';
 
 type Ctx = { params: Promise<{ id: string }> };
 
 // PATCH /api/workout/:id — renomear, mudar séries/reps, reordenar, trocar de dia
 export const PATCH = route<Ctx>(async (req, { params }) => {
+  const profileId = await currentProfileId(req);
   const id = numericId((await params).id);
   const body = await readJson(req);
 
@@ -32,7 +34,7 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   const [updated] = await getDb()
     .update(workoutExercises)
     .set(patch)
-    .where(eq(workoutExercises.id, id))
+    .where(and(eq(workoutExercises.id, id), eq(workoutExercises.profileId, profileId)))
     .returning();
 
   if (!updated) return NextResponse.json({ error: 'not found' }, { status: 404 });
@@ -40,11 +42,12 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
 });
 
 // DELETE /api/workout/:id
-export const DELETE = route<Ctx>(async (_req, { params }) => {
+export const DELETE = route<Ctx>(async (req, { params }) => {
+  const profileId = await currentProfileId(req);
   const id = numericId((await params).id);
   const [deleted] = await getDb()
     .delete(workoutExercises)
-    .where(eq(workoutExercises.id, id))
+    .where(and(eq(workoutExercises.id, id), eq(workoutExercises.profileId, profileId)))
     .returning();
 
   if (!deleted) return NextResponse.json({ error: 'not found' }, { status: 404 });

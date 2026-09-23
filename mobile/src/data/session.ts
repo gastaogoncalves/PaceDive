@@ -40,3 +40,24 @@ export async function limparSessao(): Promise<void> {
   await SecureStore.deleteItemAsync(CHAVE_TOKEN).catch(() => {});
   await SecureStore.deleteItemAsync(CHAVE_PERFIL).catch(() => {});
 }
+
+// Nome do último perfil usado NESTE aparelho.
+//
+// Fica aqui, e não no servidor, porque é conveniência de quem já usa o celular
+// — não informação que a API deva entregar a quem ainda não provou ser
+// ninguém. Antes a tela de login buscava a lista de perfis do servidor pra
+// preencher esse campo, e isso expunha os nomes a qualquer um com a chave do
+// aplicativo.
+const CHAVE_ULTIMO = 'rotina.ultimoPerfil';
+
+export async function lembrarUltimoPerfil(): Promise<string | null> {
+  try {
+    return await SecureStore.getItemAsync(CHAVE_ULTIMO);
+  } catch {
+    return null;
+  }
+}
+
+export async function guardarUltimoPerfil(nome: string): Promise<void> {
+  await SecureStore.setItemAsync(CHAVE_ULTIMO, nome).catch(() => {});
+}

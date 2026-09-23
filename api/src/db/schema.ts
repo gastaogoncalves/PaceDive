@@ -1,4 +1,5 @@
 import {
+  primaryKey,
   pgTable,
   serial,
   text,
@@ -17,6 +18,7 @@ import {
 
 export const tasks = pgTable('tasks', {
   id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
   title: text('title').notNull(),
   category: varchar('category', { length: 32 }).notNull(), // trabalho | faculdade | pessoal | academia
   dueDate: date('due_date'), // YYYY-MM-DD, opcional
@@ -24,14 +26,25 @@ export const tasks = pgTable('tasks', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
-export const habits = pgTable('habits', {
-  id: varchar('id', { length: 32 }).primaryKey(), // ex: 'academia', 'estudo'
-  name: text('name').notNull(),
-  days: jsonb('days').$type<boolean[]>().notNull().default([false, false, false, false, false, false, false]),
-});
+// A chave é (id, profileId), não só o id.
+//
+// O id é texto escolhido pelo usuário ('academia', 'estudo'), e com chave
+// simples o segundo perfil que criasse um hábito chamado "academia" esbarraria
+// no primeiro — ou pior, editaria o hábito dele.
+export const habits = pgTable(
+  'habits',
+  {
+    id: varchar('id', { length: 32 }).notNull(), // ex: 'academia', 'estudo'
+    profileId: integer('profile_id').notNull().default(1),
+    name: text('name').notNull(),
+    days: jsonb('days').$type<boolean[]>().notNull().default([false, false, false, false, false, false, false]),
+  },
+  (t) => [primaryKey({ columns: [t.id, t.profileId] })],
+);
 
 export const events = pgTable('events', {
   id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
   title: text('title').notNull(),
   type: varchar('type', { length: 32 }).notNull(), // reuniao | prova | entrega | pessoal
   date: date('date').notNull(),
@@ -42,6 +55,7 @@ export const events = pgTable('events', {
 
 export const notes = pgTable('notes', {
   id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
   title: text('title').notNull(),
   category: varchar('category', { length: 32 }).notNull(),
   content: text('content').notNull().default(''),
@@ -146,6 +160,12 @@ export const profileSessions = pgTable('profile_sessions', {
 
 // Configurações simples de usuário único (orçamento mensal, nome de exibição etc.)
 // — uma linha só, id fixo = 1, já que o app é de uso pessoal (sem multiusuário).
+// Uma linha POR PERFIL, e o id da linha É o id do perfil.
+//
+// Antes era uma linha só pro app inteiro (id fixo 1): tema, foto, cor e
+// orçamento eram compartilhados entre todos os perfis. Reaproveitar o id como
+// chave do perfil resolve sem coluna nova e sem migração de dados — a linha 1
+// que já existe continua sendo a do perfil 1.
 export const settings = pgTable('settings', {
   id: integer('id').primaryKey().default(1),
   monthlyBudget: numeric('monthly_budget', { precision: 10, scale: 2 }).notNull().default('2500'),
@@ -162,6 +182,7 @@ export const settings = pgTable('settings', {
 // nem sempre bate com o nome em inglês do dataset.
 export const workoutExercises = pgTable('workout_exercises', {
   id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull().default(1),
   day: varchar('day', { length: 16 }).notNull(), // push | pull | legs
   name: text('name').notNull(),
   exerciseId: varchar('exercise_id', { length: 16 }), // id no dataset, null se for livre
@@ -253,4 +274,19 @@ export const purchaseItems = pgTable('purchase_items', {
   /** Preço por litro/quilo — o que torna tamanhos diferentes comparáveis. */
   precoBase: numeric('preco_base', { precision: 10, scale: 4 }),
   unidadeBase: varchar('unidade_base', { length: 4 }),
+});
+
+// Tentativas de login, pra travar força bruta.
+//
+// Chaveada pelo NOME tentado, não pelo perfil: quem ataca chuta nomes que
+// podem nem existir, e contar só os que existem deixaria a porta aberta pra
+// descobrir quais existem pelo comportamento.
+//
+// Mora no banco porque a API é serverless: não há memória compartilhada entre
+// duas requisições, então um contador em RAM zeraria sozinho a cada chamada.
+export const loginAttempts = pgTable('login_attempts', {
+  name: varchar('name', { length: 48 }).primaryKey(),
+  failures: integer('failures').notNull().default(0),
+  lockedUntil: timestamp('locked_until'),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });

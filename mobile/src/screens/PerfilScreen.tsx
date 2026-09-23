@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Linking } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import * as Application from 'expo-application';
 import { VERSAO } from '../versao';
 import * as Updates from 'expo-updates';
@@ -23,8 +24,9 @@ import {
   pedirDigital,
   type EstadoBiometria,
 } from '../lib/biometria';
+import { EditarValor, type CampoEdicao } from '../components';
 import { useResource } from '../data/useResource';
-import { apiIsConfigured, getAppVersion, getSettings, updateSettings } from '../data/api';
+import { apiIsConfigured, getAppVersion, getSettings, trocarSenha, updateSettings } from '../data/api';
 import { useAuth } from '../data/AuthContext';
 import { MEDIA_ATTRIBUTION } from '../data/exercises';
 import { useTema } from '../theme';
@@ -68,6 +70,24 @@ export function PerfilScreen() {
     estadoBiometria().then(setBio);
     comoSeChama().then(setMetodo);
   }, []);
+
+  const [trocando, setTrocando] = useState<CampoEdicao[] | null>(null);
+
+  const abrirTrocaDeSenha = () =>
+    setTrocando([
+      { chave: 'atual', rotulo: 'Senha atual', valor: '', tipo: 'senha' },
+      { chave: 'nova', rotulo: 'Senha nova', valor: '', tipo: 'senha', placeholder: 'mínimo 8 caracteres' },
+      { chave: 'confirma', rotulo: 'Repita a senha nova', valor: '', tipo: 'senha' },
+    ]);
+
+  async function salvarSenha(v: Record<string, string>) {
+    // Confere a repetição AQUI, antes de mandar: errar a nova senha e só
+    // descobrir no próximo login é o pior jeito de descobrir.
+    if (v.nova !== v.confirma) throw new Error("As duas senhas novas não batem.");
+    await trocarSenha(v.atual, v.nova);
+    setTrocando(null);
+    Alert.alert('Senha trocada', 'Os outros aparelhos foram desconectados.');
+  }
 
   async function alternarBiometria() {
     const ligando = !bio.ativa;
@@ -223,6 +243,22 @@ export function PerfilScreen() {
           </>
         )}
 
+        <View style={styles.divisor} />
+        <Pressable
+          style={styles.statusRow}
+          onPress={abrirTrocaDeSenha}
+          accessibilityRole="button"
+        >
+          <IconBadge icon="key-outline" color={colors.orange} size={36} />
+          <View style={styles.flex}>
+            <Txt variant="bodyMedium">Trocar senha</Txt>
+            <Txt variant="caption" color={colors.onSurfaceMuted}>
+              Desconecta os outros aparelhos
+            </Txt>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceMuted} />
+        </Pressable>
+
         <View style={{ height: spacing.lg }} />
         <Button label="Sair" icon="log-out-outline" variant="danger" full onPress={sair} />
       </Card>
@@ -253,6 +289,13 @@ export function PerfilScreen() {
           onPress={checarAtualizacao}
         />
       </Card>
+
+      <EditarValor
+        titulo="Trocar senha"
+        campos={trocando}
+        onFechar={() => setTrocando(null)}
+        onSalvar={salvarSenha}
+      />
 
       <SectionLabel>Créditos</SectionLabel>
       <Card>

@@ -57,9 +57,19 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** Token de sessão: sorteado aqui, e só o hash vai pro banco. */
+/**
+ * Token de sessão: sorteado aqui, e só o hash vai pro banco.
+ *
+ * base64url em vez de base64 com os caracteres problemáticos REMOVIDOS. O
+ *  de antes descartava bits do sorteio e produzia
+ * tokens de comprimento variável; trocar por '-' e '_' preserva os 256 bits
+ * inteiros e continua seguro pra usar em header e URL.
+ */
 export function newSessionToken(): string {
-  return b64(crypto.getRandomValues(new Uint8Array(32))).replace(/[+/=]/g, '');
+  return b64(crypto.getRandomValues(new Uint8Array(32)))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replace(/=+$/, '');
 }
 
 export async function hashToken(token: string): Promise<string> {
@@ -76,4 +86,37 @@ export async function hashToken(token: string): Promise<string> {
  */
 export async function randomPassword(): Promise<string> {
   return hashPassword(newSessionToken());
+}
+
+// Senha fraca demais pra proteger dado financeiro.
+//
+// A lista é curta de propósito: não é um dicionário, é o punhado de coisas que
+// alguém digita quando quer se livrar do campo. O que realmente protege é o
+// comprimento mínimo somado à trava de tentativas — senha longa não cai em
+// força bruta, e a trava mata o chute.
+const OBVIAS = [
+  '12345678', '123456789', '1234567890', 'senha123', 'password', 'password1',
+  'qwertyui', 'abcd1234', '11111111', '00000000', 'senhasenha',
+];
+
+export const SENHA_MINIMA = 8;
+
+/**
+ * Devolve a mensagem do problema, ou null se a senha serve.
+ *
+ * O mínimo subiu de 4 pra 8. Quatro caracteres são 10 mil combinações se forem
+ * dígitos: um script vence isso em minutos, e o app guarda salário, saldo e
+ * patrimônio.
+ */
+export function validarSenha(senha: string, nomeDoPerfil?: string): string | null {
+  if (senha.length < SENHA_MINIMA) {
+    return `a senha precisa ter pelo menos ${SENHA_MINIMA} caracteres`;
+  }
+  if (OBVIAS.includes(senha.toLowerCase())) {
+    return 'essa senha é fácil demais de adivinhar';
+  }
+  if (nomeDoPerfil && senha.toLowerCase().includes(nomeDoPerfil.trim().toLowerCase())) {
+    return 'a senha não pode conter o nome do perfil';
+  }
+  return null;
 }

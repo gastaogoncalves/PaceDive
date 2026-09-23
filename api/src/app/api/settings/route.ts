@@ -3,26 +3,37 @@ import { eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { settings } from '@/db/schema';
 import { amount, BadRequest, oneOf, readJson, route, str } from '@/lib/http';
+import { currentProfileId } from '@/lib/profile';
 
 export const THEMES = ['escuro', 'claro', 'auto'] as const;
 
-const ROW_ID = 1; // app de usuário único: a config vive numa linha só
-
-const DEFAULTS = { id: ROW_ID, monthlyBudget: '0', displayName: 'Você' };
+// Uma linha POR PERFIL, e o id da linha É o id do perfil.
+//
+// Antes era , uma configuração só pro app inteiro: tema, foto,
+// cor do nome e orçamento eram compartilhados entre todos os perfis. Como a
+// coluna já era um inteiro, ela vira a chave do perfil sem migração — a linha
+// 1 que existe continua sendo a do perfil 1.
+const DEFAULTS = { monthlyBudget: '0', displayName: 'Você' };
 
 // GET /api/settings — cria a linha padrão na primeira chamada, pra o app nunca
 // receber 404 num banco recém-criado que ainda não passou pelo seed.
-export const GET = route(async () => {
+export const GET = route(async (req) => {
+  const profileId = await currentProfileId(req);
   const db = getDb();
-  const [row] = await db.select().from(settings).where(eq(settings.id, ROW_ID));
+  const [row] = await db.select().from(settings).where(eq(settings.id, profileId));
   if (row) return NextResponse.json(row);
 
-  const [created] = await db.insert(settings).values(DEFAULTS).onConflictDoNothing().returning();
-  return NextResponse.json(created ?? DEFAULTS);
+  const [created] = await db
+    .insert(settings)
+    .values({ ...DEFAULTS, id: profileId })
+    .onConflictDoNothing()
+    .returning();
+  return NextResponse.json(created ?? { ...DEFAULTS, id: profileId });
 });
 
 // PATCH /api/settings — body: { monthlyBudget?: number, displayName?: string }
 export const PATCH = route(async (req) => {
+  const profileId = await currentProfileId(req);
   const body = await readJson(req);
 
   const patch = {
@@ -40,7 +51,7 @@ export const PATCH = route(async (req) => {
   const [updated] = await db
     .update(settings)
     .set(patch)
-    .where(eq(settings.id, ROW_ID))
+    .where(eq(settings.id, profileId))
     .returning();
 
   if (updated) return NextResponse.json(updated);
@@ -48,7 +59,7 @@ export const PATCH = route(async (req) => {
   // linha ainda não existe — cria já com os valores enviados
   const [created] = await db
     .insert(settings)
-    .values({ ...DEFAULTS, ...patch })
+    .values({ ...DEFAULTS, id: profileId, ...patch })
     .returning();
   return NextResponse.json(created);
 });

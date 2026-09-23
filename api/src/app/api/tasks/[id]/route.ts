@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { tasks } from '@/db/schema';
 import {
@@ -13,11 +13,13 @@ import {
   str,
   TASK_CATEGORIES,
 } from '@/lib/http';
+import { currentProfileId } from '@/lib/profile';
 
 type Ctx = { params: Promise<{ id: string }> };
 
 // PATCH /api/tasks/:id — atualiza só os campos enviados (ex.: { done: true })
 export const PATCH = route<Ctx>(async (req, { params }) => {
+  const profileId = await currentProfileId(req);
   const id = numericId((await params).id);
   const body = await readJson(req);
 
@@ -29,15 +31,25 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   };
   if (Object.keys(patch).length === 0) throw new BadRequest('nenhum campo pra atualizar');
 
-  const [updated] = await getDb().update(tasks).set(patch).where(eq(tasks.id, id)).returning();
+  // O dono entra no WHERE, não numa checagem depois: assim uma tarefa de
+  // outro perfil simplesmente não é encontrada, em vez de ser lida e recusada.
+  const [updated] = await getDb()
+    .update(tasks)
+    .set(patch)
+    .where(and(eq(tasks.id, id), eq(tasks.profileId, profileId)))
+    .returning();
   if (!updated) return NextResponse.json({ error: 'not found' }, { status: 404 });
   return NextResponse.json(updated);
 });
 
 // DELETE /api/tasks/:id
-export const DELETE = route<Ctx>(async (_req, { params }) => {
+export const DELETE = route<Ctx>(async (req, { params }) => {
+  const profileId = await currentProfileId(req);
   const id = numericId((await params).id);
-  const [deleted] = await getDb().delete(tasks).where(eq(tasks.id, id)).returning();
+  const [deleted] = await getDb()
+    .delete(tasks)
+    .where(and(eq(tasks.id, id), eq(tasks.profileId, profileId)))
+    .returning();
   if (!deleted) return NextResponse.json({ error: 'not found' }, { status: 404 });
   return NextResponse.json({ ok: true });
 });

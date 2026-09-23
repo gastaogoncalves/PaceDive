@@ -36,6 +36,16 @@ const API_KEY = process.env.EXPO_PUBLIC_API_KEY;
 
 export const apiIsConfigured = Boolean(API_URL);
 
+// Quem se registrar aqui é chamado quando o servidor recusa a sessão.
+//
+// Sem isso, sessão expirada virava banner de erro em toda tela, pra sempre: o
+// app continuava tentando, o servidor continuava recusando, e não havia
+// caminho de volta pro login a não ser desinstalar ou sair na mão.
+let aoPerderSessao: (() => void) | null = null;
+export function quandoPerderSessao(fn: () => void) {
+  aoPerderSessao = fn;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 12000);
@@ -46,14 +56,31 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       headers: {
         'Content-Type': 'application/json',
         ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
-        // identifica QUAL perfil está pedindo; sem ele a API usa o perfil 1
+        // Identifica QUEM está pedindo. Sem ele a API recusa: o padrão antigo
+        // de cair no perfil 1 era o que deixava os dados abertos a qualquer um
+        // que tivesse a chave do app.
         ...(tokenAtual() ? { 'x-profile-token': tokenAtual()! } : {}),
         ...options.headers,
       },
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-      if (res.status === 401) throw new Error('Chave de API inválida — confira o .env do app.');
+
+      if (res.status === 401) {
+        // São dois 401 diferentes: a sessão do perfil caiu, ou a chave do
+        // aplicativo está errada. Só o primeiro tem conserto por aqui, e é o
+        // que acontece de verdade no dia a dia.
+        if (tokenAtual() !== null) {
+          aoPerderSessao?.();
+          throw new Error('Sua sessão expirou. Entre de novo.');
+        }
+        throw new Error('Chave de API inválida — confira o .env do app.');
+      }
+
+      if (res.status === 429) {
+        throw new Error('Muitas tentativas. Espere um pouco e tente de novo.');
+      }
+
       throw new Error(`Erro ${res.status} da API${body ? `: ${body.slice(0, 120)}` : ''}`);
     }
     if (res.status === 204) return undefined as T;
@@ -732,4 +759,34 @@ export async function loginComGoogle(
     method: 'POST',
     body: JSON.stringify({ idToken }),
   });
+}
+
+/**
+ * Troca a senha do perfil.
+ *
+ * Exige a senha atual mesmo já havendo sessão: quem pega o celular destravado
+ * herda a sessão, mas não sabe a senha — e sem essa confirmação tomaria a conta
+ * trocando a senha. Do lado do servidor, a troca derruba as sessões dos outros
+ * aparelhos.
+ */
+export async function trocarSenha(atual: string, nova: string): Promise<void> {
+  if (!apiIsConfigured) throw new Error('Configure a API pra trocar a senha.');
+  await request('/api/auth/senha', {
+    method: 'POST',
+    body: JSON.stringify({ atual, nova }),
+  });
+}
+
+/**
+ * Já existe algum perfil? É tudo o que a tela de login precisa saber antes de
+ * alguém entrar — e é de propósito que ela não receba mais que isso.
+ *
+ * Antes ela buscava a lista inteira de perfis, então qualquer um com a chave do
+ * aplicativo (que viaja dentro do APK) recebia os NOMES de todos. Um booleano
+ * responde a mesma pergunta sem entregar quem são.
+ */
+export async function algumPerfilExiste(): Promise<boolean> {
+  if (!apiIsConfigured) return true;
+  const { existe } = await request<{ existe: boolean }>('/api/auth/existe');
+  return existe;
 }
