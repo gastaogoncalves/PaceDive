@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Application from 'expo-application';
-import { VERSAO } from '../versao';
 import * as Updates from 'expo-updates';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import {
@@ -21,7 +19,6 @@ import { SecurityLevel } from 'expo-local-authentication';
 import {
   comoSeChama,
   definirBiometria,
-  diagnostico,
   estadoBiometria,
   pedirDigital,
   type EstadoBiometria,
@@ -30,9 +27,7 @@ import { EditarValor, type CampoEdicao } from '../components';
 import { paraCampo, paraNumero } from '../lib/numero';
 import { useResource } from '../data/useResource';
 import {
-  apiIsConfigured,
   definirSalarioMensal,
-  getAppVersion,
   getSettings,
   trocarSenha,
   updateSettings,
@@ -79,15 +74,6 @@ export function PerfilScreen() {
     setNome(data.displayName ?? '');
     setOrcamento(data.monthlyBudget > 0 ? paraCampo(data.monthlyBudget) : '');
   }, [doServidor, data.displayName, data.monthlyBudget]);
-
-  // A versão que interessa é a do JAVASCRIPT em execução, não a do APK.
-  //
-  // `nativeApplicationVersion` é o que está gravado no pacote instalado e não
-  // muda com atualização OTA — por isso o app seguia dizendo 1.5.0 depois de
-  // atualizar. `VERSAO` é gravada no bundle na hora de publicar, então
-  // acompanha. A versão nativa continua visível, porque é ela que diz quando
-  // um APK novo é realmente necessário.
-  const instalada = VERSAO;
 
   // Estado da biometria: hardware, cadastro no sistema e preferência do app.
   const [bio, setBio] = useState<EstadoBiometria>({
@@ -152,37 +138,6 @@ A trava não foi ativada.`);
         : 'O app volta a abrir direto, sem pedir nada.',
     );
   }
-  const [testando, setTestando] = useState(false);
-
-  async function testarDigital() {
-    setTestando(true);
-    try {
-      const r = await pedirDigital(`Teste: confirme sua ${metodo}`);
-      const relatorio = await diagnostico();
-      if (r.ok) {
-        Alert.alert('Funcionou', `O leitor respondeu certo.
-
-${relatorio}`);
-      } else if (r.cancelado) {
-        Alert.alert('Você fechou o pedido', `Nada foi alterado.
-
-${relatorio}`);
-      } else {
-        Alert.alert(
-          'Não funcionou',
-          `${r.erro}${r.codigo ? `
-
-código: ${r.codigo}` : ''}
-
-${relatorio}`,
-        );
-      }
-    } finally {
-      setTestando(false);
-    }
-  }
-
-  const nativa = Application.nativeApplicationVersion ?? '?';
 
   async function salvar() {
     // Nome e orçamento deixam de ser tudo-ou-nada.
@@ -256,7 +211,7 @@ ${relatorio}`,
 
       const r = await Updates.checkForUpdateAsync();
       if (!r.isAvailable) {
-        Alert.alert('Tudo em dia', `Você já está na versão mais recente (${instalada}).`);
+        Alert.alert('Tudo em dia', 'Você já está na versão mais recente.');
         return;
       }
 
@@ -383,25 +338,6 @@ ${relatorio}`,
               />
             </Pressable>
 
-            {/* Testar aqui, com o app aberto, em vez de descobrir no próximo
-                boot — que é o momento em que dar errado tranca você do lado de
-                fora. Mostra o código cru quando falha: "não aconteceu nada"
-                não dá pra investigar, "o leitor recusou (lockout)" dá. */}
-            <Pressable
-              style={styles.statusRow}
-              onPress={testarDigital}
-              accessibilityRole="button"
-              accessibilityLabel={`Testar desbloqueio por ${metodo}`}
-            >
-              <IconBadge icon="flask-outline" color={colors.onSurfaceMuted} size={36} />
-              <View style={styles.flex}>
-                <Txt variant="bodyMedium">Testar {metodo}</Txt>
-                <Txt variant="caption" color={colors.onSurfaceMuted}>
-                  {testando ? 'Pedindo…' : 'Confere se o leitor responde neste aparelho'}
-                </Txt>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
-            </Pressable>
           </>
         )}
 
@@ -427,21 +363,8 @@ ${relatorio}`,
 
       <SectionLabel>Aplicativo</SectionLabel>
       <Card>
-        <View style={styles.statusRow}>
-          <IconBadge icon="phone-portrait-outline" color={colors.violet} size={36} />
-          <View style={styles.flex}>
-            <Txt variant="bodyMedium">Versão {instalada}</Txt>
-            {nativa !== instalada && (
-              <Txt variant="caption" color={colors.onSurfaceMuted}>
-                pacote instalado {nativa}
-              </Txt>
-            )}
-            <Txt variant="caption" color={colors.onSurfaceMuted}>
-              Atualiza dentro do app, sem baixar APK
-            </Txt>
-          </View>
-        </View>
-        <View style={{ height: spacing.lg }} />
+        {/* Sem número de versão: é informação de quem desenvolve, não de quem
+            usa. O que interessa é a ação — e ela diz por si se havia algo novo. */}
         <Button
           label="Buscar atualização"
           icon="cloud-download-outline"
@@ -468,24 +391,6 @@ ${relatorio}`,
         </Txt>
       </Card>
 
-      <SectionLabel>Conexão</SectionLabel>
-      <Card>
-        <View style={styles.statusRow}>
-          <IconBadge
-            icon={apiIsConfigured ? 'cloud-done-outline' : 'cloud-offline-outline'}
-            color={apiIsConfigured ? colors.green : colors.warning}
-            size={36}
-          />
-          <View style={styles.flex}>
-            <Txt variant="bodyMedium">{apiIsConfigured ? 'Conectado à API' : 'Modo offline'}</Txt>
-            <Txt variant="caption" color={colors.onSurfaceMuted}>
-              {apiIsConfigured
-                ? process.env.EXPO_PUBLIC_API_URL
-                : 'Preencha EXPO_PUBLIC_API_URL e EXPO_PUBLIC_API_KEY no mobile/.env e reinicie o Expo.'}
-            </Txt>
-          </View>
-        </View>
-      </Card>
     </Screen>
   );
 }

@@ -88,36 +88,37 @@ export interface ResultadoDigital {
 /**
  * Monta o pedido com o que ESTE aparelho realmente tem cadastrado.
  *
- * Esta função existe por causa de uma regra do Android que eu tentei adivinhar
- * duas vezes e errei nas duas: `BIOMETRIC_WEAK | DEVICE_CREDENTIAL` é uma
- * combinação PROIBIDA — o `PromptInfo` recusa na construção, antes de desenhar
- * qualquer coisa. E é exatamente a combinação que sai dos padrões do pacote
- * (`biometricsSecurityLevel: 'weak'` e `disableDeviceFallback: false`).
+ * Duas regras do Android estão codificadas aqui, e eu errei as duas antes:
  *
- * Forçar `'strong'` conserta o aparelho com leitor Classe 3 e quebra o de
- * Classe 2, que passa a nem ser oferecido. Não há valor fixo certo: o certo é
- * PERGUNTAR o nível cadastrado e pedir o que combina com ele.
+ * 1. `BIOMETRIC_WEAK | DEVICE_CREDENTIAL` é combinação PROIBIDA — o
+ *    `PromptInfo` recusa na construção, antes de desenhar qualquer coisa. E é
+ *    exatamente a que sai dos padrões do pacote. Forçar `'strong'` conserta
+ *    leitor Classe 3 e quebra Classe 2. Não existe valor fixo certo: o certo é
+ *    perguntar o nível cadastrado.
  *
- *   forte (3)  -> 'strong' + PIN como alternativa (combinação válida)
- *   fraca (2)  -> 'weak' SOZINHA, sem PIN (a combinação proibida)
- *   só PIN (1) -> pede 'strong'; sem biometria o próprio pacote cai no PIN
+ * 2. O PIN do aparelho fica FORA (`disableDeviceFallback: true`), sempre. Esse
+ *    caminho sai do `BiometricPrompt` e vai pra uma Activity separada, cujo
+ *    resultado o pacote confessa não conseguir entregar de volta em todos os
+ *    casos ("react-native doesn't pass this value to the underlying fragment -
+ *    we won't resolve the promise"). É uma das formas documentadas de a
+ *    promise pendurar pra sempre. E não perdemos nada: o app tem a própria
+ *    senha como saída, ali no botão embaixo.
  */
 function opcoesPara(
   nivel: LocalAuthentication.SecurityLevel,
   motivo: string,
 ): LocalAuthentication.LocalAuthenticationOptions {
-  const comum = {
+  return {
     promptMessage: motivo,
+    cancelLabel: 'Usar senha',
+    disableDeviceFallback: true,
     // O padrão do Android é pedir um toque de confirmação DEPOIS de ler o
-    // dedo; quem não vê esse botão acha que leu e não funcionou.
+    // dedo. Além de fazer quem não vê o botão achar que não funcionou, é o
+    // passo exato em que a promise pendura em aparelhos Samsung (expo#16705).
     requireConfirmation: false,
+    biometricsSecurityLevel:
+      nivel === LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG ? 'strong' : 'weak',
   };
-
-  if (nivel === LocalAuthentication.SecurityLevel.BIOMETRIC_WEAK) {
-    return { ...comum, biometricsSecurityLevel: 'weak', disableDeviceFallback: true, cancelLabel: 'Usar senha' };
-  }
-
-  return { ...comum, biometricsSecurityLevel: 'strong', disableDeviceFallback: false };
 }
 
 // Uma chamada por vez. O módulo nativo responde `app_cancel` NA HORA a quem
@@ -158,6 +159,9 @@ async function esperarPrimeiroPlano(): Promise<void> {
  * Como não há como distinguir pelo código, distingo pelo TEMPO: cancelamento
  * que chega em menos de meio segundo não teve tempo de ser seu, então é do
  * sistema e vale uma segunda tentativa.
+ *
+ * A outra metade do problema está em `tentar`: a promise do pacote pode nunca
+ * resolver, e isso envenena todas as chamadas seguintes.
  */
 export function pedirDigital(motivo = 'Desbloqueie o PaceDive'): Promise<ResultadoDigital> {
   if (emAndamento) return emAndamento;
@@ -227,14 +231,54 @@ interface Tentativa extends ResultadoDigital {
   instantaneo: boolean;
 }
 
+/** Depois disso, o pedido é considerado pendurado. */
+const LIMITE_MS = 40_000;
+
+/**
+ * Uma tentativa, à prova das duas formas conhecidas de isto travar.
+ *
+ * O bug de fundo (expo#16705, aberto e sem correção): em alguns aparelhos a
+ * promise do `authenticateAsync` NUNCA resolve. E o módulo nativo só limpa a
+ * flag `isAuthenticating` quando a promise se resolve — então, a partir de um
+ * pendurado, TODA chamada seguinte devolve `app_cancel` na hora, sem nem abrir
+ * o leitor, pelo resto da vida do processo. Era exatamente o relato: coloco o
+ * dedo, não acontece nada; toco no botão de novo, também nada.
+ *
+ * Daí as duas defesas:
+ *
+ * - `cancelAuthenticate()` ANTES de cada tentativa. É a única função do módulo
+ *   que zera `isAuthenticating` sem depender da promise — sem ela, um
+ *   pendurado tranca a digital até o app ser fechado e reaberto.
+ * - corrida com um relógio. Se o leitor não responder, a tela volta a ser
+ *   utilizável em vez de girar pra sempre.
+ */
 async function tentar(
   opcoes: LocalAuthentication.LocalAuthenticationOptions,
 ): Promise<Tentativa> {
+  await limparPendurado();
+
   const comecou = Date.now();
   const rapido = () => Date.now() - comecou < 500;
 
   try {
-    const r = await LocalAuthentication.authenticateAsync(opcoes);
+    const r = await Promise.race([
+      LocalAuthentication.authenticateAsync(opcoes),
+      new Promise<'estourou'>((resolve) => setTimeout(() => resolve('estourou'), LIMITE_MS)),
+    ]);
+
+    if (r === 'estourou') {
+      // Deixa o módulo nativo num estado usável antes de devolver o erro,
+      // senão a PRÓXIMA tentativa é que pagaria por esta.
+      await limparPendurado();
+      return {
+        ok: false,
+        cancelado: false,
+        codigo: 'sem_resposta',
+        erro: 'O leitor não respondeu. Toque para tentar de novo ou entre com a senha.',
+        instantaneo: false,
+      };
+    }
+
     if (r.success) return { ok: true, erro: null, cancelado: false, instantaneo: false };
 
     const codigo = r.error ?? 'desconhecido';
@@ -257,6 +301,18 @@ async function tentar(
       instantaneo: rapido(),
     };
   }
+}
+
+/**
+ * Desfaz um pedido pendurado e espera o fragmento sair de cena.
+ *
+ * A pausa não é frescura: o `BiometricPrompt` do AndroidX não desenha um
+ * prompt novo enquanto o anterior está se desmontando, e sem ela a tentativa
+ * seguinte nasce morta.
+ */
+async function limparPendurado(): Promise<void> {
+  await LocalAuthentication.cancelAuthenticate().catch(() => {});
+  await new Promise((r) => setTimeout(r, 200));
 }
 
 /** Os códigos que a biblioteca devolve, em português. */

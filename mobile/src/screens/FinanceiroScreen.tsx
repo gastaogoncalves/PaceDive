@@ -12,7 +12,6 @@ import {
   IconBadge,
   Input,
   Loading,
-  ProgressBar,
   Screen,
   SectionLabel,
   Txt,
@@ -276,7 +275,6 @@ export function FinanceiroScreen({ navigation }: Props) {
       investido,
       rendeu,
       // quanto da renda o gasto consome — a métrica que realmente importa
-      consumo: entradas > 0 ? saidas / entradas : 0,
     };
   }, [data, mes]);
 
@@ -387,22 +385,22 @@ export function FinanceiroScreen({ navigation }: Props) {
             </View>
           </View>
 
+          {/* A barra de progresso saiu daqui.
+              Uma barra que ENCHE conforme você gasta transforma gasto em
+              progresso: cheia parece concluído, e o mês em que sobrou dinheiro
+              parecia mês incompleto. É o incentivo ao contrário num app cujo
+              ponto é sobrar. O que fica é a frase, e ela fala do que SOBROU —
+              mais o peso dos fixos, que é compromisso já assumido e por isso
+              vale como aviso. */}
           {resumo.entradas > 0 && (
-            <>
-              <View style={{ marginTop: spacing.lg, marginBottom: spacing.sm }}>
-                <ProgressBar
-                  value={resumo.consumo}
-                  color={resumo.consumo > 1 ? colors.danger : resumo.consumo > 0.8 ? colors.warning : colors.success}
-                  label={`Você gastou ${Math.round(resumo.consumo * 100)}% do que entrou`}
-                />
-              </View>
-              <Txt variant="caption" color={colors.onSurfaceVariant}>
-                Os gastos consumiram {Math.round(resumo.consumo * 100)}% do que entrou.
-                {resumo.fixos > 0 && resumo.entradas > 0
-                  ? ` Só os fixos já pegam ${Math.round((resumo.fixos / resumo.entradas) * 100)}%.`
-                  : ''}
-              </Txt>
-            </>
+            <Txt variant="caption" color={colors.onSurfaceVariant} style={styles.sobra}>
+              {resumo.saldo >= 0
+                ? `Sobraram ${money(resumo.saldo)} do que entrou este mês.`
+                : `Os gastos passaram o que entrou em ${money(-resumo.saldo)}.`}
+              {resumo.fixos > 0
+                ? ` Só os fixos já pegam ${Math.round((resumo.fixos / resumo.entradas) * 100)}%.`
+                : ''}
+            </Txt>
           )}
         </Card>
 
@@ -781,6 +779,7 @@ const criarEstilos = (colors: Paleta) =>
   mesNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   fluxo: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg },
   fluxoItem: { flex: 1, gap: 2 },
+  sobra: { marginTop: spacing.lg },
   fluxoLabel: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   divisorV: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.outlineVariant },
   divisorH: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant },

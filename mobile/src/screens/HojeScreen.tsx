@@ -77,8 +77,9 @@ function greeting() {
 }
 
 // A Home era um menu de 5 blocos — função que agora é do tab bar. Virou um
-// resumo do dia: o que vence hoje, a rotina de hoje, o próximo compromisso
-// e quanto do orçamento já foi.
+// resumo do dia: o que vence hoje, a rotina de hoje e o próximo compromisso.
+// Nada de orçamento consumido: isso é assunto do Financeiro, e enquadrar gasto
+// como progresso era o incentivo ao contrário.
 export function HojeScreen({ navigation }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
@@ -90,9 +91,6 @@ export function HojeScreen({ navigation }: Props) {
   const late = doToday.filter((t) => isOverdue(t.dueDate, t.done));
   const todayHabits = data.habits.filter((h) => h.days[weekdayIndex(today)]);
   const nextEvents = data.events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
-  const spent = data.expenses.reduce((s, e) => s + e.amount, 0);
-  const budget = data.settings.monthlyBudget || 0;
-  const overBudget = budget > 0 && spent > budget;
 
   const toggle = useCallback(
     (task: Task) =>
@@ -269,6 +267,5 @@ const criarEstilos = (colors: Paleta) =>
   },
   eventRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   rail: { width: 3, alignSelf: 'stretch', borderRadius: 2, minHeight: 34 },
-  budgetHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   progress: { marginTop: spacing.md, marginBottom: spacing.sm },
 });

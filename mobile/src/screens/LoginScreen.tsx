@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Banner, Button, Card, FundoAnimado, Input, Loading, Marca, Txt } from '../components';
 import { useAuth } from '../data/AuthContext';
 import { algumPerfilExiste, apiIsConfigured } from '../data/api';
-import { lembrarUltimoPerfil } from '../data/session';
+import { esquecerMotivo, lembrarUltimoPerfil, porQuePediuSenha } from '../data/session';
 import { googleConfigurado } from '../lib/google';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
@@ -22,6 +22,8 @@ export function LoginScreen() {
   const [nome, setNome] = useState('');
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState<string | null>(null);
+  // Motivo de ter caído aqui, quando havia sessão guardada e ela não abriu.
+  const [motivo, setMotivo] = useState<string | null>(() => porQuePediuSenha());
 
   async function entrarPeloGoogle() {
     setErro(null);
@@ -109,6 +111,16 @@ export function LoginScreen() {
             <Banner
               tone="warning"
               message="Sem API configurada — perfis não funcionam offline."
+            />
+          )}
+          {motivo && (
+            <Banner
+              tone="warning"
+              message={motivo}
+              onDismiss={() => {
+                esquecerMotivo();
+                setMotivo(null);
+              }}
             />
           )}
           {erro && <Banner tone="danger" message={erro} onDismiss={() => setErro(null)} />}

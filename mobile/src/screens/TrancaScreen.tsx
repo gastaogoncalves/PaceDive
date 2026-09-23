@@ -86,14 +86,30 @@ export function TrancaScreen() {
         {erro ?? (falhou ? `Toque no botão para tentar com ${metodo}.` : `Use sua ${metodo} para abrir.`)}
       </Txt>
 
+      {/* Depois de falhar, a senha passa a ser o botão principal.
+          Insistir na digital que não responde é o que deixava esta tela
+          parecendo um beco sem saída — e quem não sabe que "Entrar com senha"
+          é a saída fica preso aqui em cada abertura do app. */}
       <Button
         label={`Desbloquear com ${metodo}`}
         icon="finger-print"
+        variant={falhou ? 'secondary' : 'primary'}
         full
         loading={tentando}
         onPress={tentar}
       />
-      <Button label="Entrar com senha" variant="secondary" full onPress={sair} />
+      <Button
+        label="Entrar com senha"
+        variant={falhou ? 'primary' : 'secondary'}
+        full
+        onPress={sair}
+      />
+
+      {falhou && (
+        <Txt variant="caption" color={colors.onSurfaceMuted} center>
+          {`Se a ${metodo} não estiver funcionando neste aparelho, entre com a senha e desligue a trava em Perfil › Sessão.`}
+        </Txt>
+      )}
 
       {/* O código cru do sistema, pequeno, só quando falha. É feio e é o que
           transforma "não aconteceu nada" em algo investigável. */}

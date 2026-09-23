@@ -15,18 +15,59 @@ export function tokenAtual(): string | null {
   return tokenEmMemoria;
 }
 
+/**
+ * Por que a sessão não voltou, quando não voltou.
+ *
+ * `null` = voltou, ou nunca existiu. A tela de login lê isto pra explicar o
+ * motivo em vez de só reaparecer do nada.
+ */
+let motivoDaPerda: string | null = null;
+export function porQuePediuSenha(): string | null {
+  return motivoDaPerda;
+}
+export function esquecerMotivo(): void {
+  motivoDaPerda = null;
+}
+
 export async function carregarSessao(): Promise<{ token: string; profile: Profile } | null> {
-  try {
-    const token = await SecureStore.getItemAsync(CHAVE_TOKEN);
-    const bruto = await SecureStore.getItemAsync(CHAVE_PERFIL);
-    if (!token || !bruto) return null;
-    tokenEmMemoria = token;
-    return { token, profile: JSON.parse(bruto) as Profile };
-  } catch {
-    // keystore indisponível (emulador sem lock screen, por exemplo):
-    // trata como "sem sessão" em vez de derrubar o app
-    return null;
+  motivoDaPerda = null;
+
+  // Duas tentativas. O cofre do Android pode estar indisponível por um
+  // instante logo depois do boot, e desistir na primeira leitura significa
+  // mandar você digitar a senha por causa de um cochilo de 200ms.
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    try {
+      const token = await SecureStore.getItemAsync(CHAVE_TOKEN);
+      const bruto = await SecureStore.getItemAsync(CHAVE_PERFIL);
+      if (!token || !bruto) return null; // não é erro: é a primeira vez
+      tokenEmMemoria = token;
+      return { token, profile: JSON.parse(bruto) as Profile };
+    } catch (e) {
+      if (tentativa === 0) {
+        await new Promise((r) => setTimeout(r, 250));
+        continue;
+      }
+
+      // Falhou de novo: esta entrada não abre mais.
+      //
+      // O modo conhecido de isto acontecer é a chave do keystore ser
+      // descartada pelo Android (expo#22312: a exceção não é tratada pelo
+      // expo-secure-store, e o relato é que, uma vez que acontece, se repete
+      // até limpar os dados do app). Não afirmo que é o seu caso — este app
+      // não amarra a chave à biometria, o que seria a causa mais comum.
+      //
+      // O que importa é a reação: apagar o que não abre mais, pra falha não se
+      // repetir em toda abertura, e GUARDAR o motivo. Antes disto, o app
+      // simplesmente reaparecia na tela de login sem dizer nada — e era
+      // indistinguível de "a digital não funcionou".
+      motivoDaPerda =
+        'Não consegui abrir a sessão guardada no cofre do aparelho, então precisei pedir sua senha. Entrando uma vez, ela volta a ficar guardada.';
+      await limparSessao().catch(() => {});
+      return null;
+    }
   }
+
+  return null;
 }
 
 export async function salvarSessao(token: string, profile: Profile): Promise<void> {
