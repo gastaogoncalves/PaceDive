@@ -23,3 +23,5 @@ export { EditarValor, paraNumero } from './EditarValor';
 export type { CampoEdicao } from './EditarValor';
 export { AvatarPerfil } from './AvatarPerfil';
 export { ConviteBiometria } from './ConviteBiometria';
+export { Alerta, Dialogos, dialogo } from './Dialogo';
+export type { AcaoDialogo } from './Dialogo';

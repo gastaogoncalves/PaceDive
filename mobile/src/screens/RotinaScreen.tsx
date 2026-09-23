@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
@@ -22,6 +22,7 @@ import { radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { WEEKDAYS_FULL, WEEKDAYS_SHORT, todayISO, weekdayIndex } from '../lib/date';
 import type { RotinaStackParamList } from '../navigation/types';
+import { Alerta as Alert } from '../components';
 
 type Props = NativeStackScreenProps<RotinaStackParamList, 'RotinaHome'>;
 

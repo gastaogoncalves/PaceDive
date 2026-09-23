@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import * as api from './api';
 import { limparCache, precarregar, quandoPerderSessao } from './api';
 import { carregarSessao, guardarUltimoPerfil, limparSessao, salvarSessao } from './session';
-import { estadoBiometria, pedirDigital } from '../lib/biometria';
+import { estadoBiometria, pedirDigital, type ResultadoDigital } from '../lib/biometria';
 import { entrarComGoogle as autorizarNoGoogle } from '../lib/google';
 import type { Profile } from './types';
 
@@ -11,7 +11,7 @@ interface AuthState {
   carregando: boolean;
   /** Sessão existe, mas está atrás da digital. */
   trancado: boolean;
-  destrancar: () => Promise<boolean>;
+  destrancar: () => Promise<ResultadoDigital>;
   entrar: (name: string, password: string) => Promise<void>;
   /** Login pelo Google. `false` se você desistiu na tela do Google. */
   entrarComGoogle: () => Promise<boolean>;
@@ -60,9 +60,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const destrancar = useCallback(async () => {
-    const ok = await pedirDigital();
-    if (ok) setTrancado(false);
-    return ok;
+    const r = await pedirDigital();
+    if (r.ok) setTrancado(false);
+    return r;
   }, []);
 
   const entrar = useCallback(async (name: string, password: string) => {

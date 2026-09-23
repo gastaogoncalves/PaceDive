@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Txt } from './Txt';
 import { Input } from './Input';
 import { Button } from './Button';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { useAlturaTeclado } from '../lib/useTeclado';
+import { Alerta as Alert } from './Dialogo';
 
 export interface CampoEdicao {
   chave: string;
@@ -20,15 +21,28 @@ interface Props {
   campos: CampoEdicao[] | null;
   onFechar: () => void;
   onSalvar: (valores: Record<string, string>) => Promise<void>;
+  /**
+   * Quando existe, a folha ganha um botão de excluir.
+   *
+   * Fica AQUI, e não em cada tela, porque editar e excluir são a mesma
+   * intenção ("esse lançamento está errado") e separá-los em lugares
+   * diferentes foi o que deixou investimento sem como apagar: dava pra editar,
+   * mas não pra remover o que já tinha sido resgatado.
+   */
+  onExcluir?: () => Promise<void>;
+  rotuloExcluir?: string;
 }
 
-/** "1.234,56" e "1234.56" viram 1234.56 */
-export const paraNumero = (s: string) => parseFloat(s.replace(/\./g, '').replace(',', '.'));
+// Reexporta pra não quebrar quem já importava daqui. A lógica mudou de casa
+// porque ela é regra de leitura de dinheiro, não detalhe desta folha — e
+// porque a versão antiga, que morava aqui, lia "155.69" como 15569.
+import { paraNumero } from '../lib/numero';
+export { paraNumero } from '../lib/numero';
 
 // Folha genérica de edição. Gasto, entrada e investimento têm campos
 // diferentes, mas o fluxo é o mesmo — um só componente evita três telas
 // quase iguais que saem de sincronia com o tempo.
-export function EditarValor({ titulo, campos, onFechar, onSalvar }: Props) {
+export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rotuloExcluir }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const teclado = useAlturaTeclado();
@@ -91,6 +105,35 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar }: Props) {
           <Button label="Cancelar" variant="secondary" onPress={onFechar} style={styles.flex} />
           <Button label="Salvar" loading={salvando} onPress={salvar} style={styles.flex} />
         </View>
+
+        {onExcluir && (
+          <Button
+            label={rotuloExcluir ?? 'Excluir'}
+            icon="trash-outline"
+            variant="danger"
+            full
+            onPress={() => {
+              Alert.alert('Excluir', 'Isso não tem como desfazer.', [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                  text: 'Excluir',
+                  style: 'destructive',
+                  onPress: async () => {
+                    setSalvando(true);
+                    try {
+                      await onExcluir();
+                      onFechar();
+                    } catch (e) {
+                      Alert.alert('Não consegui excluir', e instanceof Error ? e.message : 'Tente de novo.');
+                    } finally {
+                      setSalvando(false);
+                    }
+                  },
+                },
+              ]);
+            }}
+          />
+        )}
       </View>
     </Modal>
   );

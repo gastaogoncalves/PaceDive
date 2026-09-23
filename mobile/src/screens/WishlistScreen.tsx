@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -26,6 +26,7 @@ import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { money, shortStamp } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
+import { Alerta as Alert } from '../components';
 
 /** Mostra só o domínio: "amazon.com.br" em vez da URL gigante de tracking. */
 function dominio(url: string): string {

@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -27,6 +27,7 @@ import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { money } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
+import { Alerta as Alert } from '../components';
 
 const COR_POR_TIPO = (colors: Paleta): Record<AssetKind, string> => ({
   imovel: colors.blue,

@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -25,6 +25,7 @@ import { catColor, radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { shortStamp } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
+import { Alerta as Alert } from '../components';
 
 export function NotasScreen() {
   const colors = useCores();

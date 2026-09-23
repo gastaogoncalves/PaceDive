@@ -21,6 +21,7 @@ export function TrancaScreen() {
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { destrancar, sair, profile } = useAuth();
   const [tentando, setTentando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const [falhou, setFalhou] = useState(false);
   const [metodo, setMetodo] = useState('digital');
 
@@ -33,9 +34,14 @@ export function TrancaScreen() {
 
   async function tentar() {
     setTentando(true);
-    const ok = await destrancar();
+    setErro(null);
+    const r = await destrancar();
     setTentando(false);
-    if (!ok) setFalhou(true);
+    if (!r.ok) {
+      setFalhou(true);
+      // Cancelar é decisão sua, não erro — só o que deu errado vira mensagem.
+      setErro(r.erro);
+    }
   }
 
   return (
@@ -47,10 +53,13 @@ export function TrancaScreen() {
       <Txt variant="display" center>
         {profile?.name ? `Olá, ${profile.name}` : 'PaceDive'}
       </Txt>
-      <Txt variant="callout" color={colors.onSurfaceVariant} center style={styles.texto}>
-        {falhou
-          ? `Toque no botão para tentar de novo com ${metodo}.`
-          : `Use sua ${metodo} para abrir.`}
+      <Txt
+        variant="callout"
+        color={erro ? colors.danger : colors.onSurfaceVariant}
+        center
+        style={styles.texto}
+      >
+        {erro ?? (falhou ? `Toque no botão para tentar com ${metodo}.` : `Use sua ${metodo} para abrir.`)}
       </Txt>
 
       <Button

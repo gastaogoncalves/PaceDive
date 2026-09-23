@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Application from 'expo-application';
 import { VERSAO } from '../versao';
@@ -25,6 +25,7 @@ import {
   type EstadoBiometria,
 } from '../lib/biometria';
 import { EditarValor, type CampoEdicao } from '../components';
+import { paraNumero } from '../lib/numero';
 import { useResource } from '../data/useResource';
 import { apiIsConfigured, getAppVersion, getSettings, trocarSenha, updateSettings } from '../data/api';
 import { useAuth } from '../data/AuthContext';
@@ -34,6 +35,7 @@ import type { Settings } from '../data/types';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { money } from '../lib/date';
+import { Alerta as Alert } from '../components';
 
 const EMPTY: Settings = { monthlyBudget: 0, displayName: '', avatarUri: null, accentColor: null, theme: 'escuro' };
 
@@ -96,9 +98,16 @@ export function PerfilScreen() {
     // Ao LIGAR, confirma o dedo na hora. Ligar sem testar deixaria você
     // descobrir que o leitor não funciona só no próximo boot — já trancado
     // para fora.
-    if (ligando && !(await pedirDigital(`Confirme sua ${metodo} para ativar`))) {
-      Alert.alert('Não consegui confirmar', `A trava por ${metodo} não foi ativada.`);
-      return;
+    if (ligando) {
+      const r = await pedirDigital(`Confirme sua ${metodo} para ativar`);
+      if (!r.ok) {
+        if (!r.cancelado) {
+          Alert.alert('Não consegui confirmar', `${r.erro}
+
+A trava não foi ativada.`);
+        }
+        return;
+      }
     }
 
     await definirBiometria(ligando);
@@ -116,18 +125,38 @@ export function PerfilScreen() {
   const nativa = Application.nativeApplicationVersion ?? '?';
 
   async function salvar() {
-    const monthlyBudget = parseFloat(orcamento.replace(/\./g, '').replace(',', '.'));
-    if (!Number.isFinite(monthlyBudget) || monthlyBudget < 0) {
-      setSalvo(false);
-      return;
+    // Nome e orçamento deixam de ser tudo-ou-nada.
+    //
+    // Antes, um orçamento em branco ou mal formatado abortava a função inteira
+    // — e o NOME não era salvo junto, sem mensagem nenhuma. Você mudava as duas
+    // coisas, tocava em Salvar, e nada acontecia.
+    const patch: { displayName: string; monthlyBudget?: number } = {
+      displayName: nome.trim() || 'Você',
+    };
+
+    const texto = orcamento.trim();
+    if (texto) {
+      const valor = paraNumero(texto);
+      if (!Number.isFinite(valor) || valor < 0) {
+        setSalvo(false);
+        Alert.alert(
+          'Orçamento inválido',
+          `Não consegui ler "${texto}" como um valor. Use algo como 2.500 ou 2500,00.`,
+        );
+        return;
+      }
+      patch.monthlyBudget = valor;
     }
+
     setSalvando(true);
     try {
-      const next = await updateSettings({ displayName: nome.trim() || 'Você', monthlyBudget });
+      const next = await updateSettings(patch);
       setData(next);
       setSalvo(true);
-    } catch {
+    } catch (e) {
       setSalvo(false);
+      // Falha silenciosa aqui é indistinguível de "não apertei direito".
+      Alert.alert('Não consegui salvar', e instanceof Error ? e.message : 'Tente de novo.');
     } finally {
       setSalvando(false);
     }

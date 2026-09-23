@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Txt } from './Txt';
@@ -8,10 +8,18 @@ import { Input } from './Input';
 import { Button } from './Button';
 import { BotaoMicrofone } from './BotaoMicrofone';
 import { descrever, interpretar, type Intencao } from '../lib/comandoVoz';
-import { createExpense, createIncome, createNote, createTask, createEvent } from '../data/api';
+import {
+  createEvent,
+  createExpense,
+  createIncome,
+  createNote,
+  createTask,
+  criarParcelado,
+} from '../data/api';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { todayISO } from '../lib/date';
+import { Alerta as Alert } from './Dialogo';
 
 // Exemplos com valores redondos e inventados de propósito. Antes havia aqui
 // "recebi 3800 de salário" — o salário real do Gastão virado placeholder de
@@ -43,13 +51,27 @@ export function ComandoRapido({ onCriado }: Props) {
           await createTask({ title: i.titulo, category: i.categoria, dueDate: i.dueDate });
           break;
         case 'gasto':
-          await createExpense({
-            desc: i.desc,
-            amount: i.valor,
-            type: i.fixo ? 'fixo' : 'variavel',
-            date: todayISO(),
-            recurring: i.fixo,
-          });
+          if (i.parcelas) {
+            // Compra parcelada vira um gasto POR VENCIMENTO, não um só. Assim
+            // cada mês sabe o que tem a pagar, e o gráfico de evolução mostra
+            // a dívida esticada em vez de um pico só no mês da compra.
+            await criarParcelado({
+              desc: i.desc,
+              valor: i.valor,
+              parcelas: i.parcelas.total,
+              atual: i.parcelas.atual,
+              periodo: i.parcelas.periodo,
+              primeiraData: todayISO(),
+            });
+          } else {
+            await createExpense({
+              desc: i.desc,
+              amount: i.valor,
+              type: i.fixo ? 'fixo' : 'variavel',
+              date: todayISO(),
+              recurring: i.fixo,
+            });
+          }
           break;
         case 'entrada':
           await createIncome({ desc: i.desc, amount: i.valor, date: todayISO(), recurring: false });

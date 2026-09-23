@@ -17,10 +17,25 @@ import { addDays, todayISO } from './date';
 
 export type Intencao =
   | { tipo: 'tarefa'; titulo: string; categoria: TaskCategory; dueDate: string | null }
-  | { tipo: 'gasto'; desc: string; valor: number; fixo: boolean }
+  | {
+      tipo: 'gasto';
+      desc: string;
+      /** Valor DE CADA parcela quando parcelado; o valor cheio quando não. */
+      valor: number;
+      fixo: boolean;
+      parcelas?: Parcelamento;
+    }
   | { tipo: 'entrada'; desc: string; valor: number }
   | { tipo: 'nota'; titulo: string }
   | { tipo: 'evento'; titulo: string; date: string; time: string | null };
+
+export interface Parcelamento {
+  /** Quantas parcelas no total. */
+  total: number;
+  /** Qual delas é esta compra — 1 quando você diz "primeira parcela". */
+  atual: number;
+  periodo: 'mensal' | 'quinzenal' | 'semanal';
+}
 
 const limpar = (s: string) =>
   s
@@ -157,6 +172,87 @@ const EXTENSO: Record<string, number> = {
   sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, quinze: 15, vinte: 20,
 };
 
+const ORDINAIS: Record<string, number> = {
+  primeira: 1, primeiro: 1, segunda: 2, segundo: 2, terceira: 3, terceiro: 3,
+  quarta: 4, quarto: 4, quinta: 5, quinto: 5, sexta: 6, sexto: 6,
+  setima: 7, setimo: 7, oitava: 8, oitavo: 8, nona: 9, nono: 9, decima: 10, decimo: 10,
+};
+
+const numeroDe = (bruto: string): number | null => {
+  if (/^\d+$/.test(bruto)) return Number(bruto);
+  return ORDINAIS[bruto] ?? EXTENSO[bruto] ?? null;
+};
+
+/**
+ * Separa o parcelamento da frase.
+ *
+ * Roda ANTES da extração de valor, e isso não é detalhe: em "primeira parcela
+ * de 4 de 155,69", o "4" é contagem de parcelas, não dinheiro. Se o valor
+ * fosse lido primeiro, ele levaria o 4 e o gasto viraria R$ 4.
+ *
+ * Reconhece o que se fala de verdade:
+ *   "primeira parcela de 4 de 155,69"   -> 1 de 4
+ *   "parcela 2 de 6"                    -> 2 de 6
+ *   "parcelado em 10"                   -> 1 de 10
+ *   "4x de 155,69"                      -> 1 de 4
+ *   "em 3 vezes"                        -> 1 de 3
+ *
+ * O período sai de "quinzenal", "semanal" ou "mensal" dito em qualquer lugar
+ * da frase; sem nada disso, mensal, que é como quase todo parcelamento é.
+ */
+function extrairParcelas(texto: string): { parcelas: Parcelamento | null; resto: string } {
+  let resto = texto;
+
+  let periodo: Parcelamento['periodo'] = 'mensal';
+  if (/\bquinzena(l|is)?\b/.test(resto)) periodo = 'quinzenal';
+  else if (/\bsemana(l|is)?\b/.test(resto)) periodo = 'semanal';
+  resto = resto.replace(/\b(quinzena(l|is)?|semana(l|is)?|mensa(l|is)?)\b/g, ' ');
+
+  // "parcela 2 de 6": o número da vez vem DEPOIS da palavra.
+  let m = resto.match(/\bparcela\s+(\d+)\s+de\s+(\d+)\b/);
+  if (m) {
+    const atual = Number(m[1]);
+    const total = Number(m[2]);
+    if (total >= 2 && atual >= 1 && atual <= total) {
+      resto = resto.replace(m[0], ' ');
+      return { parcelas: { total, atual, periodo }, resto };
+    }
+  }
+
+  // "primeira parcela de 4": o ordinal vem ANTES.
+  m = resto.match(/\b([a-zç]+|\d+)[ªaº°]?\s+parcela\s*(?:de|em)?\s*(\d+)?\b/);
+  if (m) {
+    const atual = numeroDe(m[1]) ?? 1;
+    const total = m[2] ? Number(m[2]) : atual;
+    if (total >= 2 && atual >= 1 && atual <= total) {
+      resto = resto.replace(m[0], ' ');
+      return { parcelas: { total, atual, periodo }, resto };
+    }
+  }
+
+  // "parcela de 4" (sem ordinal antes)
+  m = resto.match(/\bparcela(?:do|s)?\s*(?:de|em)\s*(\d+)\b/);
+  if (m) {
+    const total = Number(m[1]);
+    if (total >= 2) {
+      resto = resto.replace(m[0], ' ');
+      return { parcelas: { total, atual: 1, periodo }, resto };
+    }
+  }
+
+  // "4x", "4 vezes", "em 3 vezes"
+  m = resto.match(/\b(?:em\s+)?(\d+)\s*(?:x|vezes)\b/);
+  if (m) {
+    const total = Number(m[1]);
+    if (total >= 2) {
+      resto = resto.replace(m[0], ' ');
+      return { parcelas: { total, atual: 1, periodo }, resto };
+    }
+  }
+
+  return { parcelas: null, resto: texto };
+}
+
 /** Separa a quantidade do começo da descrição. */
 function extrairQuantidade(texto: string): { qtd: number | null; resto: string } {
   const m = texto.match(/^(\d{1,3}|[a-zç]+)\s+(.+)$/);
@@ -190,7 +286,9 @@ const arrumar = (s: string) => {
 
 // ------------------------------------------------------------------ gatilhos
 const GATILHOS: { tipo: Intencao['tipo']; re: RegExp }[] = [
-  { tipo: 'gasto', re: /^(gastei|paguei|comprei|gasto de|adicionar gasto|novo gasto|lancar gasto)\b/ },
+  // "primeira parcela de 4 de 155,69 no capacete" não começa com verbo
+  // nenhum — quem fala de parcela já está falando de gasto.
+  { tipo: 'gasto', re: /^(gastei|paguei|comprei|gasto de|adicionar gasto|novo gasto|lancar gasto|[a-zç]+[ªaº°]?\s*parcela|parcela|parcelado)\b/ },
   { tipo: 'entrada', re: /^(recebi|entrada de|ganhei|adicionar entrada|nova entrada|caiu)\b/ },
   { tipo: 'evento', re: /^(agendar|marcar|compromisso|evento|reuniao)\b/ },
   { tipo: 'nota', re: /^(anotar|anota|nota|nova nota|escrever)\b/ },
@@ -212,7 +310,14 @@ export function interpretar(falado: string): Intencao | null {
 
   switch (gatilho.tipo) {
     case 'gasto': {
-      const { valor, resto } = extrairValor(semGatilho);
+      // As parcelas saem do texto COMPLETO, não do que sobrou depois do
+      // gatilho: quando a frase começa em "primeira parcela", o próprio
+      // gatilho é essa palavra, e removê-lo antes apagava a informação.
+      const { parcelas, resto: semParcelas } = extrairParcelas(texto);
+      const semVerbo = semParcelas
+        .replace(/^(gastei|paguei|comprei|gasto de|adicionar gasto|novo gasto|lancar gasto)\b/, ' ')
+        .trim();
+      const { valor, resto } = extrairValor(semVerbo);
       if (valor === null) return null; // gasto sem valor não é gasto
       const fixo = /\b(fixo|todo mes|mensal|assinatura)\b/.test(resto);
 
@@ -226,6 +331,7 @@ export function interpretar(falado: string): Intencao | null {
         desc: nome ? (qtd ? `${qtd}x ${nome}` : nome) : 'Gasto',
         valor,
         fixo,
+        ...(parcelas ? { parcelas } : {}),
       };
     }
     case 'entrada': {
@@ -258,8 +364,20 @@ export function descrever(i: Intencao): string {
   switch (i.tipo) {
     case 'tarefa':
       return `Tarefa "${i.titulo}"${i.dueDate ? ` para ${i.dueDate.split('-').reverse().slice(0, 2).join('/')}` : ''}`;
-    case 'gasto':
+    case 'gasto': {
+      if (i.parcelas) {
+        const { total, atual, periodo } = i.parcelas;
+        const quantas = total - atual + 1;
+        const cadencia = periodo === 'mensal' ? 'mensais' : periodo === 'quinzenal' ? 'quinzenais' : 'semanais';
+        // Diz o total, porque é o número que assusta e que a pessoa precisa
+        // ver ANTES de confirmar: "4 de 155,69" é R$ 622,76 de compromisso.
+        return (
+          `${i.desc}: ${quantas} parcelas ${cadencia} de R$ ${i.valor.toFixed(2)}` +
+          ` (R$ ${(i.valor * quantas).toFixed(2)} no total)`
+        );
+      }
       return `Gasto de R$ ${i.valor.toFixed(2)} — ${i.desc}${i.fixo ? ' (todo mês)' : ''}`;
+    }
     case 'entrada':
       return `Entrada de R$ ${i.valor.toFixed(2)} — ${i.desc}`;
     case 'nota':

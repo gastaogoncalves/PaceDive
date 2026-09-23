@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -10,6 +10,7 @@ import type { InsightPreco, ItemNota, NotaFiscal } from '../data/types';
 import { money } from '../lib/date';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
+import { Alerta as Alert } from '../components';
 
 // Leitor do QR da nota fiscal.
 //

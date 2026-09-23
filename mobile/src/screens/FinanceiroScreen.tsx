@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, LayoutAnimation, Modal, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
+import { ActivityIndicator, LayoutAnimation, Modal, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -23,6 +23,7 @@ import {
   createExpense,
   createIncome,
   deleteExpense,
+  deleteInvestment,
   deleteIncome,
   getExpenses,
   getIncomes,
@@ -42,6 +43,7 @@ import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { money, todayISO } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
+import { Alerta as Alert } from '../components';
 
 interface Financeiro {
   expenses: Expense[];
@@ -170,6 +172,7 @@ export function FinanceiroScreen({ navigation }: Props) {
     titulo: string;
     campos: CampoEdicao[];
     salvar: (v: Record<string, string>) => Promise<void>;
+    excluir?: () => Promise<void>;
   } | null>(null);
 
   const editarGasto = (e: Expense) =>
@@ -245,6 +248,12 @@ export function FinanceiroScreen({ navigation }: Props) {
             ? { appliedAt: v.appliedAt.trim() }
             : {}),
         });
+        reload();
+      },
+      // Resgatou? Sai da lista. Antes só dava pra editar, então uma posição
+      // encerrada ficava inflando o total pra sempre.
+      excluir: async () => {
+        await deleteInvestment(inv.id);
         reload();
       },
     });
@@ -628,6 +637,7 @@ export function FinanceiroScreen({ navigation }: Props) {
         onSalvar={async (v) => {
           await editando?.salvar(v);
         }}
+        onExcluir={editando?.excluir}
       />
 
       <LancamentoSheet

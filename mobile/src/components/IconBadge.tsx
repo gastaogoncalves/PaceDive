@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { onIdentity, radius } from '../theme';
+import { radius, useCores } from '../theme';
 
 interface Props {
   icon: keyof typeof Ionicons.glyphMap;
@@ -9,9 +9,25 @@ interface Props {
   size?: number;
 }
 
-// O ícone usa ink escuro, não branco: branco sobre essas cores dava 2.0–2.9:1
-// e o mínimo pra elemento não-textual é 3:1. Com o ink escuro fica 6.3–8.9:1.
+/**
+ * Ícone dentro de um quadrado colorido.
+ *
+ * A cor do ícone vem da PALETA ATIVA, não de uma constante.
+ *
+ * As duas paletas resolvem o contraste de formas opostas: no tema escuro as
+ * cores de identidade são claras (#7C93F0) e o ícone vai de tinta escura; no
+ * tema claro elas são saturadas e escuras (#3B57C4) e o ícone vai de branco.
+ * Importando o valor fixo, o tema claro herdava a tinta escura do outro tema —
+ * ícone preto sobre fundo escuro, exatamente o que dava pra ver na Sessão do
+ * Perfil.
+ *
+ * Branco sobre as cores do tema ESCURO daria 2,0–2,9:1, abaixo do mínimo de
+ * 3:1 pra elemento não-textual. Por isso o valor não é "branco sempre": ele é
+ * o oposto da luminosidade da cor de fundo, e quem sabe disso é a paleta.
+ */
 export function IconBadge({ icon, color, size = 40 }: Props) {
+  const colors = useCores();
+
   return (
     <View
       style={[
@@ -19,7 +35,7 @@ export function IconBadge({ icon, color, size = 40 }: Props) {
         { width: size, height: size, borderRadius: size * 0.32, backgroundColor: color },
       ]}
     >
-      <Ionicons name={icon} size={size * 0.5} color={onIdentity} />
+      <Ionicons name={icon} size={size * 0.5} color={colors.onIdentity} />
     </View>
   );
 }

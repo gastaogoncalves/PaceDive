@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -26,6 +26,7 @@ import { catColor, radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, isOverdue, todayISO } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
+import { Alerta as Alert } from '../components';
 
 type Filter = 'abertas' | 'hoje' | 'atrasadas' | 'todas';
 

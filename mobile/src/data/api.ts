@@ -841,3 +841,24 @@ export async function algumPerfilExiste(): Promise<boolean> {
   const { existe } = await request<{ existe: boolean }>('/api/auth/existe');
   return existe;
 }
+
+/**
+ * Lança uma compra parcelada: um gasto por vencimento, de uma vez só.
+ *
+ * `valor` é o de CADA parcela, não o total — é assim que se fala ("quatro de
+ * 155,69") e é assim que vem na fatura.
+ */
+export async function criarParcelado(input: {
+  desc: string;
+  valor: number;
+  parcelas: number;
+  atual?: number;
+  periodo?: 'mensal' | 'quinzenal' | 'semanal';
+  primeiraData?: string;
+}): Promise<{ parcelas: Expense[]; total: number }> {
+  if (!apiIsConfigured) throw new Error('Configure a API pra lançar parcelado.');
+  return request('/api/expenses/parcelado', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}

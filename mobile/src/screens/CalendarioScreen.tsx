@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -28,6 +28,7 @@ import { eventColor, radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, longDate, todayISO } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
+import { Alerta as Alert } from '../components';
 
 export function CalendarioScreen() {
   const colors = useCores();

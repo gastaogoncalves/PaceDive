@@ -13,7 +13,7 @@ import {
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { TrancaScreen } from './src/screens/TrancaScreen';
-import { ConviteBiometria } from './src/components';
+import { ConviteBiometria, Dialogos } from './src/components';
 import { AuthProvider, useAuth } from './src/data/AuthContext';
 import { TemaProvider, useCores } from './src/theme';
 
@@ -61,6 +61,7 @@ function Raiz() {
       {Platform.OS === 'android' && (
         <NavigationBar hidden style={colors.esquema === 'light' ? 'dark' : 'light'} />
       )}
+      <Dialogos />
       {carregando ? (
         <View style={{ flex: 1, backgroundColor: colors.surface }} />
       ) : profile && trancado ? (

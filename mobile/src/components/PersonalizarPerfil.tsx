@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -9,6 +9,7 @@ import { SectionLabel } from './SectionLabel';
 import { CORES_PERFIL, TEMAS, TEMA_LABEL, type Settings, type Tema } from '../data/types';
 import { radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
+import { Alerta as Alert } from './Dialogo';
 
 interface Props {
   settings: Settings;

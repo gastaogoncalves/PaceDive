@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
@@ -25,6 +25,7 @@ import { WORKOUT_DAY_LABEL } from '../data/types';
 import { spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import type { RotinaStackParamList } from '../navigation/types';
+import { Alerta as Alert } from '../components';
 
 type Props = NativeStackScreenProps<RotinaStackParamList, 'BancoExercicios'>;
 

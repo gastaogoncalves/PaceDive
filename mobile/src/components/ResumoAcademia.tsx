@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Txt } from './Txt';
@@ -8,6 +8,7 @@ import { WORKOUT_DAY_LABEL, type WorkoutDay, type WorkoutLog } from '../data/typ
 import { calcularProgresso } from '../lib/treino';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
+import { Alerta as Alert } from './Dialogo';
 
 const LETRA_DIA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 
@@ -77,12 +78,29 @@ export function ResumoAcademia({ logs, onRegistrar, onApagar, onAbrir }: Props) 
                   ]);
                   return;
                 }
-                // Confirma antes: marcar dia errado por toque acidental
-                // estragaria a sequência silenciosamente.
-                Alert.alert('Registrar treino', `Você treinou em ${dia}?`, [
-                  { text: 'Não', style: 'cancel' },
-                  { text: 'Sim, treinei', onPress: () => onRegistrar(p.sugestao, d.data) },
-                ]);
+                // Pergunta QUAL treino, não só "treinou?".
+                //
+                // Antes registrava sempre o sugerido pela sequência — e quem
+                // furou a ordem (começou a semana no braço, não no peito) não
+                // tinha como corrigir: o dia ficava marcado com o treino
+                // errado, e o histórico mentia.
+                //
+                // O sugerido vem primeiro, porque na maioria das vezes é ele.
+                const ordem: WorkoutDay[] = [
+                  p.sugestao,
+                  ...(['push', 'pull', 'legs'] as WorkoutDay[]).filter((x) => x !== p.sugestao),
+                ];
+                Alert.alert(
+                  `Treino de ${dia}`,
+                  'Qual você fez?',
+                  [
+                    ...ordem.map((dia2) => ({
+                      text: WORKOUT_DAY_LABEL[dia2],
+                      onPress: () => onRegistrar(dia2, d.data),
+                    })),
+                    { text: 'Cancelar', style: 'cancel' as const },
+                  ],
+                );
               }}
             >
               <View style={[styles.dia, d.day ? styles.diaFeito : styles.diaVazio]}>

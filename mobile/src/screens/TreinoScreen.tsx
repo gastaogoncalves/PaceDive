@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
@@ -32,6 +32,7 @@ import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import type { RotinaStackParamList } from '../navigation/types';
 import { useAlturaTeclado } from '../lib/useTeclado';
+import { Alerta as Alert } from '../components';
 
 type Props = NativeStackScreenProps<RotinaStackParamList, 'Treino'>;
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Pressable, StyleSheet } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import {
@@ -8,6 +8,7 @@ import {
 } from 'expo-speech-recognition';
 import { radius, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
+import { Alerta as Alert } from './Dialogo';
 
 interface Props {
   /** Chamado a cada trecho reconhecido, inclusive parcial enquanto você fala. */

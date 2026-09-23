@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import {
@@ -26,6 +26,7 @@ import { iconeDoItem, sugerirItens } from '../lib/alimentos';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { money } from '../lib/date';
+import { Alerta as Alert } from '../components';
 
 export function ComprasScreen() {
   const colors = useCores();

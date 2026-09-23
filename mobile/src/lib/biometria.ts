@@ -65,23 +65,67 @@ export async function definirBiometria(ativa: boolean): Promise<void> {
   else await SecureStore.deleteItemAsync(CHAVE_PREFERENCIA).catch(() => {});
 }
 
+export interface ResultadoDigital {
+  ok: boolean;
+  /** Por que falhou, em português. `null` quando deu certo ou você cancelou. */
+  erro: string | null;
+  cancelado: boolean;
+}
+
 /**
- * Pede a digital. `true` se autenticou.
+ * Pede a digital.
  *
- * `disableDeviceFallback: false` deixa cair no PIN/padrão do aparelho quando a
- * digital falha — sem isso, dedo molhado ou leitor sujo tranca você pra fora
- * de um app que é só seu.
+ * Três coisas aqui foram aprendidas na marra, e cada uma explica um "coloquei
+ * o dedo e não aconteceu nada":
+ *
+ * 1. NÃO passo `cancelLabel` junto com o desbloqueio por PIN. O BiometricPrompt
+ *    do Android recusa as duas coisas ao mesmo tempo — botão negativo e
+ *    credencial do aparelho — e a chamada falha antes de mostrar qualquer coisa.
+ *
+ * 2. `requireConfirmation: false`. O padrão do Android é pedir um toque de
+ *    confirmação DEPOIS de ler o dedo; quem não vê esse botão acha que leu e
+ *    não funcionou.
+ *
+ * 3. O erro é DEVOLVIDO, não engolido. Antes eu retornava só `false`, e falha
+ *    sem motivo é indistinguível de app quebrado.
  */
-export async function pedirDigital(motivo = 'Desbloqueie o PaceDive'): Promise<boolean> {
+export async function pedirDigital(motivo = 'Desbloqueie o PaceDive'): Promise<ResultadoDigital> {
   try {
     const r = await LocalAuthentication.authenticateAsync({
       promptMessage: motivo,
-      cancelLabel: 'Usar senha',
       disableDeviceFallback: false,
+      requireConfirmation: false,
     });
-    return r.success;
-  } catch {
-    return false;
+
+    if (r.success) return { ok: true, erro: null, cancelado: false };
+
+    const cancelado = r.error === 'user_cancel' || r.error === 'system_cancel' || r.error === 'app_cancel';
+    return { ok: false, cancelado, erro: cancelado ? null : explicar(r.error) };
+  } catch (e) {
+    return {
+      ok: false,
+      cancelado: false,
+      erro: e instanceof Error ? e.message : 'Não consegui abrir o leitor.',
+    };
+  }
+}
+
+/** Os códigos que a biblioteca devolve, em português. */
+function explicar(codigo: string): string {
+  switch (codigo) {
+    case 'not_enrolled':
+      return 'Não há digital cadastrada neste aparelho. Cadastre nos ajustes do Android.';
+    case 'not_available':
+      return 'Este aparelho não tem leitor de digital disponível.';
+    case 'lockout':
+    case 'lockout_permanent':
+      return 'Muitas tentativas. Desbloqueie o celular pelo PIN e tente de novo.';
+    case 'authentication_failed':
+      return 'A digital não foi reconhecida.';
+    case 'passcode_not_set':
+      return 'Configure um PIN ou senha de bloqueio no Android primeiro.';
+    default:
+      return `O leitor recusou (${codigo}).`;
   }
 }
 

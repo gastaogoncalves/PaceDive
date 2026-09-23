@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Alert } from 'react-native';
+
 import {
   comoSeChama,
   definirBiometria,
@@ -8,6 +8,7 @@ import {
   marcarQuePerguntei,
   pedirDigital,
 } from '../lib/biometria';
+import { Alerta as Alert } from './Dialogo';
 
 /**
  * Convida a ligar o desbloqueio por digital, uma vez, logo depois de entrar.
@@ -56,14 +57,18 @@ export function ConviteBiometria() {
               // Confirma o dedo na hora. Ligar sem testar deixaria você
               // descobrir que o leitor não funciona só no próximo boot — já
               // trancado do lado de fora.
-              const ok = await pedirDigital(`Confirme sua ${metodo} para ativar`);
+              const r = await pedirDigital(`Confirme sua ${metodo} para ativar`);
               await marcarQuePerguntei();
 
-              if (!ok) {
-                Alert.alert(
-                  'Não consegui confirmar',
-                  `A trava por ${metodo} não foi ativada. Você pode tentar de novo no Perfil.`,
-                );
+              if (!r.ok) {
+                if (!r.cancelado) {
+                  Alert.alert(
+                    'Não consegui confirmar',
+                    `${r.erro}
+
+A trava não foi ativada. Dá pra tentar de novo no Perfil.`,
+                  );
+                }
                 return;
               }
 
