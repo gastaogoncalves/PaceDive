@@ -1,12 +1,16 @@
+import { construirFamilia } from './tonal';
+import { COR_DO_APP } from './marca';
+
 // As duas paletas do app, com os MESMOS nomes de papel.
 //
 // Trocar de tema é trocar o objeto inteiro, não reescrever tela. Por isso
 // nenhum componente pode importar `colors` direto: quem quiser cor pega de
 // `useTema()`, que devolve a paleta ativa.
 //
-// Os dois conjuntos foram conferidos contra WCAG 2.2 — texto ≥ 4.5:1 sobre
+// Os tons não são mais escritos à mão: vêm de `construirFamilia`, que os
+// deriva de UMA cor e confere cada um contra WCAG 2.2 — texto ≥ 4.5:1 sobre
 // qualquer superfície, elemento não-textual ≥ 3:1. O tema claro NÃO é o escuro
-// invertido: cada tom foi escolhido e medido no seu próprio fundo.
+// invertido: cada tabela foi medida no seu próprio fundo.
 
 export interface Paleta {
   surface: string;
@@ -37,21 +41,14 @@ export interface Paleta {
   esquema: 'dark' | 'light';
 }
 
-export const PALETA_ESCURA: Paleta = {
-  surface: '#131118',
-  surfaceLow: '#1A1722',
-  surfaceContainer: '#211D2B',
-  surfaceHigh: '#282335',
-  surfaceHighest: '#302B3F',
-  onSurface: '#F3F1F6',
-  onSurfaceVariant: '#B6AEC2',
-  onSurfaceMuted: '#9C95AA',
-  outline: '#7D7691',
-  outlineVariant: '#3A3548',
-  primary: '#AE8FEC',
-  onPrimary: '#17141D',
-  primaryContainer: '#3A2C56',
-  onPrimaryContainer: '#DCCBFB',
+// As cores de identidade NÃO são derivadas da semente, e isso é de propósito.
+//
+// Elas marcam CATEGORIA (mercado, saúde, academia...), e categoria se lê pela
+// diferença entre elas. Gerar as cinco a partir de um matiz só entregaria
+// cinco variações da mesma cor — bonito e inútil, porque a bolinha deixaria de
+// dizer qual é qual. O que muda com o tema é só a luminosidade, pra cada uma
+// continuar passando em contraste no seu fundo.
+const IDENTIDADE_ESCURA = {
   success: '#5FC98F',
   warning: '#F0A15C',
   danger: '#F0707E',
@@ -61,25 +58,9 @@ export const PALETA_ESCURA: Paleta = {
   green: '#5FC98F',
   pink: '#F16FA0',
   onIdentity: '#17141D',
-  esquema: 'dark',
-};
+} as const;
 
-export const PALETA_CLARA: Paleta = {
-  surface: '#FBF9FE',
-  surfaceLow: '#F3F0F8',
-  surfaceContainer: '#EDE9F4',
-  surfaceHigh: '#E5E0EE',
-  surfaceHighest: '#DCD5E8',
-  onSurface: '#1B1922',
-  onSurfaceVariant: '#494354',
-  onSurfaceMuted: '#5B5568',
-  outline: '#7A7389',
-  outlineVariant: '#CBC4D8',
-  // no claro o roxo precisa ser mais escuro pra passar em contraste
-  primary: '#6B48B8',
-  onPrimary: '#FFFFFF',
-  primaryContainer: '#E8DCFB',
-  onPrimaryContainer: '#2A1259',
+const IDENTIDADE_CLARA = {
   success: '#1F7A4D',
   warning: '#8A5210',
   danger: '#B3261E',
@@ -90,5 +71,24 @@ export const PALETA_CLARA: Paleta = {
   pink: '#B03060',
   // as cores de identidade ficam escuras no claro, então o ícone vira branco
   onIdentity: '#FFFFFF',
-  esquema: 'light',
-};
+} as const;
+
+/**
+ * Monta a paleta de um tema a partir da cor semente.
+ *
+ * Trocar a cor do app é trocar o argumento daqui. A família tonal inteira —
+ * superfícies, textos, contornos e a primária — é gerada e conferida contra
+ * WCAG em `construirFamilia`; só a identidade das categorias é fixa.
+ */
+export function construirPaleta(semente: string, esquema: 'dark' | 'light'): Paleta {
+  return {
+    ...construirFamilia(semente, esquema),
+    ...(esquema === 'dark' ? IDENTIDADE_ESCURA : IDENTIDADE_CLARA),
+    esquema,
+  };
+}
+
+// As duas paletas padrão, prontas: é o que as telas veem antes de as settings
+// carregarem, e o que vale pra quem nunca escolheu outra cor.
+export const PALETA_ESCURA: Paleta = construirPaleta(COR_DO_APP, 'dark');
+export const PALETA_CLARA: Paleta = construirPaleta(COR_DO_APP, 'light');

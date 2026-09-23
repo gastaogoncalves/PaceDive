@@ -7,7 +7,6 @@ import {
   Banner,
   Button,
   Card,
-  IconBadge,
   Input,
   Loading,
   PersonalizarPerfil,
@@ -284,7 +283,7 @@ A trava não foi ativada.`);
       <SectionLabel>Sessão</SectionLabel>
       <Card>
         <View style={styles.statusRow}>
-          <IconBadge icon="person-circle-outline" color={colors.primary} size={36} />
+          <Ionicons name="person-circle-outline" size={22} color={colors.onSurfaceVariant} style={styles.icone} />
           <View style={styles.flex}>
             <Txt variant="bodyMedium">{profile?.name ?? '—'}</Txt>
             <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -301,7 +300,7 @@ A trava não foi ativada.`);
           <>
             <View style={styles.divisor} />
             <View style={styles.statusRow}>
-              <IconBadge icon="finger-print" color={colors.onSurfaceMuted} size={36} />
+              <Ionicons name="finger-print-outline" size={22} color={colors.onSurfaceMuted} style={styles.icone} />
               <View style={styles.flex}>
                 <Txt variant="bodyMedium">Desbloqueio por digital</Txt>
                 <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -321,7 +320,7 @@ A trava não foi ativada.`);
               accessibilityRole="switch"
               accessibilityState={{ checked: bio.ativa }}
             >
-              <IconBadge icon="finger-print" color={colors.blue} size={36} />
+              <Ionicons name="finger-print-outline" size={22} color={colors.onSurfaceVariant} style={styles.icone} />
               <View style={styles.flex}>
                 <Txt variant="bodyMedium">Desbloquear com {metodo}</Txt>
                 <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -347,7 +346,7 @@ A trava não foi ativada.`);
           onPress={abrirTrocaDeSenha}
           accessibilityRole="button"
         >
-          <IconBadge icon="key-outline" color={colors.orange} size={36} />
+          <Ionicons name="key-outline" size={22} color={colors.onSurfaceVariant} style={styles.icone} />
           <View style={styles.flex}>
             <Txt variant="bodyMedium">Trocar senha</Txt>
             <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -413,4 +412,7 @@ const criarEstilos = (colors: Paleta) =>
     marginVertical: spacing.lg,
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  // Largura fixa alinha os textos entre linhas, mesmo com ícones de desenhos
+  // diferentes. É a mesma medida da aba Mais, pras duas telas lerem igual.
+  icone: { width: 26, textAlign: 'center' },
 });

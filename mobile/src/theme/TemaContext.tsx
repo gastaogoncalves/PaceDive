@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
-import { PALETA_CLARA, PALETA_ESCURA, type Paleta } from './paletas';
+import { construirPaleta, type Paleta } from './paletas';
+import { COR_DO_APP } from './marca';
 import { getSettings, updateSettings } from '../data/api';
 import type { Settings, Tema } from '../data/types';
 
@@ -49,9 +50,25 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
 
   const paleta = useMemo(() => {
     const escolha: Tema = settings.theme ?? 'escuro';
-    if (escolha === 'auto') return doSistema === 'light' ? PALETA_CLARA : PALETA_ESCURA;
-    return escolha === 'claro' ? PALETA_CLARA : PALETA_ESCURA;
-  }, [settings.theme, doSistema]);
+    const esquema: 'dark' | 'light' =
+      escolha === 'auto' ? (doSistema === 'light' ? 'light' : 'dark')
+      : escolha === 'claro' ? 'light'
+      : 'dark';
+
+    // A cor escolhida no Perfil é a SEMENTE da paleta inteira.
+    //
+    // Antes ela pintava só o nome na tela de perfil — um seletor de cor que
+    // não mudava a cor do app. Agora botão, link, seleção, destaque e o matiz
+    // de todas as superfícies saem dela, e o contraste é refeito e conferido
+    // a cada troca.
+    //
+    // Valor inválido vindo do banco cai no padrão em vez de derrubar o app:
+    // isto roda antes de qualquer tela existir.
+    const escolhida = settings.accentColor;
+    const semente = escolhida && /^#[0-9A-Fa-f]{6}$/.test(escolhida) ? escolhida : COR_DO_APP;
+
+    return construirPaleta(semente, esquema);
+  }, [settings.theme, settings.accentColor, doSistema]);
 
   return <Ctx.Provider value={{ paleta, settings, atualizar, recarregar }}>{children}</Ctx.Provider>;
 }

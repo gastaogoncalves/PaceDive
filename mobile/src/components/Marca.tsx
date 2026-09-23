@@ -1,61 +1,38 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { radius, useCores } from '../theme';
-import type { Paleta } from '../theme/paletas';
+import React from 'react';
+import { Image, StyleSheet, View } from 'react-native';
 
-// Marca do app, desenhada com Views — sem ícone de biblioteca.
+// O símbolo do PaceDive.
 //
-// As estrelinhas ✨ que estavam aqui viraram clichê visual de produto de IA.
-// Isto é um app de rotina, então a marca é honesta ao que ele faz: três linhas
-// de uma lista, a primeira já concluída. Lê como checklist, não como "gerado
-// por IA", e não depende de fonte de ícone nenhuma.
-export function Marca({ size = 64 }: { size?: number }) {
-  const colors = useCores();
-  const styles = useMemo(() => criarEstilos(colors), [colors]);
-  const u = size / 64; // tudo proporcional ao tamanho pedido
+// É a arte de verdade, e não um desenho equivalente. Cheguei a refazer as três
+// voltas em SVG pra poder tingir a marca pela cor do tema — e o resultado era
+// uma aproximação: arcos concêntricos no lugar de crescentes que afinam, sem o
+// volume. Marca aproximada não é marca.
+//
+// Perder o tingimento não custa nada aqui, porque logo NÃO acompanha tema: ela
+// é identidade, e identidade fica igual no claro, no escuro e depois que você
+// trocar a cor de destaque do app — como o logotipo de um banco, que não muda
+// de cor conforme o aplicativo. A cor do APP é que é variável, e mora em
+// `theme/marca.ts`.
+//
+// (Antes daqui: estrelinhas ✨, clichê de produto de IA, e depois um desenho de
+// checklist que era provisório até existir uma marca de fato.)
 
+const ARTE = require('../../assets/marca.png');
+
+export function Marca({ size = 64 }: { size?: number }) {
   return (
-    <View
-      style={[
-        styles.tile,
-        { width: size, height: size, borderRadius: 20 * u, padding: 14 * u, gap: 7 * u },
-      ]}
-      accessibilityRole="image"
-      accessibilityLabel="Rotina"
-    >
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={[styles.linha, { gap: 6 * u }]}>
-          <View
-            style={[
-              styles.marcador,
-              {
-                width: 8 * u,
-                height: 8 * u,
-                borderRadius: 3 * u,
-                backgroundColor: i === 0 ? colors.onPrimary : 'transparent',
-                borderWidth: i === 0 ? 0 : 1.6 * u,
-              },
-            ]}
-          />
-          <View
-            style={{
-              height: 6 * u,
-              borderRadius: 3 * u,
-              backgroundColor: colors.onPrimary,
-              // a primeira linha é mais curta: dá ritmo e sugere "feito"
-              flex: i === 0 ? 0.62 : i === 1 ? 1 : 0.8,
-              opacity: i === 0 ? 0.55 : 1,
-            }}
-          />
-        </View>
-      ))}
+    <View accessibilityRole="image" accessibilityLabel="PaceDive">
+      <Image
+        source={ARTE}
+        style={[styles.arte, { width: size, height: size }]}
+        // A arte é quadrada e já vem com a folga certa em volta; `contain`
+        // garante que nenhum tamanho pedido corte as pontas das voltas.
+        resizeMode="contain"
+      />
     </View>
   );
 }
 
-const criarEstilos = (colors: Paleta) =>
-  StyleSheet.create({
-  tile: { backgroundColor: colors.primary, justifyContent: 'center' },
-  linha: { flexDirection: 'row', alignItems: 'center' },
-  marcador: { borderColor: colors.onPrimary },
+const styles = StyleSheet.create({
+  arte: { alignSelf: 'center' },
 });
