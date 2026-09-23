@@ -45,7 +45,7 @@ export function TrancaScreen() {
       </View>
 
       <Txt variant="display" center>
-        {profile?.name ? `Olá, ${profile.name}` : 'Bem-vindo'}
+        {profile?.name ? `Olá, ${profile.name}` : 'PaceDive'}
       </Txt>
       <Txt variant="callout" color={colors.onSurfaceVariant} center style={styles.texto}>
         {falhou

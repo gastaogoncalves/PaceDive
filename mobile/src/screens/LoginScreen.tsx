@@ -98,7 +98,7 @@ export function LoginScreen() {
           <View style={styles.marca}>
             <Marca size={64} />
             <Txt variant="display" center style={{ marginTop: spacing.lg }}>
-              Rotina
+              PaceDive
             </Txt>
             <Txt variant="callout" color={colors.onSurfaceVariant} center>
               {primeiroAcesso ? 'Crie seu perfil pra começar' : 'Entre pra continuar'}

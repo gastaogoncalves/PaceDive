@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Rotina",
+    "name": "PaceDive",
     "slug": "rotina-app",
-    "scheme": "rotina",
-    "version": "2.0.0",
+    "scheme": "pacedive",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.gastaovictor.rotina",
+      "package": "com.gat.pacedive",
       "versionCode": 9,
       "softwareKeyboardLayoutMode": "pan"
     },
@@ -29,7 +29,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "O app usa a câmera só para ler o QR da nota fiscal. Nenhuma foto é salva."
+          "cameraPermission": "O PaceDive usa a câmera só para ler o QR da nota fiscal. Nenhuma foto é salva."
         }
       ],
       "expo-font",
@@ -46,7 +46,7 @@
       "expo-web-browser",
       [
         "expo-local-authentication",
-        { "faceIDPermission": "Permite desbloquear o app com o seu rosto." }
+        { "faceIDPermission": "Permite desbloquear o PaceDive com o seu rosto." }
       ]
     ],
     "backgroundColor": "#131118",

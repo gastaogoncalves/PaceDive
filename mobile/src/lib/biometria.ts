@@ -49,7 +49,7 @@ export async function definirBiometria(ativa: boolean): Promise<void> {
  * digital falha — sem isso, dedo molhado ou leitor sujo tranca você pra fora
  * de um app que é só seu.
  */
-export async function pedirDigital(motivo = 'Desbloqueie o app'): Promise<boolean> {
+export async function pedirDigital(motivo = 'Desbloqueie o PaceDive'): Promise<boolean> {
   try {
     const r = await LocalAuthentication.authenticateAsync({
       promptMessage: motivo,

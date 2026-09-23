@@ -1,16 +1,16 @@
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
+import { PACOTE_ANDROID } from './pacote';
 
 // Login com Google.
 //
-// O fluxo é PKCE com `id_token`: o app abre o Google no navegador do sistema,
-// recebe um token assinado de volta e manda pro NOSSO servidor, que confere a
-// assinatura. O celular nunca decide sozinho quem você é — ele só carrega o
-// envelope lacrado.
+// O app abre o Google no navegador do sistema, recebe um token assinado de
+// volta e manda pro NOSSO servidor, que confere a assinatura. O celular nunca
+// decide sozinho quem você é — ele só carrega o envelope lacrado.
 //
-// Navegador do sistema, e não um WebView embutido: o Google bloqueia WebView
-// há anos justamente porque ali o app consegue ler o que você digita. E de
-// quebra a sessão do Chrome já logada faz o login virar dois toques.
+// Navegador do sistema, e não WebView embutido: o Google bloqueia WebView há
+// anos, justamente porque ali o app consegue ler o que você digita. De quebra,
+// a sessão do Chrome já logada faz o login virar dois toques.
 //
 // NÃO usa client secret. Aplicativo instalado não guarda segredo: qualquer um
 // extrai do APK. É pra isso que existe o PKCE.
@@ -28,39 +28,78 @@ const DESCOBERTA = {
 };
 
 /**
+ * Endereço de retorno.
+ *
+ * Um client OAuth do tipo **Android** só aceita retorno no esquema do PACOTE
+ * do aplicativo — `com.gastaovictor.rotina:/oauthredirect`. Testei os outros
+ * formatos contra o Google e todos foram recusados de saída:
+ *
+ *   https://…                        -> invalid_request (é client de Web)
+ *   com.googleusercontent.apps.…     -> invalid_request (é client de iOS)
+ *   pacedive://auth                  -> invalid_request (esquema livre não vale)
+ *
+ * Por isso o retorno segue o pacote e não o `scheme` do app: o pacote é o que
+ * o Google tem cadastrado, e ele não muda nem quando o nome muda.
+ */
+const RETORNO = `${PACOTE_ANDROID}:/oauthredirect`;
+
+/**
  * Abre o Google e devolve o `id_token`. `null` se você desistiu.
  *
- * Lança com mensagem legível quando o Google recusa — o erro dele vem em
- * inglês e em jargão, e na tela de login isso não ajuda ninguém.
+ * Fluxo de CÓDIGO com PKCE, não implícito: client de aplicativo instalado não
+ * recebe `id_token` direto — o Google recusa. O app pega um código de uso
+ * único, troca por token no endpoint oficial (sem segredo, provando posse pelo
+ * PKCE) e é esse token que vai pro servidor.
  */
 export async function entrarComGoogle(): Promise<string | null> {
   if (!CLIENT_ID) {
     throw new Error('Login com Google não configurado neste app.');
   }
 
-  const redirectUri = AuthSession.makeRedirectUri({ scheme: 'rotina', path: 'auth' });
-
   const pedido = new AuthSession.AuthRequest({
     clientId: CLIENT_ID,
-    redirectUri,
+    redirectUri: RETORNO,
     scopes: ['openid', 'profile', 'email'],
-    // `IdToken` entrega o token de identidade direto, sem uma segunda viagem
-    // pro endpoint de troca. É tudo o que o servidor precisa pra saber quem
-    // você é; não peço acesso a nada da sua conta.
-    responseType: AuthSession.ResponseType.IdToken,
-    usePKCE: false,
-    extraParams: { nonce: Math.random().toString(36).slice(2) },
+    responseType: AuthSession.ResponseType.Code,
+    usePKCE: true,
   });
 
   const resultado = await pedido.promptAsync(DESCOBERTA);
 
   if (resultado.type === 'cancel' || resultado.type === 'dismiss') return null;
   if (resultado.type === 'error') {
-    throw new Error(resultado.error?.message ?? 'O Google recusou o login.');
+    throw new Error(traduzir(resultado.error?.code, resultado.error?.message));
   }
   if (resultado.type !== 'success') return null;
 
-  const idToken = resultado.params.id_token;
+  const troca = await AuthSession.exchangeCodeAsync(
+    {
+      clientId: CLIENT_ID,
+      code: resultado.params.code,
+      redirectUri: RETORNO,
+      extraParams: { code_verifier: pedido.codeVerifier ?? '' },
+    },
+    DESCOBERTA,
+  );
+
+  const idToken = troca.idToken;
   if (!idToken) throw new Error('O Google não devolveu o token de identidade.');
   return idToken;
+}
+
+/**
+ * O erro do Google vem em inglês e em jargão. Na tela de login isso não ajuda
+ * ninguém — e os dois erros abaixo têm causa conhecida e conserto conhecido.
+ */
+function traduzir(codigo?: string, mensagem?: string): string {
+  if (codigo === 'redirect_uri_mismatch') {
+    return (
+      'O Google não reconhece este aplicativo. No console, o cliente Android ' +
+      `precisa estar com o pacote ${PACOTE_ANDROID}.`
+    );
+  }
+  if (codigo === 'invalid_client' || codigo === 'deleted_client') {
+    return 'O cliente OAuth não existe mais no Google.';
+  }
+  return mensagem ?? 'O Google recusou o login.';
 }
