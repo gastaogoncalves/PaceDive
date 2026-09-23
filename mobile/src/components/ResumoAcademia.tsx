@@ -10,7 +10,21 @@ import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { Alerta as Alert } from './Dialogo';
 
-const LETRA_DIA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+// Indexado por getDay(): 0 é domingo.
+const LETRA_DIA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+/**
+ * A letra do dia sai da DATA, não da posição na lista.
+ *
+ * Antes era `LETRA_DIA[i]`, com i sendo a posição entre os últimos 7 dias —
+ * o que só acerta se a janela sempre começar numa segunda. Como ela termina
+ * HOJE e anda junto com o calendário, as letras iam escorregando: 23/09/2026 é
+ * quarta e aparecia como domingo.
+ *
+ * O meio-dia no parse é de propósito: "2026-09-23" sozinho é lido como UTC, e
+ * em fuso negativo isso volta um dia.
+ */
+const letraDoDia = (iso: string) => LETRA_DIA[new Date(`${iso}T12:00:00`).getDay()];
 
 interface Props {
   logs: WorkoutLog[];
@@ -107,7 +121,7 @@ export function ResumoAcademia({ logs, onRegistrar, onApagar, onAbrir }: Props) 
                 {d.day && <Ionicons name="checkmark" size={12} color={colors.onPrimary} />}
               </View>
               <Txt variant="caption" color={colors.onSurfaceMuted}>
-                {LETRA_DIA[i]}
+                {letraDoDia(d.data)}
               </Txt>
             </Pressable>
           );

@@ -23,6 +23,8 @@ export type FinanceiroStackParamList = {
   // O leitor de nota mora nas DUAS abas de propósito: escanear cupom é tanto
   // "lançar um gasto" quanto "abastecer o histórico de compras".
   LeitorNota: undefined;
+  /** Gráfico em tela cheia, com o detalhe por dia e por categoria. */
+  Grafico: { mes?: string } | undefined;
 };
 
 // O Perfil fica ACIMA das abas, não dentro de uma.

@@ -68,6 +68,13 @@ export const expenses = pgTable('expenses', {
   desc: text('desc').notNull(),
   amount: numeric('amount', { precision: 10, scale: 2 }).notNull(),
   type: varchar('type', { length: 16 }).notNull(), // fixo | variavel
+  // Em que o dinheiro foi: mercado, alimentação, transporte...
+  //
+  // Preenchida na criação pelo classificador que já existia pro extrato — ele
+  // conhece ~200 estabelecimentos brasileiros e tem 33 casos de teste. Fica
+  // gravada, e não calculada na exibição, porque você precisa poder corrigir:
+  // o classificador acerta a maioria, não todas.
+  category: varchar('category', { length: 24 }),
   // Data do gasto, separada do createdAt: sem isso não dá pra fechar um mês
   // nem lançar algo retroativo — a tela somava a tabela inteira, pra sempre.
   date: date('date').notNull().defaultNow(),

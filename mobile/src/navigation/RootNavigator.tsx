@@ -17,6 +17,7 @@ import { MaisScreen } from '../screens/MaisScreen';
 import { CalendarioScreen } from '../screens/CalendarioScreen';
 import { ComprasScreen } from '../screens/ComprasScreen';
 import { LeitorNotaScreen } from '../screens/LeitorNotaScreen';
+import { GraficoScreen } from '../screens/GraficoScreen';
 import { WishlistScreen } from '../screens/WishlistScreen';
 import { NotasScreen } from '../screens/NotasScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
@@ -112,6 +113,11 @@ function FinanceiroNavigator() {
         name="LeitorNota"
         component={LeitorNotaScreen}
         options={{ title: 'Gasto pelo QR code' }}
+      />
+      <FinanceiroStack.Screen
+        name="Grafico"
+        component={GraficoScreen}
+        options={{ title: 'Gráficos' }}
       />
     </FinanceiroStack.Navigator>
   );

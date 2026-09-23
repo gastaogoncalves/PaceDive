@@ -5,6 +5,7 @@ import { expenses } from '@/db/schema';
 import { amount, EXPENSE_TYPES, oneOf, readJson, route, str } from '@/lib/http';
 import { currentProfileId } from '@/lib/profile';
 import { faixaDoMes, mesDaQuery } from '@/lib/mes';
+import { classificar } from '@/lib/classificador';
 
 // GET /api/expenses?mes=AAAA-MM — gastos do mês (padrão: mês corrente).
 // Recorrentes entram em todo mês a partir do lançamento, sem redigitar.
@@ -36,6 +37,11 @@ export const POST = route(async (req) => {
     desc: str(body, 'desc')!,
     amount: amount(body, 'amount')!.toFixed(2),
     type: oneOf(body, 'type', EXPENSE_TYPES)!,
+    // Sem categoria informada, o classificador chuta pela descrição — o mesmo
+    // que lê estabelecimento de extrato. Quando ele não reconhece, fica nula
+    // em vez de virar "outros": nulo é "não sei", e dá pra corrigir depois.
+    category:
+      str(body, 'category', false) ?? classificar(str(body, 'desc')!).categoria ?? null,
   };
 
   const [created] = await getDb().insert(expenses).values(values).returning();

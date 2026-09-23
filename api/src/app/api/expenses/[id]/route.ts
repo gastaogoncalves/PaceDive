@@ -26,6 +26,7 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
     ...(body.desc !== undefined ? { desc: str(body, 'desc')! } : {}),
     ...(body.amount !== undefined ? { amount: amount(body, 'amount')!.toFixed(2) } : {}),
     ...(body.type !== undefined ? { type: oneOf(body, 'type', EXPENSE_TYPES)! } : {}),
+    ...(body.category !== undefined ? { category: str(body, 'category', false) ?? null } : {}),
   };
   if (Object.keys(patch).length === 0) throw new BadRequest('nenhum campo pra atualizar');
 

@@ -862,3 +862,16 @@ export async function criarParcelado(input: {
     body: JSON.stringify(input),
   });
 }
+
+export interface DetalheCategorias {
+  categorias: { categoria: string; total: number; itens: number }[];
+  dias: { data: string; total: number }[];
+  total: number;
+}
+
+/** Quanto foi em cada categoria e em cada dia do mês. */
+export async function getCategorias(mes?: string): Promise<DetalheCategorias> {
+  if (!apiIsConfigured) return { categorias: [], dias: [], total: 0 };
+  const q = mes ? `?mes=${mes}` : '';
+  return request<DetalheCategorias>(`/api/financeiro/categorias${q}`);
+}

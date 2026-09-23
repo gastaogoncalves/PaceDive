@@ -90,16 +90,48 @@ export interface ResultadoDigital {
  *    sem motivo é indistinguível de app quebrado.
  */
 export async function pedirDigital(motivo = 'Desbloqueie o PaceDive'): Promise<ResultadoDigital> {
-  try {
-    const r = await LocalAuthentication.authenticateAsync({
-      promptMessage: motivo,
-      disableDeviceFallback: false,
-      requireConfirmation: false,
-    });
+  // PRIMEIRA tentativa: biometria forte + PIN do aparelho como alternativa.
+  //
+  // O nível 'strong' é obrigatório aqui, e essa é a causa provável do
+  // "coloquei o dedo e não aconteceu nada": o BiometricPrompt do Android
+  // RECUSA a combinação de biometria fraca com desbloqueio por credencial do
+  // aparelho. O padrão da biblioteca é 'weak', então pedir o PIN como
+  // alternativa sem declarar 'strong' monta um pedido inválido — e ele falha
+  // antes de desenhar qualquer coisa.
+  const comPin = await tentar({
+    promptMessage: motivo,
+    disableDeviceFallback: false,
+    requireConfirmation: false,
+    biometricsSecurityLevel: 'strong',
+  });
+  if (comPin.ok || comPin.cancelado) return comPin;
 
+  // SEGUNDA tentativa: só biometria, sem PIN.
+  //
+  // Aparelho cujo leitor é Classe 2 (vários reconhecimentos faciais) não
+  // atende 'strong', e aí a primeira tentativa falha por indisponibilidade.
+  // Sem o PIN na jogada, 'weak' volta a ser combinação válida.
+  const soBiometria = await tentar({
+    promptMessage: motivo,
+    cancelLabel: 'Usar senha',
+    disableDeviceFallback: true,
+    requireConfirmation: false,
+  });
+
+  // Se as duas falharam, devolvo o erro da SEGUNDA: a primeira costuma falhar
+  // por configuração, e o motivo real aparece na que de fato chegou ao leitor.
+  return soBiometria;
+}
+
+async function tentar(
+  opcoes: LocalAuthentication.LocalAuthenticationOptions,
+): Promise<ResultadoDigital> {
+  try {
+    const r = await LocalAuthentication.authenticateAsync(opcoes);
     if (r.success) return { ok: true, erro: null, cancelado: false };
 
-    const cancelado = r.error === 'user_cancel' || r.error === 'system_cancel' || r.error === 'app_cancel';
+    const cancelado =
+      r.error === 'user_cancel' || r.error === 'system_cancel' || r.error === 'app_cancel';
     return { ok: false, cancelado, erro: cancelado ? null : explicar(r.error) };
   } catch (e) {
     return {

@@ -408,7 +408,24 @@ export function FinanceiroScreen({ navigation }: Props) {
 
         {data.resumo.length > 0 && (
           <>
-            <SectionLabel>Evolução</SectionLabel>
+            <SectionLabel
+              right={
+                <Pressable
+                  onPress={() => navigation.navigate('Grafico', { mes })}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel="Abrir gráficos em tela cheia"
+                  style={styles.expandir}
+                >
+                  <Txt variant="caption" color={colors.primary}>
+                    Ver detalhe
+                  </Txt>
+                  <Ionicons name="expand-outline" size={14} color={colors.primary} />
+                </Pressable>
+              }
+            >
+              Evolução
+            </SectionLabel>
             <Card>
               <GraficoEvolucao dados={data.resumo} mesAtivo={mes} onSelecionar={(m) => trocarMesAnimado(setMes, m)} />
             </Card>
@@ -770,6 +787,7 @@ const criarEstilos = (colors: Paleta) =>
   acoes: { flexDirection: 'row', gap: spacing.md },
   investHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
   investRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  expandir: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   investValor: { alignItems: 'flex-end' },
   investRowSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outlineVariant },
   grupo: { gap: spacing.sm },

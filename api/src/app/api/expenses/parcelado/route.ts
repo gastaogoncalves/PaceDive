@@ -4,6 +4,7 @@ import { expenses } from '@/db/schema';
 import { amount, BadRequest, isoDate, oneOf, readJson, route, str } from '@/lib/http';
 import { currentProfileId } from '@/lib/profile';
 import { gerarParcelas, type PeriodoParcela } from '@/lib/parcelas';
+import { classificar } from '@/lib/classificador';
 
 const PERIODOS = ['mensal', 'quinzenal', 'semanal'] as const;
 
@@ -48,6 +49,7 @@ export const POST = route(async (req) => {
         desc: p.desc,
         amount: valor.toFixed(2),
         type: 'variavel' as const,
+        category: str(body, 'category', false) ?? classificar(desc).categoria ?? null,
         date: p.date,
         // Recorrente NÃO: parcelamento tem fim, e recorrente se projeta pra
         // sempre. Marcar como recorrente faria o capacete aparecer no seu
