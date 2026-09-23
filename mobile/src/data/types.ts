@@ -104,14 +104,22 @@ export interface Settings {
   theme: Tema;
 }
 
-export type WorkoutDay = 'push' | 'pull' | 'legs';
+// 'livre' é treino sem divisão: o dia em que você foi e fez outra coisa —
+// natação, uma aula, um treino improvisado. Existe porque o contrário de "não
+// treinei" não é só push/pull/legs, e obrigar a escolher uma das três fazia o
+// histórico mentir sobre o que você fez.
+export type WorkoutDay = 'push' | 'pull' | 'legs' | 'livre';
 
-export const WORKOUT_DAYS: WorkoutDay[] = ['push', 'pull', 'legs'];
+/** As divisões do ciclo. 'livre' fica FORA: não entra na rotação. */
+export const WORKOUT_SPLITS: WorkoutDay[] = ['push', 'pull', 'legs'];
+
+export const WORKOUT_DAYS: WorkoutDay[] = ['push', 'pull', 'legs', 'livre'];
 
 export const WORKOUT_DAY_LABEL: Record<WorkoutDay, string> = {
   push: 'Peito (Push)',
   pull: 'Costas (Pull)',
   legs: 'Perna (Legs)',
+  livre: 'Livre',
 };
 
 export interface WorkoutExercise {

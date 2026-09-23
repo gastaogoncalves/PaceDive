@@ -1,14 +1,18 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Banner, Card, Chip, Loading, Screen, SectionLabel, Txt } from '../components';
 import {
   AreaGradiente,
   BarrasGradiente,
+  COR_ENTRADA,
+  COR_SAIDA,
+  LegendaSeries,
   LinhaLegenda,
   Rosca,
   type FatiaRosca,
+  type Serie,
 } from '../components/graficos';
 import { getCategorias, getResumoMensal } from '../data/api';
 import { useResource } from '../data/useResource';
@@ -45,6 +49,7 @@ export function GraficoScreen({ route }: Props) {
   const [mes, setMes] = useState(route.params?.mes ?? new Date().toISOString().slice(0, 7));
   const [largura, setLargura] = useState(0);
   const [diaTocado, setDiaTocado] = useState<number | null>(null);
+  const [mesTocado, setMesTocado] = useState<number | null>(null);
 
   const buscar = useCallback(
     async () => ({
@@ -64,11 +69,11 @@ export function GraficoScreen({ route }: Props) {
   const cores = useMemo(
     () => [
       colors.primary,
-      '#C77733',
+      COR_SAIDA,
       '#4FA3C7',
       '#C75C8A',
       '#5FA872',
-      '#9B78E0',
+      COR_ENTRADA,
       '#C7A233',
       colors.onSurfaceMuted,
     ],
@@ -97,13 +102,38 @@ export function GraficoScreen({ route }: Props) {
     valor: d.total,
   }));
 
-  const pontosMes = resumo.map((r) => ({
-    rotulo: MESES[Number(r.mes.slice(5, 7)) - 1],
-    valor: r.saidas,
-    previsto: r.previsto,
-  }));
+  const series: Serie[] = [
+    {
+      nome: 'Saídas',
+      cor: COR_SAIDA,
+      pontos: resumo.map((r) => ({
+        rotulo: MESES[Number(r.mes.slice(5, 7)) - 1],
+        valor: r.saidas,
+        previsto: r.previsto,
+      })),
+    },
+    {
+      nome: 'Entradas',
+      cor: COR_ENTRADA,
+      pontos: resumo.map((r) => ({
+        rotulo: MESES[Number(r.mes.slice(5, 7)) - 1],
+        valor: r.entradas,
+        previsto: r.previsto,
+      })),
+    },
+  ];
 
   const diaSelecionado = diaTocado !== null ? detalhe.dias[diaTocado] : null;
+  const mesSelecionado = mesTocado !== null ? resumo[mesTocado] : null;
+
+  // Contexto pro número solto fazer sentido: um dia de R$ 180 é caro ou normal?
+  // Só dá pra dizer comparando com a média dos dias em que houve gasto.
+  const mediaDia =
+    detalhe.dias.length > 0 ? detalhe.total / detalhe.dias.length : 0;
+  const maiorDia = detalhe.dias.reduce(
+    (a, d) => (d.total > a.total ? d : a),
+    { data: '', total: 0 },
+  );
 
   return (
     <Screen onRefresh={reload} refreshing={refreshing}>
@@ -125,6 +155,11 @@ export function GraficoScreen({ route }: Props) {
           SAÍDAS DO MÊS
         </Txt>
         <Txt variant="numericLarge">{money(detalhe.total)}</Txt>
+        {detalhe.dias.length > 0 && (
+          <Txt variant="caption" color={colors.onSurfaceMuted}>
+            {`${detalhe.dias.length} ${detalhe.dias.length === 1 ? 'dia' : 'dias'} com gasto · média de ${money(mediaDia)}`}
+          </Txt>
+        )}
       </Card>
 
       <View style={styles.abas}>
@@ -136,49 +171,43 @@ export function GraficoScreen({ route }: Props) {
       {aba === 'dia' && (
         <Card>
           <SectionLabel>Gasto dia a dia</SectionLabel>
+
+          {/* A linha de destaque fica ACIMA do desenho e sempre ocupa o mesmo
+              espaço: se aparecesse só ao tocar, o gráfico pularia pra baixo a
+              cada toque. */}
+          <View style={styles.destaque}>
+            {diaSelecionado ? (
+              <>
+                <Txt variant="numericLarge">{money(diaSelecionado.total)}</Txt>
+                <Txt variant="caption" color={colors.onSurfaceMuted}>
+                  {`dia ${Number(diaSelecionado.data.slice(8, 10))} · ${
+                    diaSelecionado.total > mediaDia ? 'acima' : 'abaixo'
+                  } da média do mês`}
+                </Txt>
+              </>
+            ) : (
+              <>
+                <Txt variant="numericLarge">{money(maiorDia.total)}</Txt>
+                <Txt variant="caption" color={colors.onSurfaceMuted}>
+                  {maiorDia.data
+                    ? `maior dia do mês (${Number(maiorDia.data.slice(8, 10))}) · toque numa coluna`
+                    : 'nenhum gasto neste mês'}
+                </Txt>
+              </>
+            )}
+          </View>
+
           <View onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
             {largura > 0 && pontosDia.length > 0 && (
               <BarrasGradiente
                 pontos={pontosDia}
                 largura={largura}
-                altura={190}
-                destaque={diaTocado ?? undefined}
+                altura={230}
+                selecionado={diaTocado}
+                onSelecionar={(i) => setDiaTocado(diaTocado === i ? null : i)}
               />
             )}
           </View>
-
-          {/* Toque por dia: a barra é estreita demais pra ser alvo confortável,
-              então a escolha vira uma lista de chips embaixo. */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dias}>
-            {detalhe.dias.map((d, i) => (
-              <Pressable
-                key={d.data}
-                onPress={() => setDiaTocado(diaTocado === i ? null : i)}
-                style={[styles.dia, diaTocado === i && styles.diaOn]}
-                accessibilityRole="button"
-                accessibilityLabel={`Dia ${Number(d.data.slice(8, 10))}: ${money(d.total)}`}
-              >
-                <Txt
-                  variant="caption"
-                  color={diaTocado === i ? colors.onPrimaryContainer : colors.onSurfaceVariant}
-                >
-                  {Number(d.data.slice(8, 10))}
-                </Txt>
-              </Pressable>
-            ))}
-          </ScrollView>
-
-          {diaSelecionado ? (
-            <Txt variant="bodyMedium" style={styles.detalheDia}>
-              Dia {Number(diaSelecionado.data.slice(8, 10))}: {money(diaSelecionado.total)}
-            </Txt>
-          ) : (
-            <Txt variant="caption" color={colors.onSurfaceMuted} style={styles.detalheDia}>
-              {pontosDia.length === 0
-                ? 'Nenhum gasto neste mês.'
-                : 'Toque num dia para ver o valor.'}
-            </Txt>
-          )}
         </Card>
       )}
 
@@ -215,19 +244,38 @@ export function GraficoScreen({ route }: Props) {
 
       {aba === 'mes' && (
         <Card>
-          <SectionLabel>Saídas nos últimos 12 meses</SectionLabel>
-          <View onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
-            {largura > 0 && pontosMes.length > 0 && (
-              <AreaGradiente pontos={pontosMes} largura={largura} altura={200} cor="#C77733" />
+          <SectionLabel>Entradas e saídas nos últimos 12 meses</SectionLabel>
+
+          <View style={styles.destaque}>
+            {mesSelecionado ? (
+              <>
+                <Txt variant="numericLarge">{money(mesSelecionado.saldo)}</Txt>
+                <Txt variant="caption" color={colors.onSurfaceMuted}>
+                  {`sobrou em ${MESES[Number(mesSelecionado.mes.slice(5, 7)) - 1]} · entrou ${money(
+                    mesSelecionado.entradas,
+                  )}, saiu ${money(mesSelecionado.saidas)}`}
+                </Txt>
+              </>
+            ) : (
+              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                Toque num mês para ver o saldo. Linha pontilhada é projeção.
+              </Txt>
             )}
           </View>
-          <View style={styles.rotulos}>
-            {pontosMes.map((p, i) => (
-              <Txt key={i} variant="caption" color={colors.onSurfaceMuted} style={styles.rotulo}>
-                {p.rotulo}
-              </Txt>
-            ))}
+
+          <View onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
+            {largura > 0 && resumo.length > 0 && (
+              <AreaGradiente
+                series={series}
+                largura={largura}
+                altura={240}
+                selecionado={mesTocado}
+                onSelecionar={(i) => setMesTocado(mesTocado === i ? null : i)}
+              />
+            )}
           </View>
+
+          <LegendaSeries series={[{ nome: 'Saídas', cor: COR_SAIDA }, { nome: 'Entradas', cor: COR_ENTRADA }]} />
         </Card>
       )}
     </Screen>
@@ -250,24 +298,11 @@ const criarEstilos = (colors: Paleta) =>
       paddingHorizontal: spacing.sm,
     },
     abas: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-    dias: { marginTop: spacing.md },
-    dia: {
-      minWidth: 34,
-      paddingVertical: spacing.xs,
-      paddingHorizontal: spacing.sm,
-      borderRadius: 999,
-      alignItems: 'center',
-      marginRight: spacing.xs,
-      backgroundColor: colors.surfaceHigh,
-    },
-    diaOn: { backgroundColor: colors.primaryContainer },
-    detalheDia: { marginTop: spacing.md },
+    destaque: { minHeight: 58, justifyContent: 'center', marginBottom: spacing.sm },
     roscaWrap: { alignItems: 'center', paddingVertical: spacing.lg },
     divisor: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: colors.outlineVariant,
       marginVertical: spacing.md,
     },
-    rotulos: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
-    rotulo: { flex: 1, textAlign: 'center' },
   });

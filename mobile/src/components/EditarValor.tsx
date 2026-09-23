@@ -14,6 +14,8 @@ export interface CampoEdicao {
   valor: string;
   tipo?: 'texto' | 'dinheiro' | 'senha';
   placeholder?: string;
+  /** Pode ficar em branco. Sem isto, todo campo é obrigatório. */
+  opcional?: boolean;
 }
 
 interface Props {
@@ -60,7 +62,7 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
           Alert.alert('Valor inválido', `${c.rotulo}: informe um número.`);
           return;
         }
-      } else if (!v) {
+      } else if (!v && !c.opcional) {
         Alert.alert('Campo vazio', `${c.rotulo} não pode ficar em branco.`);
         return;
       }

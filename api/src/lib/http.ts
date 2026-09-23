@@ -141,4 +141,6 @@ export const TASK_CATEGORIES = ['trabalho', 'faculdade', 'pessoal', 'academia'] 
 export const EVENT_TYPES = ['reuniao', 'prova', 'entrega', 'faculdade', 'trabalho', 'pessoal'] as const;
 export const EVENT_REPEATS = ['nenhum', 'semanal', 'quinzenal', 'mensal', 'anual'] as const;
 export const EXPENSE_TYPES = ['fixo', 'variavel'] as const;
-export const WORKOUT_DAYS = ['push', 'pull', 'legs'] as const;
+// 'livre' é treino sem divisão (natação, uma aula, algo improvisado). A
+// coluna é varchar, então aceitar mais um valor não pede migração.
+export const WORKOUT_DAYS = ['push', 'pull', 'legs', 'livre'] as const;

@@ -23,7 +23,7 @@ import {
   updateWorkoutExercise,
 } from '../data/api';
 import {
-  WORKOUT_DAYS,
+  WORKOUT_SPLITS,
   WORKOUT_DAY_LABEL,
   type WorkoutDay,
   type WorkoutExercise,
@@ -40,6 +40,7 @@ const DAY_COLOR = (colors: Paleta): Record<WorkoutDay, string> => ({
   push: colors.blue,
   pull: colors.violet,
   legs: colors.green,
+  livre: colors.orange,
 });
 
 export function TreinoScreen({ navigation }: Props) {
@@ -126,7 +127,9 @@ export function TreinoScreen({ navigation }: Props) {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.dias}
         >
-          {WORKOUT_DAYS.map((d) => (
+          {/* Só as divisões: 'livre' é justamente o treino SEM lista, então
+              não teria o que planejar aqui. Ele se registra na tela Hoje. */}
+          {WORKOUT_SPLITS.map((d) => (
             <Chip
               key={d}
               label={WORKOUT_DAY_LABEL[d]}

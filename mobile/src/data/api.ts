@@ -466,6 +466,54 @@ export async function deleteIncome(id: number): Promise<void> {
   await request(`/api/incomes/${id}`, { method: 'DELETE' });
 }
 
+/** Nome da entrada que espelha o salário do perfil. */
+export const DESC_SALARIO = 'Salário';
+
+/**
+ * Põe o salário do perfil no Financeiro como entrada mensal.
+ *
+ * Preencher o salário no Perfil e ele não aparecer nas entradas é pedir pra
+ * digitar a mesma informação duas vezes — e depois viver com as duas se
+ * desencontrando.
+ *
+ * É IDEMPOTENTE, e isso é o ponto: procura a entrada recorrente "Salário" em
+ * vez de criar uma nova. Sem isso, cada toque em Salvar somaria outro salário
+ * ao mês e o gráfico passaria a mostrar renda que não existe.
+ *
+ * Valor diferente de um salário que começou em mês ANTERIOR vira reajuste
+ * (encerra a linha antiga, abre outra) em vez de PATCH: um PATCH reescreveria
+ * os meses que já fecharam, fazendo parecer que você sempre ganhou o valor
+ * novo.
+ */
+export async function definirSalarioMensal(valor: number): Promise<Income | null> {
+  if (!apiIsConfigured || !(valor > 0)) return null;
+
+  const mes = new Date().toISOString().slice(0, 7);
+  const atuais = await getIncomes(mes);
+  const alvo = DESC_SALARIO.toLowerCase();
+  const salario = atuais.find((i) => i.recurring && i.desc.trim().toLowerCase() === alvo);
+
+  if (!salario) {
+    return createIncome({
+      desc: DESC_SALARIO,
+      amount: valor,
+      date: `${mes}-01`,
+      recurring: true,
+      until: null,
+    });
+  }
+
+  // Centavos: comparação exata em float diria "mudou" pra 3800 vs 3800.0000001.
+  if (Math.abs(salario.amount - valor) < 0.005) return salario;
+
+  if (salario.date.slice(0, 7) === mes) {
+    return updateIncome(salario.id, { amount: valor });
+  }
+
+  const { nova } = await reajustarEntrada(salario.id, valor, mes);
+  return nova;
+}
+
 // ------------------------------------------------------------- investimentos
 const toInvestment = (row: Raw<Investment, 'amount'>): Investment => ({
   ...row,
@@ -679,20 +727,24 @@ export async function getWorkoutLogs(desde?: string): Promise<WorkoutLog[]> {
   return request<WorkoutLog[]>(`/api/workout/logs${q}`);
 }
 
-export async function registrarTreino(day: string, date?: string): Promise<WorkoutLog> {
+export async function registrarTreino(
+  day: string,
+  date?: string,
+  note?: string,
+): Promise<WorkoutLog> {
   if (!apiIsConfigured) {
     const l: WorkoutLog = {
       id: nextId(local.workoutLogs),
       day: day as WorkoutLog['day'],
       date: date ?? new Date().toISOString().slice(0, 10),
-      note: null,
+      note: note ?? null,
     };
     local.workoutLogs = [l, ...local.workoutLogs];
     return l;
   }
   return request<WorkoutLog>('/api/workout/logs', {
     method: 'POST',
-    body: JSON.stringify({ day, ...(date ? { date } : {}) }),
+    body: JSON.stringify({ day, ...(date ? { date } : {}), ...(note ? { note } : {}) }),
   });
 }
 

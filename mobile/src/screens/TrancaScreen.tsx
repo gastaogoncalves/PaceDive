@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Txt } from '../components';
 import { useAuth } from '../data/AuthContext';
@@ -23,16 +23,17 @@ export function TrancaScreen() {
   const [tentando, setTentando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [falhou, setFalhou] = useState(false);
+  const [codigo, setCodigo] = useState<string | null>(null);
   const [metodo, setMetodo] = useState('digital');
 
+  // Espelho do estado num ref: o ouvinte do AppState é registrado uma vez e
+  // leria sempre o `tentando` do primeiro render.
+  const tentandoRef = useRef(false);
   useEffect(() => {
-    comoSeChama().then(setMetodo);
-    tentar();
-    // roda uma vez, ao abrir
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    tentandoRef.current = tentando;
+  }, [tentando]);
 
-  async function tentar() {
+  const tentar = useCallback(async () => {
     setTentando(true);
     setErro(null);
     const r = await destrancar();
@@ -41,8 +42,31 @@ export function TrancaScreen() {
       setFalhou(true);
       // Cancelar é decisão sua, não erro — só o que deu errado vira mensagem.
       setErro(r.erro);
+      setCodigo(r.codigo ?? null);
     }
-  }
+  }, [destrancar]);
+
+  useEffect(() => {
+    comoSeChama().then(setMetodo);
+    tentar();
+    // roda uma vez, ao abrir
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Volta do segundo plano = pede de novo, sozinha.
+  //
+  // O caminho comum de falha é o Android derrubar o prompt pedido cedo demais,
+  // ou você sair pro cadastro de digital e voltar. Nos dois casos a tela ficava
+  // parada esperando um toque que ninguém entende que precisa dar.
+  useEffect(() => {
+    const assinatura = AppState.addEventListener('change', (estado) => {
+      if (estado !== 'active') return;
+      if (tentandoRef.current) return;
+      tentar();
+    });
+    return () => assinatura.remove();
+  }, [tentar]);
+
 
   return (
     <View style={styles.tela}>
@@ -70,6 +94,14 @@ export function TrancaScreen() {
         onPress={tentar}
       />
       <Button label="Entrar com senha" variant="secondary" full onPress={sair} />
+
+      {/* O código cru do sistema, pequeno, só quando falha. É feio e é o que
+          transforma "não aconteceu nada" em algo investigável. */}
+      {codigo && (
+        <Txt variant="caption" color={colors.onSurfaceMuted} center>
+          {`código do sistema: ${codigo}`}
+        </Txt>
+      )}
     </View>
   );
 }

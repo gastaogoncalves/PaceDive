@@ -1,14 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Txt } from './Txt';
 import { Card } from './Card';
-import { WORKOUT_DAY_LABEL, type WorkoutDay, type WorkoutLog } from '../data/types';
+import { WORKOUT_DAY_LABEL, WORKOUT_SPLITS, type WorkoutDay, type WorkoutLog } from '../data/types';
 import { calcularProgresso } from '../lib/treino';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { Alerta as Alert } from './Dialogo';
+import { EditarValor, type CampoEdicao } from './EditarValor';
 
 // Indexado por getDay(): 0 é domingo.
 const LETRA_DIA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -28,7 +29,7 @@ const letraDoDia = (iso: string) => LETRA_DIA[new Date(`${iso}T12:00:00`).getDay
 
 interface Props {
   logs: WorkoutLog[];
-  onRegistrar: (day: WorkoutDay, data?: string) => void;
+  onRegistrar: (day: WorkoutDay, data?: string, nota?: string) => void;
   /** Desfaz o registro daquele dia. */
   onApagar?: (id: number) => void;
   onAbrir: () => void;
@@ -42,6 +43,25 @@ export function ResumoAcademia({ logs, onRegistrar, onApagar, onAbrir }: Props) 
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const p = calcularProgresso(logs);
   const jaTreinou = p.treinouHoje !== null;
+
+  // Data do treino livre que está sendo descrito. Null = folha fechada.
+  //
+  // O treino livre pergunta O QUE foi feito, porque é justamente o dia que não
+  // cabe em push/pull/legs: "nadei", "joguei bola", "aula de boxe". Sem essa
+  // linha, daqui a três meses o histórico só diria "livre" e não serviria pra
+  // nada. A resposta é opcional — quem não quiser escrever só confirma.
+  const [descrevendo, setDescrevendo] = useState<string | null>(null);
+  const camposLivre: CampoEdicao[] | null = descrevendo
+    ? [
+        {
+          chave: 'nota',
+          rotulo: 'O que você fez?',
+          valor: '',
+          placeholder: 'natação, aula de boxe, pedalada…',
+          opcional: true,
+        },
+      ]
+    : null;
 
   return (
     <Card>
@@ -86,7 +106,11 @@ export function ResumoAcademia({ logs, onRegistrar, onApagar, onAbrir }: Props) 
               onPress={() => {
                 const dia = d.data.split('-').reverse().slice(0, 2).join('/');
                 if (log) {
-                  Alert.alert('Desfazer treino', `Remover o treino de ${dia}?`, [
+                  // Diz QUAL treino está sendo removido, com a descrição do
+                  // livre quando existe: "remover o treino de quarta?" não dá
+                  // informação nenhuma pra decidir.
+                  const oQue = `${WORKOUT_DAY_LABEL[log.day]}${log.note ? ` — ${log.note}` : ''}`;
+                  Alert.alert('Desfazer treino', `Remover ${oQue}, de ${dia}?`, [
                     { text: 'Cancelar', style: 'cancel' },
                     { text: 'Remover', style: 'destructive', onPress: () => onApagar?.(log.id) },
                   ]);
@@ -100,9 +124,12 @@ export function ResumoAcademia({ logs, onRegistrar, onApagar, onAbrir }: Props) 
                 // errado, e o histórico mentia.
                 //
                 // O sugerido vem primeiro, porque na maioria das vezes é ele.
+                // O sugerido primeiro; 'livre' por último, porque é a saída
+                // pro dia que não foi nenhuma das três.
                 const ordem: WorkoutDay[] = [
                   p.sugestao,
-                  ...(['push', 'pull', 'legs'] as WorkoutDay[]).filter((x) => x !== p.sugestao),
+                  ...WORKOUT_SPLITS.filter((x) => x !== p.sugestao),
+                  'livre',
                 ];
                 Alert.alert(
                   `Treino de ${dia}`,
@@ -110,7 +137,8 @@ export function ResumoAcademia({ logs, onRegistrar, onApagar, onAbrir }: Props) 
                   [
                     ...ordem.map((dia2) => ({
                       text: WORKOUT_DAY_LABEL[dia2],
-                      onPress: () => onRegistrar(dia2, d.data),
+                      onPress: () =>
+                        dia2 === 'livre' ? setDescrevendo(d.data) : onRegistrar(dia2, d.data),
                     })),
                     { text: 'Cancelar', style: 'cancel' as const },
                   ],
@@ -157,6 +185,16 @@ export function ResumoAcademia({ logs, onRegistrar, onApagar, onAbrir }: Props) 
         </Txt>
         <Ionicons name="chevron-forward" size={14} color={colors.primary} />
       </Pressable>
+
+      <EditarValor
+        titulo="Treino livre"
+        campos={camposLivre}
+        onFechar={() => setDescrevendo(null)}
+        onSalvar={async (v) => {
+          onRegistrar('livre', descrevendo ?? undefined, v.nota?.trim() || undefined);
+          setDescrevendo(null);
+        }}
+      />
     </Card>
   );
 }

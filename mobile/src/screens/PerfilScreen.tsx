@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Application from 'expo-application';
@@ -17,17 +17,26 @@ import {
   SectionLabel,
   Txt,
 } from '../components';
+import { SecurityLevel } from 'expo-local-authentication';
 import {
   comoSeChama,
   definirBiometria,
+  diagnostico,
   estadoBiometria,
   pedirDigital,
   type EstadoBiometria,
 } from '../lib/biometria';
 import { EditarValor, type CampoEdicao } from '../components';
-import { paraNumero } from '../lib/numero';
+import { paraCampo, paraNumero } from '../lib/numero';
 import { useResource } from '../data/useResource';
-import { apiIsConfigured, getAppVersion, getSettings, trocarSenha, updateSettings } from '../data/api';
+import {
+  apiIsConfigured,
+  definirSalarioMensal,
+  getAppVersion,
+  getSettings,
+  trocarSenha,
+  updateSettings,
+} from '../data/api';
 import { useAuth } from '../data/AuthContext';
 import { MEDIA_ATTRIBUTION } from '../data/exercises';
 import { useTema } from '../theme';
@@ -44,12 +53,32 @@ export function PerfilScreen() {
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { profile, sair } = useAuth();
   const { settings: aparencia, atualizar: atualizarAparencia } = useTema();
-  const { data, loading, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
+  const { data, primeiraCarga, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
   const [nome, setNome] = useState('');
   const [orcamento, setOrcamento] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState(false);
   const [checando, setChecando] = useState(false);
+  const [espelhado, setEspelhado] = useState<string | null>(null);
+
+  // Os campos nascem do que está salvo.
+  //
+  // Antes eram dois `useState('')` e NADA os preenchia: o nome e o salário
+  // iam pro servidor, voltavam em `data` — e os campos continuavam vazios,
+  // com o placeholder à mostra. Salvava certo e parecia não ter salvado, que
+  // é o pior dos dois mundos.
+  //
+  // A cópia acontece só quando o valor do SERVIDOR muda (carregou, ou você
+  // acabou de salvar). Enquanto você digita, `data` não muda — então isto não
+  // atropela o que está sendo escrito.
+  const doServidor = `${data.displayName} de ${data.monthlyBudget}`;
+  const jaCopiado = useRef<string | null>(null);
+  useEffect(() => {
+    if (jaCopiado.current === doServidor) return;
+    jaCopiado.current = doServidor;
+    setNome(data.displayName ?? '');
+    setOrcamento(data.monthlyBudget > 0 ? paraCampo(data.monthlyBudget) : '');
+  }, [doServidor, data.displayName, data.monthlyBudget]);
 
   // A versão que interessa é a do JAVASCRIPT em execução, não a do APK.
   //
@@ -66,6 +95,7 @@ export function PerfilScreen() {
     cadastrada: false,
     ativa: false,
     indisponivel: false,
+    nivel: SecurityLevel.NONE,
   });
   const [metodo, setMetodo] = useState('digital');
 
@@ -122,6 +152,36 @@ A trava não foi ativada.`);
         : 'O app volta a abrir direto, sem pedir nada.',
     );
   }
+  const [testando, setTestando] = useState(false);
+
+  async function testarDigital() {
+    setTestando(true);
+    try {
+      const r = await pedirDigital(`Teste: confirme sua ${metodo}`);
+      const relatorio = await diagnostico();
+      if (r.ok) {
+        Alert.alert('Funcionou', `O leitor respondeu certo.
+
+${relatorio}`);
+      } else if (r.cancelado) {
+        Alert.alert('Você fechou o pedido', `Nada foi alterado.
+
+${relatorio}`);
+      } else {
+        Alert.alert(
+          'Não funcionou',
+          `${r.erro}${r.codigo ? `
+
+código: ${r.codigo}` : ''}
+
+${relatorio}`,
+        );
+      }
+    } finally {
+      setTestando(false);
+    }
+  }
+
   const nativa = Application.nativeApplicationVersion ?? '?';
 
   async function salvar() {
@@ -153,6 +213,28 @@ A trava não foi ativada.`);
       const next = await updateSettings(patch);
       setData(next);
       setSalvo(true);
+
+      // O salário vai DIRETO pro Financeiro, como entrada mensal.
+      //
+      // Antes ele servia só pra barra de progresso, e a renda tinha que ser
+      // lançada de novo na mão, nas entradas — duas verdades sobre o mesmo
+      // dinheiro, livres pra discordar. `definirSalarioMensal` é idempotente:
+      // atualiza a entrada "Salário" que já existe em vez de somar outra.
+      if (patch.monthlyBudget !== undefined) {
+        try {
+          const entrada = await definirSalarioMensal(patch.monthlyBudget);
+          if (entrada) setEspelhado(money(patch.monthlyBudget));
+        } catch (e) {
+          // O perfil JÁ foi salvo. Falhar aqui não pode desfazer aquilo nem
+          // virar "não consegui salvar", que seria mentira.
+          Alert.alert(
+            'Salvei o perfil, mas não a entrada',
+            `O salário não entrou no Financeiro: ${
+              e instanceof Error ? e.message : 'erro desconhecido'
+            }`,
+          );
+        }
+      }
     } catch (e) {
       setSalvo(false);
       // Falha silenciosa aqui é indistinguível de "não apertei direito".
@@ -202,7 +284,7 @@ A trava não foi ativada.`);
     }
   }
 
-  if (loading) return <Screen><Loading /></Screen>;
+  if (primeiraCarga) return <Screen><Loading /></Screen>;
 
   const iniciais = (data.displayName || 'Você')
     .split(' ')
@@ -229,12 +311,16 @@ A trava não foi ativada.`);
         <Input label="Nome de exibição" value={nome} onChangeText={setNome} placeholder="Seu nome" />
         <View style={{ height: spacing.lg }} />
         <Input
-          label="Orçamento mensal (R$)"
+          label="Salário mensal (R$)"
           value={orcamento}
           onChangeText={setOrcamento}
           placeholder="2500,00"
           keyboardType="decimal-pad"
-          hint="Usado na barra de progresso do Financeiro e da tela Hoje."
+          hint={
+            espelhado
+              ? `Lançado no Financeiro como entrada mensal de ${espelhado}.`
+              : 'Entra no Financeiro como entrada mensal e vira a base da barra de progresso.'
+          }
         />
         <View style={{ height: spacing.lg }} />
         <Button label={salvo ? 'Salvo' : 'Salvar'} icon={salvo ? 'checkmark' : undefined} loading={salvando} full onPress={salvar} />
@@ -295,6 +381,26 @@ A trava não foi ativada.`);
                 trackColor={{ false: colors.surfaceHighest, true: colors.primaryContainer }}
                 thumbColor={bio.ativa ? colors.primary : colors.outline}
               />
+            </Pressable>
+
+            {/* Testar aqui, com o app aberto, em vez de descobrir no próximo
+                boot — que é o momento em que dar errado tranca você do lado de
+                fora. Mostra o código cru quando falha: "não aconteceu nada"
+                não dá pra investigar, "o leitor recusou (lockout)" dá. */}
+            <Pressable
+              style={styles.statusRow}
+              onPress={testarDigital}
+              accessibilityRole="button"
+              accessibilityLabel={`Testar desbloqueio por ${metodo}`}
+            >
+              <IconBadge icon="flask-outline" color={colors.onSurfaceMuted} size={36} />
+              <View style={styles.flex}>
+                <Txt variant="bodyMedium">Testar {metodo}</Txt>
+                <Txt variant="caption" color={colors.onSurfaceMuted}>
+                  {testando ? 'Pedindo…' : 'Confere se o leitor responde neste aparelho'}
+                </Txt>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
             </Pressable>
           </>
         )}

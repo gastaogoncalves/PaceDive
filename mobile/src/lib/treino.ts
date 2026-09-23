@@ -46,7 +46,12 @@ export function calcularProgresso(logs: WorkoutLog[]): ProgressoTreino {
   });
 
   // Sugestão: a divisão seguinte à última feita, em ciclo push -> pull -> legs.
-  const ultimo = [...logs].sort((a, b) => b.date.localeCompare(a.date))[0];
+  //
+  // Treino livre não conta pra rotação: nadar na quarta não faz o ciclo andar,
+  // então na quinta a sugestão continua de onde a última divisão parou.
+  const ultimo = [...logs]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .find((l) => ORDEM.includes(l.day));
   const sugestao = ultimo ? ORDEM[(ORDEM.indexOf(ultimo.day) + 1) % ORDEM.length] : 'push';
 
   return {
