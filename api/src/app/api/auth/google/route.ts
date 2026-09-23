@@ -68,12 +68,27 @@ export const POST = route(async (req) => {
   // trocar, então casar por ele deixaria você de fora do próprio perfil.
   let [perfil] = await db.select().from(profiles).where(eq(profiles.googleSub, info.sub));
 
-  // Primeira entrada pelo Google: se já existe um perfil com esse nome, ele
-  // é ADOTADO em vez de duplicado — é o caso de quem já usava senha e agora
-  // quer entrar pelo Google, e não quer começar do zero.
+  // Primeira entrada pelo Google: adota um perfil existente em vez de criar
+  // outro. Quem já usava senha e passou a entrar pelo Google não quer começar
+  // do zero — e foi exatamente isso que aconteceu na primeira tentativa: o
+  // Google devolveu "Gastão", o perfil se chamava "Gat", não casou por nome, e
+  // a pessoa entrou num perfil vazio com todos os dados dela do lado.
   if (!perfil) {
     const nome = (info.name?.split(' ')[0] ?? info.email?.split('@')[0] ?? 'Você').slice(0, 48);
-    const [existente] = await db.select().from(profiles).where(eq(profiles.name, nome));
+
+    // Regra 1: existe UM ÚNICO perfil no banco e ele não tem dono do Google.
+    // Num app de uma pessoa só, esse perfil é dela — e comparar nomes falha
+    // sempre que o apelido no app difere do nome na conta Google.
+    //
+    // A condição de perfil único é o que segura a regra: no dia em que houver
+    // dois perfis, um login novo NÃO adota nada, porque aí a pergunta "de quem
+    // são esses dados?" deixa de ter resposta óbvia.
+    const todos = await db.select().from(profiles);
+    const unicoSemGoogle = todos.length === 1 && !todos[0].googleSub ? todos[0] : null;
+
+    // Regra 2: o nome bate. Continua valendo pra quando houver vários perfis.
+    const [porNome] = await db.select().from(profiles).where(eq(profiles.name, nome));
+    const existente = unicoSemGoogle ?? porNome;
 
     if (existente && !existente.googleSub) {
       [perfil] = await db

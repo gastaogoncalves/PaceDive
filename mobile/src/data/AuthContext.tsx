@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import * as api from './api';
-import { quandoPerderSessao } from './api';
+import { limparCache, precarregar, quandoPerderSessao } from './api';
 import { carregarSessao, guardarUltimoPerfil, limparSessao, salvarSessao } from './session';
 import { estadoBiometria, pedirDigital } from '../lib/biometria';
 import { entrarComGoogle as autorizarNoGoogle } from '../lib/google';
@@ -33,6 +33,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     quandoPerderSessao(() => {
       limparSessao().catch(() => {});
+      limparCache();
       setProfile(null);
       setTrancado(false);
     });
@@ -50,6 +51,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const bio = await estadoBiometria();
         setProfile(s.profile);
         setTrancado(bio.ativa && bio.temHardware && bio.cadastrada);
+        // Busca tudo já, em paralelo, enquanto você olha a Home. Sem isso a
+        // primeira visita a cada aba paga a espera do banco acordar.
+        precarregar();
       }
       setCarregando(false);
     })();
@@ -63,19 +67,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const entrar = useCallback(async (name: string, password: string) => {
     const { token, profile: p } = await api.login(name, password);
+    limparCache(); // o cache é por caminho, não por perfil
     await salvarSessao(token, p);
     await guardarUltimoPerfil(p.name);
     setProfile(p);
     setTrancado(false);
+    precarregar();
   }, []);
 
   const entrarGoogle = useCallback(async () => {
     const idToken = await autorizarNoGoogle();
     if (!idToken) return false; // desistiu na tela do Google
     const { token, profile: p } = await api.loginComGoogle(idToken);
+    limparCache();
     await salvarSessao(token, p);
+    await guardarUltimoPerfil(p.name);
     setProfile(p);
     setTrancado(false);
+    precarregar();
     return true;
   }, []);
 
@@ -91,6 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const sair = useCallback(async () => {
     await api.logout();
     await limparSessao();
+    limparCache(); // ninguém depois de você lê o que ficou em memória
     setProfile(null);
     setTrancado(false);
   }, []);

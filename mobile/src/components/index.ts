@@ -22,3 +22,4 @@ export { ResumoAcademia } from './ResumoAcademia';
 export { EditarValor, paraNumero } from './EditarValor';
 export type { CampoEdicao } from './EditarValor';
 export { AvatarPerfil } from './AvatarPerfil';
+export { ConviteBiometria } from './ConviteBiometria';

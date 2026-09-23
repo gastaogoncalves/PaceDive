@@ -63,6 +63,7 @@ export function PerfilScreen() {
     temHardware: false,
     cadastrada: false,
     ativa: false,
+    indisponivel: false,
   });
   const [metodo, setMetodo] = useState('digital');
 
@@ -102,6 +103,15 @@ export function PerfilScreen() {
 
     await definirBiometria(ligando);
     setBio((a) => ({ ...a, ativa: ligando }));
+
+    // Confirma em palavras. Antes salvava calado, e ligar um recurso de
+    // segurança sem retorno nenhum parece que não funcionou.
+    Alert.alert(
+      ligando ? 'Ativado' : 'Desativado',
+      ligando
+        ? `Da próxima vez, o PaceDive vai pedir sua ${metodo} para abrir.`
+        : 'O app volta a abrir direto, sem pedir nada.',
+    );
   }
   const nativa = Application.nativeApplicationVersion ?? '?';
 
@@ -215,6 +225,23 @@ export function PerfilScreen() {
         {/* Trava por digital. Só aparece quando o aparelho tem leitor E há
             digital cadastrada: oferecer o que não funciona é pior que não
             oferecer. */}
+        {/* Quando não dá pra oferecer, DIZ o motivo. Sumir da tela é
+            indistinguível de aparelho sem leitor, e vira bug invisível. */}
+        {!bio.indisponivel && bio.temHardware && !bio.cadastrada && (
+          <>
+            <View style={styles.divisor} />
+            <View style={styles.statusRow}>
+              <IconBadge icon="finger-print" color={colors.onSurfaceMuted} size={36} />
+              <View style={styles.flex}>
+                <Txt variant="bodyMedium">Desbloqueio por digital</Txt>
+                <Txt variant="caption" color={colors.onSurfaceMuted}>
+                  Cadastre uma digital nos ajustes do Android para usar aqui
+                </Txt>
+              </View>
+            </View>
+          </>
+        )}
+
         {bio.temHardware && bio.cadastrada && (
           <>
             <View style={styles.divisor} />

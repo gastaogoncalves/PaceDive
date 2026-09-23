@@ -14,6 +14,7 @@ import * as SecureStore from 'expo-secure-store';
 // digital — o Android não entrega isso, e inventar um seria pior.
 
 const CHAVE_PREFERENCIA = 'rotina.biometriaAtiva';
+const CHAVE_JA_PERGUNTEI = 'rotina.biometriaPerguntada';
 
 export interface EstadoBiometria {
   /** O aparelho tem leitor (ou reconhecimento facial). */
@@ -22,6 +23,15 @@ export interface EstadoBiometria {
   cadastrada: boolean;
   /** O usuário ligou a trava no app. */
   ativa: boolean;
+  /**
+   * Não foi possível consultar o sistema.
+   *
+   * Separado dos demais de propósito: antes qualquer falha virava "sem
+   * hardware", e a opção simplesmente SUMIA da tela — indistinguível de um
+   * aparelho sem leitor. Erro escondido assim vira bug que ninguém reporta,
+   * porque ninguém vê.
+   */
+  indisponivel: boolean;
 }
 
 export async function estadoBiometria(): Promise<EstadoBiometria> {
@@ -31,10 +41,23 @@ export async function estadoBiometria(): Promise<EstadoBiometria> {
       LocalAuthentication.isEnrolledAsync(),
       SecureStore.getItemAsync(CHAVE_PREFERENCIA),
     ]);
-    return { temHardware, cadastrada, ativa: preferencia === '1' };
+    return { temHardware, cadastrada, ativa: preferencia === '1', indisponivel: false };
   } catch {
-    return { temHardware: false, cadastrada: false, ativa: false };
+    return { temHardware: false, cadastrada: false, ativa: false, indisponivel: true };
   }
+}
+
+/** Já convidamos alguma vez? Serve pra convidar uma vez só, e não insistir. */
+export async function jaPerguntei(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(CHAVE_JA_PERGUNTEI)) === '1';
+  } catch {
+    return true; // na dúvida, não incomoda
+  }
+}
+
+export async function marcarQuePerguntei(): Promise<void> {
+  await SecureStore.setItemAsync(CHAVE_JA_PERGUNTEI, '1').catch(() => {});
 }
 
 export async function definirBiometria(ativa: boolean): Promise<void> {

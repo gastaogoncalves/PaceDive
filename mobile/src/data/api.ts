@@ -46,7 +46,55 @@ export function quandoPerderSessao(fn: () => void) {
   aoPerderSessao = fn;
 }
 
+// Cache das leituras, pra tela não recomeçar do zero a cada visita.
+//
+// As abas desmontam ao sair (a navegação reseta, que foi o pedido), então
+// voltar a uma aba remonta a tela e refaz TODAS as buscas dela — a Home
+// dispara sete, o Financeiro cinco. Some a isso o banco serverless, que dorme
+// e acorda, e cada troca de aba virava uma espera.
+//
+// Guardar a resposta resolve sem desfazer o reset: a tela remonta, mas lê da
+// memória. Qualquer escrita limpa o cache inteiro — grosso de propósito, já
+// que uma tarefa nova muda a Home, o resumo do mês e a lista, e rastrear isso
+// item a item erra mais do que acerta.
+const cache = new Map<string, { dados: unknown; quando: number }>();
+const VALIDADE_MS = 45_000;
+
+export function limparCache() {
+  cache.clear();
+}
+
+/** Aquece o cache logo após entrar, pra primeira aba já abrir pronta. */
+export async function precarregar(): Promise<void> {
+  if (!apiIsConfigured) return;
+  const agora = new Date().toISOString().slice(0, 7);
+  await Promise.allSettled([
+    request('/api/tasks'),
+    request('/api/habits'),
+    request('/api/events'),
+    request('/api/settings'),
+    request('/api/workout'),
+    request('/api/workout/logs'),
+    request(`/api/expenses?mes=${agora}`),
+    request(`/api/incomes?mes=${agora}`),
+    request('/api/investments'),
+    request('/api/financeiro/resumo?meses=6'),
+  ]);
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const metodo = (options.method ?? 'GET').toUpperCase();
+
+  if (metodo === 'GET') {
+    const guardado = cache.get(path);
+    if (guardado && Date.now() - guardado.quando < VALIDADE_MS) {
+      return guardado.dados as T;
+    }
+  } else {
+    // Escreveu: o que estava guardado pode ter ficado errado agora.
+    limparCache();
+  }
+
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 12000);
   try {
@@ -84,7 +132,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       throw new Error(`Erro ${res.status} da API${body ? `: ${body.slice(0, 120)}` : ''}`);
     }
     if (res.status === 204) return undefined as T;
-    return (await res.json()) as T;
+
+    const dados = (await res.json()) as T;
+    if (metodo === 'GET') cache.set(path, { dados, quando: Date.now() });
+    return dados;
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') {
       throw new Error('A API demorou demais pra responder.');

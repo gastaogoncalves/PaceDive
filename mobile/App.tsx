@@ -13,6 +13,7 @@ import {
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { TrancaScreen } from './src/screens/TrancaScreen';
+import { ConviteBiometria } from './src/components';
 import { AuthProvider, useAuth } from './src/data/AuthContext';
 import { TemaProvider, useCores } from './src/theme';
 
@@ -66,7 +67,11 @@ function Raiz() {
         // Sessão válida, mas atrás da digital: o app nem monta antes do dedo.
         <TrancaScreen />
       ) : profile ? (
-        <RootNavigator />
+        <>
+          <RootNavigator />
+          {/* Convida a ligar a digital uma vez, logo depois de entrar. */}
+          <ConviteBiometria />
+        </>
       ) : (
         <LoginScreen />
       )}

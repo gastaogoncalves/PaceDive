@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { limparCache } from './api';
 
 interface Resource<T> {
   data: T;
@@ -93,7 +94,12 @@ export function useResource<T>(fetcher: () => Promise<T>, initial: T): Resource<
   // efeito que dependesse dele (um useFocusEffect, por exemplo) rodava de novo
   // em todo render e disparava outra busca — laço infinito, com o indicador de
   // carregamento girando pra sempre.
-  const reload = useCallback(() => run(true), [run]);
+  // Puxar pra atualizar SEMPRE vai na rede. Ler do cache aqui seria o pior dos
+  // mundos: o gesto existe justamente pra desconfiar do que está na tela.
+  const reload = useCallback(() => {
+    limparCache();
+    return run(true);
+  }, [run]);
   const clearError = useCallback(() => setError(null), []);
 
   return {
