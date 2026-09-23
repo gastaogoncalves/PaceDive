@@ -44,6 +44,7 @@
       "expo-secure-store",
       "expo-speech-recognition",
       "./plugins/withReleaseSigning",
+      "./plugins/withArteDeAbertura",
       [
         "expo-local-authentication",
         {

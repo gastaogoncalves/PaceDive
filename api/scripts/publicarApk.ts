@@ -37,7 +37,11 @@ function main() {
   // 1. A rota que o app consulta.
   const rota = readFileSync(ROTA_VERSAO, 'utf8')
     .replace(/export const APP_VERSION = '[^']*';/, `export const APP_VERSION = '${versao}';`)
-    .replace(/notes: '[^']*'/, `notes: ${JSON.stringify(notas)}`);
+    // Aspas simples OU duplas: a própria substituição grava com aspas duplas
+    // (JSON.stringify), então da segunda vez em diante o padrão antigo não
+    // casava mais — e a troca falhava em silêncio, deixando a nota de uma
+    // versão velha na rota que o app lê. Foi o que aconteceu no 2.9.0.
+    .replace(/^(\s*)notes: .*$/m, `$1notes: ${JSON.stringify(notas)},`);
   writeFileSync(ROTA_VERSAO, rota);
   console.log(`rota /api/app/version -> ${versao}`);
 
