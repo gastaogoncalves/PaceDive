@@ -1,4 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { TarefasStackParamList } from '../navigation/types';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -45,6 +48,7 @@ const PRAZOS = [
 ];
 
 export function TarefasScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<TarefasStackParamList>>();
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data: tasks, loading, refreshing, error, clearError, reload, mutate } = useResource(getTasks, [] as Task[]);
@@ -139,7 +143,24 @@ export function TarefasScreen() {
           ))}
         </ScrollView>
 
-        <Button label="Nova tarefa" icon="add" full onPress={() => setEditing('novo')} />
+        <View style={styles.acoes}>
+          <Button
+            label="Nova tarefa"
+            icon="add"
+            style={styles.flex}
+            onPress={() => setEditing('novo')}
+          />
+          {/* O calendário deixou de ser uma aba: é a mesma informação desta
+              tela em outra forma — prazo é tarefa com data. Em abas separadas,
+              você precisava lembrar em qual das duas tinha anotado. */}
+          <Button
+            label="Calendário"
+            icon="calendar-outline"
+            variant="secondary"
+            style={styles.flex}
+            onPress={() => navigation.navigate('Calendario')}
+          />
+        </View>
 
         {byCategory.length === 0 ? (
           <Card>
@@ -317,6 +338,7 @@ function TaskSheet({ task, visible, onClose, onSave }: SheetProps) {
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
+  acoes: { flexDirection: 'row', gap: spacing.md },
   filters: { gap: spacing.sm, paddingVertical: spacing.xs },
   group: { gap: spacing.sm },
   row: {

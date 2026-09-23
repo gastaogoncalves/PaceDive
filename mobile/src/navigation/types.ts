@@ -1,13 +1,19 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
-// As 4 seções de uso diário ficam no tab bar; o resto entra em "Mais".
-export type MaisStackParamList = {
-  MaisHome: undefined;
-  Compras: undefined;
-  LeitorNota: undefined;
-  Wishlist: undefined;
+// A aba "Mais" acabou.
+//
+// Ela era um armário: cinco coisas sem relação entre si, guardadas juntas por
+// não pertencerem a nenhuma das outras abas. Cada uma foi pra onde de fato
+// pertence — calendário é prazo (Tarefas), lista de compras e cupom são
+// dinheiro (Financeiro) — e sobrou uma aba de Notas, que é uma seção de
+// verdade e não um resto.
+
+// Tarefas virou pilha: a lista e o calendário são a MESMA informação em duas
+// formas. Prazo é tarefa com data, e ter um calendário numa aba separada
+// obrigava a lembrar em qual das duas você tinha anotado.
+export type TarefasStackParamList = {
+  TarefasHome: { filtro?: 'hoje' | 'atrasadas' } | undefined;
   Calendario: undefined;
-  Notas: undefined;
 };
 
 // A aba Rotina virou stack: hábitos -> treino -> banco de exercícios.
@@ -20,9 +26,12 @@ export type RotinaStackParamList = {
 export type FinanceiroStackParamList = {
   FinanceiroHome: undefined;
   Patrimonio: undefined;
-  // O leitor de nota mora nas DUAS abas de propósito: escanear cupom é tanto
-  // "lançar um gasto" quanto "abastecer o histórico de compras".
+  /** As duas pontas de uma compra: o que falta comprar e o cupom do que foi. */
+  Mercado: undefined;
+  Compras: undefined;
   LeitorNota: undefined;
+  /** O que você quer comprar — intenção de gasto, então mora no dinheiro. */
+  Wishlist: undefined;
   /** Gráfico em tela cheia, com o detalhe por dia e por categoria. */
   Grafico: { mes?: string } | undefined;
 };
@@ -40,8 +49,8 @@ export type RootStackParamList = {
 
 export type RootTabParamList = {
   Home: undefined;
-  Tarefas: { filtro?: 'hoje' | 'atrasadas' } | undefined;
+  Tarefas: NavigatorScreenParams<TarefasStackParamList>;
   Rotina: NavigatorScreenParams<RotinaStackParamList>;
   Financeiro: NavigatorScreenParams<FinanceiroStackParamList>;
-  Mais: NavigatorScreenParams<MaisStackParamList>;
+  Notas: undefined;
 };

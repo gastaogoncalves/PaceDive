@@ -15,7 +15,7 @@ import { LoginScreen } from './src/screens/LoginScreen';
 import { TrancaScreen } from './src/screens/TrancaScreen';
 import { ConviteBiometria, Dialogos } from './src/components';
 import { AuthProvider, useAuth } from './src/data/AuthContext';
-import { TemaProvider, useCores } from './src/theme';
+import { TemaProvider, TransicaoDeTema, useCores } from './src/theme';
 
 
 export default function App() {
@@ -76,6 +76,10 @@ function Raiz() {
       ) : (
         <LoginScreen />
       )}
+
+      {/* Por último de propósito: a onda da troca de tema passa por cima de
+          tudo, inclusive da tela de login e dos diálogos. */}
+      <TransicaoDeTema />
     </>
   );
 }

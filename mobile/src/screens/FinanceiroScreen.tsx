@@ -441,14 +441,18 @@ export function FinanceiroScreen({ navigation }: Props) {
           <Button label="Gasto" icon="add" onPress={() => setNovo('saida')} style={styles.flex} />
         </View>
 
-        {/* Lançar pelo cupom: lê o QR, busca os itens na Receita e grava o
-            gasto do valor da nota — sem digitar valor nem nome da loja. */}
+        {/* Mercado: a lista do que falta comprar e a leitura do cupom.
+            
+            Era um botão só, "Gasto pelo QR code", e a lista de compras morava
+            na aba Mais — duas metades da mesma compra em lugares diferentes.
+            O cupom continua fazendo o que fazia: lê o QR, busca os itens na
+            Receita e grava o gasto sem digitar valor nem nome da loja. */}
         <Button
-          label="Gasto pelo QR code da nota"
-          icon="qr-code-outline"
+          label="Mercado"
+          icon="basket-outline"
           variant="secondary"
           full
-          onPress={() => navigation.navigate('LeitorNota')}
+          onPress={() => navigation.navigate('Mercado')}
         />
 
         <Card padded={false}>
@@ -463,6 +467,26 @@ export function FinanceiroScreen({ navigation }: Props) {
               <Txt variant="bodyMedium">Patrimônio</Txt>
               <Txt variant="caption" color={colors.onSurfaceMuted}>
                 Casa, moto e outros bens
+              </Txt>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
+          </Pressable>
+
+          {/* Wishlist perdeu a aba "Mais" e veio pra cá, ao lado do
+              patrimônio: o que você tem e o que você quer ter são a mesma
+              conversa, e as duas são sobre dinheiro. */}
+          <View style={styles.divisorLinha} />
+          <Pressable
+            style={({ pressed }) => [styles.patrimonioRow, pressed && { backgroundColor: colors.surfaceHigh }]}
+            onPress={() => navigation.navigate('Wishlist')}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir wishlist"
+          >
+            <IconBadge icon="bookmark" color={colors.violet} size={38} />
+            <View style={styles.flex}>
+              <Txt variant="bodyMedium">Wishlist</Txt>
+              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                O que quero comprar
               </Txt>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
@@ -779,6 +803,7 @@ const criarEstilos = (colors: Paleta) =>
   mesNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   fluxo: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg },
   fluxoItem: { flex: 1, gap: 2 },
+  divisorLinha: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant },
   sobra: { marginTop: spacing.lg },
   fluxoLabel: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   divisorV: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.outlineVariant },

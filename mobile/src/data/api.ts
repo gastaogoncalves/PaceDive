@@ -97,6 +97,23 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 12000);
+
+  // O token é lido UMA vez, aqui, e é este valor que julga a resposta lá
+  // embaixo. Ler de novo na hora da resposta era uma corrida de verdade, e era
+  // ela que derrubava a sessão a cada abertura do app:
+  //
+  //   1. o TemaProvider pede /api/settings no boot, antes de a sessão ser
+  //      restaurada do cofre — requisição SEM token;
+  //   2. o servidor responde 401, corretamente;
+  //   3. nesse meio tempo a sessão termina de ser restaurada;
+  //   4. o 401 chega, o código relia `tokenAtual()`, via um token, e concluía
+  //      "a sessão expirou" — apagando o cofre e jogando pra tela de login.
+  //
+  // Daí o sintoma: abria, parecia que ia, e voltava pro login. E o servidor
+  // nunca tinha recusado sessão nenhuma — havia 18 sessões válidas no banco,
+  // uma por vez que isso aconteceu.
+  const tokenUsado = tokenAtual();
+
   try {
     const res = await fetch(`${API_URL}${path}`, {
       ...options,
@@ -107,7 +124,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
         // Identifica QUEM está pedindo. Sem ele a API recusa: o padrão antigo
         // de cair no perfil 1 era o que deixava os dados abertos a qualquer um
         // que tivesse a chave do app.
-        ...(tokenAtual() ? { 'x-profile-token': tokenAtual()! } : {}),
+        ...(tokenUsado ? { 'x-profile-token': tokenUsado } : {}),
         ...options.headers,
       },
     });
@@ -115,14 +132,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       const body = await res.text().catch(() => '');
 
       if (res.status === 401) {
-        // São dois 401 diferentes: a sessão do perfil caiu, ou a chave do
-        // aplicativo está errada. Só o primeiro tem conserto por aqui, e é o
-        // que acontece de verdade no dia a dia.
-        if (tokenAtual() !== null) {
+        // Só derruba a sessão se ESTA requisição tiver levado um token. 401 de
+        // requisição que saiu sem token não diz nada sobre a sessão — diz que
+        // ela ainda não tinha sido restaurada.
+        if (tokenUsado !== null) {
           aoPerderSessao?.();
           throw new Error('Sua sessão expirou. Entre de novo.');
         }
-        throw new Error('Chave de API inválida — confira o .env do app.');
+        throw new Error('Faça login para continuar.');
       }
 
       if (res.status === 429) {

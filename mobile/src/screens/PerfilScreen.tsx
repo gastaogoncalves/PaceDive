@@ -46,7 +46,7 @@ export function PerfilScreen() {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { profile, sair } = useAuth();
-  const { settings: aparencia, atualizar: atualizarAparencia } = useTema();
+  const { atualizar: atualizarAparencia } = useTema();
   const { data, primeiraCarga, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
   const [nome, setNome] = useState('');
   const [orcamento, setOrcamento] = useState('');
@@ -252,7 +252,15 @@ A trava não foi ativada.`);
       {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
 
       <PersonalizarPerfil
-        settings={{ ...data, ...aparencia }}
+        // `data` sozinho, e não misturado com o das aparências.
+        //
+        // Eram duas cópias das MESMAS settings, e o espalhamento deixava a
+        // segunda ganhar — inclusive quando ela ainda estava vazia, que é o
+        // estado dela no primeiro desenho da tela. Resultado: o cabeçalho
+        // dizia "Você" e a foto sumia, enquanto o nome certo estava logo ali
+        // no campo embaixo. Aqui `data` é a cópia que a própria tela buscou, e
+        // `onMudar` continua avisando as duas.
+        settings={data}
         onMudar={(patch) => {
           // vai pro contexto: a foto e o tema refletem no app inteiro na hora
           atualizarAparencia(patch);

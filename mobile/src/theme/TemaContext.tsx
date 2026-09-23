@@ -1,9 +1,20 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { construirPaleta, type Paleta } from './paletas';
 import { COR_DO_APP } from './marca';
 import { getSettings, updateSettings } from '../data/api';
+import { useAuth } from '../data/AuthContext';
 import type { Settings, Tema } from '../data/types';
+
+/** A onda de cor que atravessa a tela na troca de tema. */
+export interface Revelacao {
+  /** Onde o dedo tocou, em coordenadas de tela. */
+  x: number;
+  y: number;
+  /** A cor de fundo do tema que está CHEGANDO. */
+  cor: string;
+  tema: Tema;
+}
 
 interface Estado {
   paleta: Paleta;
@@ -11,6 +22,13 @@ interface Estado {
   /** Aplica na hora e persiste depois — a interface não espera a rede. */
   atualizar: (patch: Partial<Settings>) => void;
   recarregar: () => void;
+  /** Troca de tema com animação. `origem` é o ponto tocado. */
+  trocarTema: (tema: Tema, origem?: { x: number; y: number }) => void;
+  revelacao: Revelacao | null;
+  /** Chamado pela animação quando a tela está coberta: é a hora de trocar. */
+  cobrir: () => void;
+  /** Chamado quando a onda termina de sumir. */
+  terminar: () => void;
 }
 
 const VAZIO: Settings = {
@@ -39,9 +57,50 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, []);
 
+  // Só busca quando JÁ EXISTE sessão.
+  //
+  // Antes buscava no primeiro render, antes de a sessão voltar do cofre, e
+  // essa requisição sem token levava um 401 do servidor — 401 legítimo, que o
+  // tratamento de erro confundia com "sessão expirada" e usava pra apagar a
+  // sessão recém-restaurada. Esperar o perfil remove a corrida na origem, e de
+  // quebra o tema carrega sozinho logo depois do login.
+  const { profile } = useAuth();
   useEffect(() => {
-    recarregar();
-  }, [recarregar]);
+    if (profile) recarregar();
+  }, [profile, recarregar]);
+
+  // A troca de tema é adiada até a tela estar coberta pela onda.
+  //
+  // Trocar na hora do toque e animar depois mostraria a tela nova antes da
+  // animação — a transição viraria enfeite atrasado em vez de transição.
+  const [revelacao, setRevelacao] = useState<Revelacao | null>(null);
+
+  const trocarTema = useCallback(
+    (tema: Tema, origem?: { x: number; y: number }) => {
+      setRevelacao((emCurso) => {
+        if (emCurso) return emCurso; // uma onda por vez
+        const chegando = construirPaleta(COR_DO_APP, tema === 'claro' ? 'light' : 'dark');
+        return {
+          // Sem ponto de origem (teclado, leitor de tela), a onda nasce do
+          // meio da tela: continua legível como transição.
+          x: origem?.x ?? 0,
+          y: origem?.y ?? 0,
+          cor: chegando.surface,
+          tema,
+        };
+      });
+    },
+    [],
+  );
+
+  const cobrir = useCallback(() => {
+    setRevelacao((r) => {
+      if (r) atualizarRef.current({ theme: r.tema });
+      return r;
+    });
+  }, []);
+
+  const terminar = useCallback(() => setRevelacao(null), []);
 
   const atualizar = useCallback((patch: Partial<Settings>) => {
     setSettings((s) => ({ ...s, ...patch }));
@@ -55,22 +114,30 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
       : escolha === 'claro' ? 'light'
       : 'dark';
 
-    // A cor escolhida no Perfil é a SEMENTE da paleta inteira.
+    // A semente vem do CÓDIGO, não das settings.
     //
-    // Antes ela pintava só o nome na tela de perfil — um seletor de cor que
-    // não mudava a cor do app. Agora botão, link, seleção, destaque e o matiz
-    // de todas as superfícies saem dela, e o contraste é refeito e conferido
-    // a cada troca.
-    //
-    // Valor inválido vindo do banco cai no padrão em vez de derrubar o app:
-    // isto roda antes de qualquer tela existir.
-    const escolhida = settings.accentColor;
-    const semente = escolhida && /^#[0-9A-Fa-f]{6}$/.test(escolhida) ? escolhida : COR_DO_APP;
+    // Chegou a sair da cor escolhida no Perfil, e isso foi desfeito a pedido:
+    // a cor do app é decisão de projeto, não preferência de quem usa. O ganho
+    // de virar variável fica de pé — trocar `COR_DO_APP` retinge tudo, com o
+    // contraste refeito sozinho.
+    return construirPaleta(COR_DO_APP, esquema);
+  }, [settings.theme, doSistema]);
 
-    return construirPaleta(semente, esquema);
-  }, [settings.theme, settings.accentColor, doSistema]);
+  // `cobrir` é chamado de dentro de uma animação, e precisa da versão mais
+  // recente de `atualizar` sem se redeclarar a cada render — senão o efeito
+  // que dispara a animação reiniciaria no meio dela.
+  const atualizarRef = useRef(atualizar);
+  useEffect(() => {
+    atualizarRef.current = atualizar;
+  }, [atualizar]);
 
-  return <Ctx.Provider value={{ paleta, settings, atualizar, recarregar }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider
+      value={{ paleta, settings, atualizar, recarregar, trocarTema, revelacao, cobrir, terminar }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useTema(): Estado {

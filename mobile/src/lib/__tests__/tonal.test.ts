@@ -6,8 +6,9 @@
 // pra permitir.
 //
 // Duas perguntas:
-//   1. gerando com a cor de hoje, sai a paleta de hoje? (não era pra mudar nada)
-//   2. gerando com QUALQUER cor, tudo continua legível?
+//   1. gerando com QUALQUER cor, tudo continua legível?
+//   2. a cor de ação continua sendo a única cor de ação, ou alguma categoria
+//      chegou perto demais dela?
 
 import { construirPaleta } from '../../theme/paletas';
 import { COR_DO_APP } from '../../theme/marca';
@@ -26,58 +27,31 @@ for (const hex of ['#AE8FEC', '#F2701C', '#131118', '#FFFFFF', '#000000', '#5FC9
   ok(volta === hex.toUpperCase(), `ida e volta de ${hex}`, `-> ${volta}`);
 }
 
-// ------------------------------------------------- a paleta de hoje não mudou
-const ANTIGA_ESCURA: Record<string, string> = {
-  surface: '#131118',
-  surfaceLow: '#1A1722',
-  surfaceContainer: '#211D2B',
-  surfaceHigh: '#282335',
-  surfaceHighest: '#302B3F',
-  onSurface: '#F3F1F6',
-  onSurfaceVariant: '#B6AEC2',
-  onSurfaceMuted: '#9C95AA',
-  outline: '#7D7691',
-  outlineVariant: '#3A3548',
-  primary: '#AE8FEC',
-  primaryContainer: '#3A2C56',
-};
+// ------------------------------------------------ a cor de ação é só uma
+//
+// Regra do projeto: `primary` é a ÚNICA cor de ação, e as cores de identidade
+// marcam categoria. Se uma categoria chegar perto demais da ação, a bolinha
+// passa a parecer botão — e foi o que quase aconteceu quando o app virou
+// laranja e o laranja de categoria continuou onde estava.
+console.log('\n--- categoria não se confunde com ação ---');
+{
+  const IDENTIDADES = ['blue', 'orange', 'violet', 'green', 'pink', 'warning', 'danger'] as const;
 
-const ANTIGA_CLARA: Record<string, string> = {
-  surface: '#FBF9FE',
-  surfaceLow: '#F3F0F8',
-  surfaceContainer: '#EDE9F4',
-  surfaceHigh: '#E5E0EE',
-  surfaceHighest: '#DCD5E8',
-  onSurface: '#1B1922',
-  onSurfaceVariant: '#494354',
-  onSurfaceMuted: '#5B5568',
-  outline: '#7A7389',
-  outlineVariant: '#CBC4D8',
-  primary: '#6B48B8',
-  primaryContainer: '#E8DCFB',
-};
+  for (const esquema of ['dark', 'light'] as const) {
+    const p = construirPaleta(COR_DO_APP, esquema);
+    const matizDaAcao = paraHsl(p.primary).h;
 
-/** Maior diferença entre canais, de 0 a 255. */
-function distancia(a: string, b: string): number {
-  const canal = (h: string, i: number) => parseInt(h.replace('#', '').slice(i, i + 2), 16);
-  return Math.max(
-    Math.abs(canal(a, 0) - canal(b, 0)),
-    Math.abs(canal(a, 2) - canal(b, 2)),
-    Math.abs(canal(a, 4) - canal(b, 4)),
-  );
-}
+    for (const nome of IDENTIDADES) {
+      const bruto = Math.abs(paraHsl(p[nome]).h - matizDaAcao);
+      const distancia = Math.min(bruto, 360 - bruto); // o círculo fecha em 360
+      ok(distancia >= 20, `${esquema}: ${nome} longe da cor de ação`, `${distancia.toFixed(0)}°`);
+    }
 
-console.log('\n--- com a cor de hoje, sai a paleta de hoje ---');
-for (const [esquema, antiga] of [
-  ['dark', ANTIGA_ESCURA],
-  ['light', ANTIGA_CLARA],
-] as const) {
-  const nova = construirPaleta(COR_DO_APP, esquema) as unknown as Record<string, string>;
-  for (const papel of Object.keys(antiga)) {
-    const d = distancia(nova[papel], antiga[papel]);
-    // 4/255 de folga: o caminho hex -> hsl -> hex arredonda, e o corretor de
-    // contraste pode empurrar um passo de 1% de luminosidade.
-    ok(d <= 4, `${esquema} ${papel}`, `${nova[papel]} vs ${antiga[papel]} (Δ${d})`);
+    // O ícone desenhado DENTRO da cor de categoria é elemento não-textual.
+    for (const nome of IDENTIDADES) {
+      const razao = contraste(p.onIdentity, p[nome]);
+      ok(razao >= 3, `${esquema}: ícone sobre ${nome}`, `${razao.toFixed(2)}:1`);
+    }
   }
 }
 

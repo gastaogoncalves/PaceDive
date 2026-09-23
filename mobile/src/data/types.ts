@@ -83,18 +83,18 @@ export interface Expense {
   type: ExpenseType;
 }
 
+// 'auto' continua no tipo porque existe gravado no banco de quem já escolheu,
+// e ler um valor que o tipo nega quebraria a tela. Ele só não é mais OFERECIDO:
+// escolher entre duas opções é imediato, e a terceira só adiava a escolha.
 export type Tema = 'escuro' | 'claro' | 'auto';
 
-export const TEMAS: Tema[] = ['escuro', 'claro', 'auto'];
+export const TEMAS: Tema[] = ['escuro', 'claro'];
 
 export const TEMA_LABEL: Record<Tema, string> = {
   escuro: 'Escuro',
   claro: 'Claro',
   auto: 'Do sistema',
 };
-
-/** Cores disponíveis pro nome no perfil. */
-export const CORES_PERFIL = ['#AE8FEC', '#7C93F0', '#5FC98F', '#F0A15C', '#F16FA0', '#F3F1F6'];
 
 export interface Settings {
   monthlyBudget: number;

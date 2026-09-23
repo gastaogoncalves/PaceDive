@@ -8,12 +8,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { AvatarPerfil } from '../components';
 import { HojeScreen } from '../screens/HojeScreen';
 import { TarefasScreen } from '../screens/TarefasScreen';
+import { MercadoScreen } from '../screens/MercadoScreen';
 import { RotinaScreen } from '../screens/RotinaScreen';
 import { TreinoScreen } from '../screens/TreinoScreen';
 import { BancoExerciciosScreen } from '../screens/BancoExerciciosScreen';
 import { FinanceiroScreen } from '../screens/FinanceiroScreen';
 import { PatrimonioScreen } from '../screens/PatrimonioScreen';
-import { MaisScreen } from '../screens/MaisScreen';
 import { CalendarioScreen } from '../screens/CalendarioScreen';
 import { ComprasScreen } from '../screens/ComprasScreen';
 import { LeitorNotaScreen } from '../screens/LeitorNotaScreen';
@@ -25,7 +25,7 @@ import { radius, spacing, type, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import type {
   FinanceiroStackParamList,
-  MaisStackParamList,
+  TarefasStackParamList,
   RootStackParamList,
   RootTabParamList,
   RotinaStackParamList,
@@ -33,7 +33,7 @@ import type {
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<RootTabParamList>();
-const MaisStack = createNativeStackNavigator<MaisStackParamList>();
+const TarefasStack = createNativeStackNavigator<TarefasStackParamList>();
 const RotinaStack = createNativeStackNavigator<RotinaStackParamList>();
 const FinanceiroStack = createNativeStackNavigator<FinanceiroStackParamList>();
 
@@ -63,18 +63,18 @@ const criarHeaderOptions = (colors: Paleta) =>
     headerRightContainerStyle: { paddingRight: spacing.lg },
   }) as const;
 
-function MaisNavigator() {
+function TarefasNavigator() {
   const colors = useCores();
   const headerOptions = criarHeaderOptions(colors);
   return (
-    <MaisStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
-      <MaisStack.Screen name="MaisHome" component={MaisScreen} options={{ title: 'Mais' }} />
-      <MaisStack.Screen name="Compras" component={ComprasScreen} options={{ title: 'Lista de compras' }} />
-      <MaisStack.Screen name="LeitorNota" component={LeitorNotaScreen} options={{ title: 'Ler nota fiscal' }} />
-      <MaisStack.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Wishlist' }} />
-      <MaisStack.Screen name="Calendario" component={CalendarioScreen} options={{ title: 'Calendário' }} />
-      <MaisStack.Screen name="Notas" component={NotasScreen} options={{ title: 'Notas' }} />
-    </MaisStack.Navigator>
+    <TarefasStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
+      <TarefasStack.Screen name="TarefasHome" component={TarefasScreen} options={{ title: 'Tarefas' }} />
+      <TarefasStack.Screen
+        name="Calendario"
+        component={CalendarioScreen}
+        options={{ title: 'Calendário' }}
+      />
+    </TarefasStack.Navigator>
   );
 }
 
@@ -109,11 +109,18 @@ function FinanceiroNavigator() {
         component={PatrimonioScreen}
         options={{ title: 'Patrimônio' }}
       />
+      <FinanceiroStack.Screen name="Mercado" component={MercadoScreen} options={{ title: 'Mercado' }} />
+      <FinanceiroStack.Screen
+        name="Compras"
+        component={ComprasScreen}
+        options={{ title: 'Lista de compras' }}
+      />
       <FinanceiroStack.Screen
         name="LeitorNota"
         component={LeitorNotaScreen}
-        options={{ title: 'Gasto pelo QR code' }}
+        options={{ title: 'Ler cupom fiscal' }}
       />
+      <FinanceiroStack.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Wishlist' }} />
       <FinanceiroStack.Screen
         name="Grafico"
         component={GraficoScreen}
@@ -128,7 +135,7 @@ const ICONS: Record<keyof RootTabParamList, [keyof typeof Ionicons.glyphMap, key
   Tarefas: ['checkbox', 'checkbox-outline'],
   Rotina: ['barbell', 'barbell-outline'],
   Financeiro: ['wallet', 'wallet-outline'],
-  Mais: ['ellipsis-horizontal-circle', 'ellipsis-horizontal-circle-outline'],
+  Notas: ['document-text', 'document-text-outline'],
 };
 
 // Tab bar em vez de stack puro: antes, ir de Tarefas a Financeiro exigia voltar
@@ -175,11 +182,11 @@ function Abas() {
         })}
       >
         {/* Hoje no CENTRO: é a tela mais usada e fica no alcance do polegar */}
-        <Tab.Screen name="Tarefas" component={TarefasScreen} />
+        <Tab.Screen name="Tarefas" component={TarefasNavigator} options={{ headerShown: false }} />
         <Tab.Screen name="Rotina" component={RotinaNavigator} options={{ headerShown: false }} />
         <Tab.Screen name="Home" component={HojeScreen} options={{ headerShown: false }} />
         <Tab.Screen name="Financeiro" component={FinanceiroNavigator} options={{ headerShown: false }} />
-      <Tab.Screen name="Mais" component={MaisNavigator} options={{ headerShown: false }} />
+        <Tab.Screen name="Notas" component={NotasScreen} />
     </Tab.Navigator>
   );
 }

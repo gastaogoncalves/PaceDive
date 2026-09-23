@@ -129,7 +129,9 @@ export const TONS_ESCUROS: Record<string, Tom> = {
   onSurfaceMuted: { s: 0.11, l: 0.625 },
   outline: { s: 0.109, l: 0.516 },
   outlineVariant: { s: 0.152, l: 0.245 },
-  primary: { s: 0.71, l: 0.743 },
+  // Claro o bastante pra ser cor de ação sobre fundo escuro sem ofuscar, e
+  // saturado o bastante pra continuar sendo LARANJA e não pêssego.
+  primary: { s: 0.85, l: 0.66 },
   primaryContainer: { s: 0.323, l: 0.255 },
   onPrimaryContainer: { s: 0.857, l: 0.89 },
 };
@@ -145,10 +147,15 @@ export const TONS_CLAROS: Record<string, Tom> = {
   onSurfaceMuted: { s: 0.101, l: 0.371 },
   outline: { s: 0.087, l: 0.494 },
   outlineVariant: { s: 0.204, l: 0.808 },
-  // No claro a primária é bem mais dessaturada que no escuro, e não é
-  // capricho: cor escurecida com saturação cheia fica dura, e esta é usada em
-  // botão cheio, atrás de texto branco.
-  primary: { s: 0.441, l: 0.502 },
+  // No claro a primária é obrigatoriamente ESCURA, e isso não é escolha: cor
+  // quente só alcança 4,5:1 sobre um fundo quase branco lá embaixo na
+  // luminosidade. Laranja escuro é laranja queimado.
+  //
+  // A saturação, porém, tem que ser ALTA justamente aqui. Escurecer laranja
+  // com pouca saturação dá barro — foi o que saiu com o valor herdado do roxo
+  // (0.441, que virava #895635). Com 0.75 o mesmo tom fica terracota, que
+  // ainda se lê como a cor da marca.
+  primary: { s: 0.75, l: 0.38 },
   primaryContainer: { s: 0.795, l: 0.924 },
   onPrimaryContainer: { s: 0.664, l: 0.21 },
 };

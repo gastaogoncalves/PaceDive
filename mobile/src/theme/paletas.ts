@@ -50,10 +50,15 @@ export interface Paleta {
 // continuar passando em contraste no seu fundo.
 const IDENTIDADE_ESCURA = {
   success: '#5FC98F',
-  warning: '#F0A15C',
+  // Âmbar, e não laranja: com a cor do app virando laranja, o laranja de
+  // categoria ficou a um passo da cor de ação (#F29A5F contra #F0A15C — a
+  // mesma cor, na prática). A regra do projeto é que a cor de ação seja única,
+  // e uma bolinha de categoria indistinguível de um botão quebra as duas
+  // pontas: parece clicável e deixa de identificar.
+  warning: '#E8CD5E',
   danger: '#F0707E',
   blue: '#7C93F0',
-  orange: '#F0A15C',
+  orange: '#E8CD5E',
   violet: '#A98CE8',
   green: '#5FC98F',
   pink: '#F16FA0',
@@ -62,10 +67,11 @@ const IDENTIDADE_ESCURA = {
 
 const IDENTIDADE_CLARA = {
   success: '#1F7A4D',
-  warning: '#8A5210',
+  // Mesmo afastamento do tema escuro: âmbar, longe do terracota da ação.
+  warning: '#7F680A',
   danger: '#B3261E',
   blue: '#3B57C4',
-  orange: '#9A5A12',
+  orange: '#7F680A',
   violet: '#6B48B8',
   green: '#1F7A4D',
   pink: '#B03060',
