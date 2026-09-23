@@ -109,7 +109,7 @@ export function NotasScreen() {
                 accessibilityLabel={`Abrir nota ${note.title}`}
               >
                 <View style={styles.noteHead}>
-                  <View style={[styles.dot, { backgroundColor: catColor[note.category] }]} />
+                  <View style={[styles.dot, { backgroundColor: catColor(colors)[note.category] }]} />
                   <Txt variant="subheading" style={styles.flex} numberOfLines={1}>
                     {note.title}
                   </Txt>
@@ -194,7 +194,7 @@ function NoteSheet({
               <Chip
                 key={c}
                 label={CATEGORY_LABEL[c]}
-                dotColor={catColor[c]}
+                dotColor={catColor(colors)[c]}
                 selected={category === c}
                 onPress={() => setCategory(c)}
               />

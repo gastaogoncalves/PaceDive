@@ -1,4 +1,4 @@
-export { colors, blockColor, catColor, eventColor, onIdentity } from './colors';
+export { catColor, eventColor } from './colors';
 export { type, fontFamily } from './typography';
 export { spacing, radius, touch } from './spacing';
 export { TemaProvider, useTema, useCores } from './TemaContext';

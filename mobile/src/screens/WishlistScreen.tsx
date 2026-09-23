@@ -210,7 +210,7 @@ export function WishlistScreen() {
           accessibilityLabel={`Adicionar opção em ${w.title}`}
         >
           <Ionicons name="add" size={16} color={colors.primary} />
-          <Txt variant="caption" color={colors.primary}>
+          <Txt variant="caption" color={colors.primaryText}>
             Adicionar link / preço
           </Txt>
         </Pressable>

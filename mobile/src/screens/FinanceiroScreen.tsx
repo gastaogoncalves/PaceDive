@@ -335,7 +335,7 @@ export function FinanceiroScreen({ navigation }: Props) {
               {loading && <ActivityIndicator size="small" color={colors.onSurfaceMuted} />}
             </View>
             {mes !== mesAtual() && (
-              <Txt variant="caption" color={colors.primary} center>
+              <Txt variant="caption" color={colors.primaryText} center>
                 voltar pro mês atual
               </Txt>
             )}
@@ -415,7 +415,7 @@ export function FinanceiroScreen({ navigation }: Props) {
                   accessibilityLabel="Abrir gráficos em tela cheia"
                   style={styles.expandir}
                 >
-                  <Txt variant="caption" color={colors.primary}>
+                  <Txt variant="caption" color={colors.primaryText}>
                     Ver detalhe
                   </Txt>
                   <Ionicons name="expand-outline" size={14} color={colors.primary} />

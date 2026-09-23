@@ -180,7 +180,7 @@ export function ResumoAcademia({ logs, onRegistrar, onApagar, onAbrir }: Props) 
       )}
 
       <Pressable onPress={onAbrir} hitSlop={8} accessibilityRole="button" style={styles.verTreino}>
-        <Txt variant="caption" color={colors.primary}>
+        <Txt variant="caption" color={colors.primaryText}>
           Ver os exercícios
         </Txt>
         <Ionicons name="chevron-forward" size={14} color={colors.primary} />

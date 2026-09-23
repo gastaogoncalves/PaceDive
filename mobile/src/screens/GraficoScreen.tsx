@@ -6,8 +6,7 @@ import { Banner, Card, Chip, Loading, Screen, SectionLabel, Txt } from '../compo
 import {
   AreaGradiente,
   BarrasGradiente,
-  COR_ENTRADA,
-  COR_SAIDA,
+  coresDeFluxo,
   LegendaSeries,
   LinhaLegenda,
   Rosca,
@@ -50,6 +49,7 @@ export function GraficoScreen({ route }: Props) {
   const [largura, setLargura] = useState(0);
   const [diaTocado, setDiaTocado] = useState<number | null>(null);
   const [mesTocado, setMesTocado] = useState<number | null>(null);
+  const fluxo = coresDeFluxo(colors);
 
   const buscar = useCallback(
     async () => ({
@@ -66,15 +66,18 @@ export function GraficoScreen({ route }: Props) {
 
   // Uma paleta por categoria, estável: a cor tem que ser a mesma toda vez que
   // você abre a tela, senão a legenda precisa ser relida do zero a cada visita.
+  // Todas vêm da paleta ativa: os literais que estavam aqui eram tons do tema
+  // escuro, que sobre o fundo branco perdiam contraste — e dois deles viraram
+  // a mesma cor quando o app ficou laranja.
   const cores = useMemo(
     () => [
       colors.primary,
-      COR_SAIDA,
-      '#4FA3C7',
-      '#C75C8A',
-      '#5FA872',
-      COR_ENTRADA,
-      '#C7A233',
+      colors.blue,
+      colors.green,
+      colors.pink,
+      colors.violet,
+      colors.warning,
+      colors.danger,
       colors.onSurfaceMuted,
     ],
     [colors],
@@ -105,7 +108,7 @@ export function GraficoScreen({ route }: Props) {
   const series: Serie[] = [
     {
       nome: 'Saídas',
-      cor: COR_SAIDA,
+      cor: fluxo.saida,
       pontos: resumo.map((r) => ({
         rotulo: MESES[Number(r.mes.slice(5, 7)) - 1],
         valor: r.saidas,
@@ -114,7 +117,7 @@ export function GraficoScreen({ route }: Props) {
     },
     {
       nome: 'Entradas',
-      cor: COR_ENTRADA,
+      cor: fluxo.entrada,
       pontos: resumo.map((r) => ({
         rotulo: MESES[Number(r.mes.slice(5, 7)) - 1],
         valor: r.entradas,
@@ -275,7 +278,7 @@ export function GraficoScreen({ route }: Props) {
             )}
           </View>
 
-          <LegendaSeries series={[{ nome: 'Saídas', cor: COR_SAIDA }, { nome: 'Entradas', cor: COR_ENTRADA }]} />
+          <LegendaSeries series={[{ nome: 'Saídas', cor: fluxo.saida }, { nome: 'Entradas', cor: fluxo.entrada }]} />
         </Card>
       )}
     </Screen>

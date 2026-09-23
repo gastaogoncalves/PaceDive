@@ -43,7 +43,9 @@ export function Button({
   const fg = {
     primary: colors.onPrimary,
     secondary: colors.onSurface,
-    ghost: colors.primary,
+    // O fantasma é TEXTO sobre a superfície, então vai no tom legível da
+    // marca, e não no vivo — que é calibrado pra ícone e preenchimento.
+    ghost: colors.primaryText,
     danger: colors.danger,
   }[variant];
 

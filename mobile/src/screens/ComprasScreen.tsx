@@ -235,7 +235,7 @@ export function ComprasScreen() {
           <SectionLabel
             right={
               <Pressable onPress={limparComprados} hitSlop={10} accessibilityRole="button">
-                <Txt variant="caption" color={colors.primary}>
+                <Txt variant="caption" color={colors.primaryText}>
                   Limpar
                 </Txt>
               </Pressable>

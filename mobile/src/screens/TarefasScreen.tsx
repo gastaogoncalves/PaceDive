@@ -208,7 +208,7 @@ export function TarefasScreen() {
                           {task.title}
                         </Txt>
                         <View style={styles.meta}>
-                          <View style={[styles.dot, { backgroundColor: catColor[cat] }]} />
+                          <View style={[styles.dot, { backgroundColor: catColor(colors)[cat] }]} />
                           <Txt
                             variant="caption"
                             color={isOverdue(task.dueDate, task.done) ? colors.danger : colors.onSurfaceMuted}
@@ -295,7 +295,7 @@ function TaskSheet({ task, visible, onClose, onSave }: SheetProps) {
               <Chip
                 key={c}
                 label={CATEGORY_LABEL[c]}
-                dotColor={catColor[c]}
+                dotColor={catColor(colors)[c]}
                 selected={category === c}
                 onPress={() => setCategory(c)}
               />

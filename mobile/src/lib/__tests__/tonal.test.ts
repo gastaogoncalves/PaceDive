@@ -89,19 +89,41 @@ for (const semente of SEMENTES) {
     const etiqueta = `${semente} ${esquema}`;
 
     for (const fundo of SUPERFICIES) {
-      for (const texto of ['onSurface', 'onSurfaceVariant', 'onSurfaceMuted', 'primary'] as const) {
+      // `primary` NÃO entra aqui: ele é elemento não-textual (ícone, linha de
+      // gráfico, aba ativa, preenchimento), e o piso dele é 3:1, conferido
+      // logo abaixo. Quem carrega texto pequeno na cor da marca é o
+      // `primaryText`.
+      for (const texto of ['onSurface', 'onSurfaceVariant', 'onSurfaceMuted', 'primaryText'] as const) {
         const razao = contraste(p[texto], p[fundo]);
         piorTexto = Math.min(piorTexto, razao);
         ok(razao >= 4.5, `${etiqueta}: ${texto} sobre ${fundo}`, `${razao.toFixed(2)}:1`);
       }
 
-      const contorno = contraste(p.outline, p[fundo]);
-      piorObjeto = Math.min(piorObjeto, contorno);
-      ok(contorno >= 3, `${etiqueta}: outline sobre ${fundo}`, `${contorno.toFixed(2)}:1`);
+      for (const objeto of ['outline', 'primary'] as const) {
+        const razao = contraste(p[objeto], p[fundo]);
+        piorObjeto = Math.min(piorObjeto, razao);
+        ok(razao >= 3, `${etiqueta}: ${objeto} sobre ${fundo}`, `${razao.toFixed(2)}:1`);
+      }
     }
 
     const sobreBotao = contraste(p.onPrimary, p.primary);
     ok(sobreBotao >= 4.5, `${etiqueta}: onPrimary sobre primary`, `${sobreBotao.toFixed(2)}:1`);
+
+    // A cor da marca tem que continuar sendo A COR DA MARCA.
+    //
+    // O teste anterior só cobrava legibilidade, e legibilidade sozinha aceita
+    // um laranja escurecido até virar marrom — foi o que aconteceu. Aqui a
+    // saturação é o piso: se algum ajuste futuro de contraste lavar a cor, cai.
+    // A comparação é com a SEMENTE, não com um piso absoluto: semente
+    // acinzentada deve continuar acinzentada, e a regra é o generator não
+    // LAVAR a cor que recebeu.
+    const daSemente = paraHsl(semente).s;
+    const viva = paraHsl(p.primary).s;
+    ok(
+      viva >= Math.min(daSemente, 0.85) * 0.85,
+      `${etiqueta}: a primária não foi lavada`,
+      `semente s=${daSemente.toFixed(2)} -> s=${viva.toFixed(2)}`,
+    );
 
     const noContainer = contraste(p.onPrimaryContainer, p.primaryContainer);
     ok(noContainer >= 4.5, `${etiqueta}: onPrimaryContainer sobre primaryContainer`, `${noContainer.toFixed(2)}:1`);

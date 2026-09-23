@@ -18,7 +18,7 @@ interface Props {
 export function Banner({ tone = 'warning', message, onDismiss, onRetry }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
-  const color = { warning: colors.warning, danger: colors.danger, info: colors.primary }[tone];
+  const color = { warning: colors.warning, danger: colors.danger, info: colors.primaryText }[tone];
   const icon = {
     warning: 'cloud-offline-outline',
     danger: 'alert-circle-outline',

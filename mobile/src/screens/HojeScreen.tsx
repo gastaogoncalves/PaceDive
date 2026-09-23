@@ -132,7 +132,7 @@ export function HojeScreen({ navigation }: Props) {
       <SectionLabel
         right={
           <Pressable onPress={() => navigation.navigate('Tarefas')} hitSlop={10}>
-            <Txt variant="caption" color={colors.primary}>
+            <Txt variant="caption" color={colors.primaryText}>
               Ver todas
             </Txt>
           </Pressable>
@@ -163,7 +163,7 @@ export function HojeScreen({ navigation }: Props) {
                     {t.title}
                   </Txt>
                   <View style={styles.metaRow}>
-                    <View style={[styles.dot, { backgroundColor: catColor[t.category] }]} />
+                    <View style={[styles.dot, { backgroundColor: catColor(colors)[t.category] }]} />
                     <Txt
                       variant="caption"
                       color={isOverdue(t.dueDate, t.done) ? colors.danger : colors.onSurfaceMuted}
@@ -182,7 +182,7 @@ export function HojeScreen({ navigation }: Props) {
       <SectionLabel
         right={
           <Pressable onPress={() => navigation.navigate('Tarefas', { screen: 'Calendario' })} hitSlop={10}>
-            <Txt variant="caption" color={colors.primary}>
+            <Txt variant="caption" color={colors.primaryText}>
               Calendário
             </Txt>
           </Pressable>
@@ -198,7 +198,7 @@ export function HojeScreen({ navigation }: Props) {
           <View style={styles.list}>
             {nextEvents.map((e) => (
               <View key={e.id} style={styles.eventRow}>
-                <View style={[styles.rail, { backgroundColor: eventColor[e.type] }]} />
+                <View style={[styles.rail, { backgroundColor: eventColor(colors)[e.type] }]} />
                 <View style={styles.taskText}>
                   <Txt variant="bodyMedium" numberOfLines={1}>
                     {e.title}

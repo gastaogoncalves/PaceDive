@@ -106,11 +106,6 @@ export function ateContrastar(
   return direcao > 0 ? '#FFFFFF' : '#000000';
 }
 
-/** Preto ou branco sobre a cor — o que enxergar melhor. */
-export function tintaSobre(fundo: string, escuro: string, claro: string): string {
-  return contraste(escuro, fundo) >= contraste(claro, fundo) ? escuro : claro;
-}
-
 // Saturação e luminosidade de cada papel, medidas da paleta que foi desenhada
 // e auditada à mão. O matiz saiu porque agora vem da semente.
 interface Tom {
@@ -119,45 +114,49 @@ interface Tom {
 }
 
 export const TONS_ESCUROS: Record<string, Tom> = {
-  surface: { s: 0.171, l: 0.08 },
-  surfaceLow: { s: 0.193, l: 0.112 },
-  surfaceContainer: { s: 0.194, l: 0.141 },
-  surfaceHigh: { s: 0.205, l: 0.173 },
-  surfaceHighest: { s: 0.189, l: 0.208 },
-  onSurface: { s: 0.217, l: 0.955 },
-  onSurfaceVariant: { s: 0.141, l: 0.722 },
-  onSurfaceMuted: { s: 0.11, l: 0.625 },
-  outline: { s: 0.109, l: 0.516 },
-  outlineVariant: { s: 0.152, l: 0.245 },
-  // Claro o bastante pra ser cor de ação sobre fundo escuro sem ofuscar, e
-  // saturado o bastante pra continuar sendo LARANJA e não pêssego.
-  primary: { s: 0.85, l: 0.66 },
-  primaryContainer: { s: 0.323, l: 0.255 },
-  onPrimaryContainer: { s: 0.857, l: 0.89 },
+  surface: { s: 0.08, l: 0.07 },
+  surfaceLow: { s: 0.08, l: 0.1 },
+  surfaceContainer: { s: 0.07, l: 0.13 },
+  surfaceHigh: { s: 0.07, l: 0.16 },
+  surfaceHighest: { s: 0.06, l: 0.2 },
+  onSurface: { s: 0.08, l: 0.96 },
+  onSurfaceVariant: { s: 0.06, l: 0.74 },
+  onSurfaceMuted: { s: 0.05, l: 0.64 },
+  outline: { s: 0.05, l: 0.52 },
+  outlineVariant: { s: 0.06, l: 0.24 },
+  primary: { s: 0.85, l: 0.63 },
+  primaryContainer: { s: 0.45, l: 0.22 },
+  onPrimaryContainer: { s: 0.85, l: 0.88 },
 };
 
+// O fundo é branco e cinza claro, e o laranja aparece pouco.
+//
+// Esta tabela já foi de um creme alaranjado: as superfícies saíam com a
+// saturação do matiz da marca, e o app inteiro ficava com cara de tingido. As
+// referências (Inter, Strava) fazem o contrário — a tela é branca, os cartões
+// são cinza quase branco, o texto é quase preto, e o laranja aparece em
+// poucos lugares: um ícone, a linha do gráfico, a aba ativa, um número em
+// destaque. A cor vale justamente por ser rara.
+//
+// A saturação baixíssima que sobrou (0.05) não é enfeite: um cinza com um fio
+// do matiz da marca é o que diferencia um cinza escolhido de um cinza de
+// sistema operacional.
 export const TONS_CLAROS: Record<string, Tom> = {
-  surface: { s: 0.714, l: 0.986 },
-  surfaceLow: { s: 0.364, l: 0.957 },
-  surfaceContainer: { s: 0.333, l: 0.935 },
-  surfaceHigh: { s: 0.292, l: 0.906 },
-  surfaceHighest: { s: 0.292, l: 0.873 },
-  onSurface: { s: 0.153, l: 0.116 },
-  onSurfaceVariant: { s: 0.113, l: 0.296 },
-  onSurfaceMuted: { s: 0.101, l: 0.371 },
-  outline: { s: 0.087, l: 0.494 },
-  outlineVariant: { s: 0.204, l: 0.808 },
-  // No claro a primária é obrigatoriamente ESCURA, e isso não é escolha: cor
-  // quente só alcança 4,5:1 sobre um fundo quase branco lá embaixo na
-  // luminosidade. Laranja escuro é laranja queimado.
-  //
-  // A saturação, porém, tem que ser ALTA justamente aqui. Escurecer laranja
-  // com pouca saturação dá barro — foi o que saiu com o valor herdado do roxo
-  // (0.441, que virava #895635). Com 0.75 o mesmo tom fica terracota, que
-  // ainda se lê como a cor da marca.
-  primary: { s: 0.75, l: 0.38 },
-  primaryContainer: { s: 0.795, l: 0.924 },
-  onPrimaryContainer: { s: 0.664, l: 0.21 },
+  surface: { s: 0, l: 1 },
+  surfaceLow: { s: 0.06, l: 0.975 },
+  surfaceContainer: { s: 0.06, l: 0.962 },
+  surfaceHigh: { s: 0.06, l: 0.94 },
+  surfaceHighest: { s: 0.06, l: 0.915 },
+  onSurface: { s: 0.1, l: 0.09 },
+  onSurfaceVariant: { s: 0.06, l: 0.32 },
+  onSurfaceMuted: { s: 0.05, l: 0.42 },
+  outline: { s: 0.05, l: 0.55 },
+  outlineVariant: { s: 0.06, l: 0.88 },
+  // Vivo, e é o ponto. Ele não precisa mais escurecer até virar terracota
+  // porque deixou de carregar texto pequeno — isso passou pro `primaryText`.
+  primary: { s: 0.89, l: 0.48 },
+  primaryContainer: { s: 0.85, l: 0.92 },
+  onPrimaryContainer: { s: 0.9, l: 0.27 },
 };
 
 /** Piso da WCAG 2.2: texto 4.5:1, elemento não-textual 3:1. */
@@ -176,6 +175,19 @@ export interface FamiliaDeCor {
   outline: string;
   outlineVariant: string;
   primary: string;
+  /**
+   * A marca quando ela é TEXTO pequeno — um link, um rótulo, um valor.
+   *
+   * Existe porque um tom não dá conta dos dois papéis. Elemento não-textual
+   * (ícone, linha de gráfico, aba ativa, preenchimento) passa com 3:1; texto
+   * pequeno exige 4,5:1. Forçar o mesmo tom a atender os dois obriga o laranja
+   * a escurecer até virar terracota — que foi exatamente o que aconteceu, e o
+   * que fez o app parecer tingido de barro.
+   *
+   * Separados, cada um vai ao seu limite: `primary` fica vivo, `primaryText`
+   * fica legível, e quase nunca aparece, porque texto laranja é raro.
+   */
+  primaryText: string;
   onPrimary: string;
   primaryContainer: string;
   onPrimaryContainer: string;
@@ -224,17 +236,38 @@ export function construirFamilia(semente: string, esquema: 'dark' | 'light'): Fa
   // escurecida com saturação cheia fica dura. Semente já dessaturada passa
   // inteira: o mínimo preserva um marrom acinzentado em vez de inventar
   // vivacidade que ninguém pediu.
-  const primary = ateContrastar(
-    { h, s: Math.min(satSemente, tons.primary.s), l: tons.primary.l },
-    piorFundo,
-    MINIMO_TEXTO,
-    paraTexto,
-  );
+  // A primária é medida como ELEMENTO (3:1), não como texto.
+  //
+  // É o que a regra permite e o que as referências fazem: laranja em ícone,
+  // linha de gráfico, aba ativa e preenchimento. Com o piso de texto (4,5:1)
+  // ela era empurrada até o terracota, e o app perdia a cor da marca pra
+  // atender um requisito que não se aplicava àquele uso.
+  const tomDaMarca = { h, s: Math.min(satSemente, tons.primary.s), l: tons.primary.l };
+  const primary = ateContrastar(tomDaMarca, piorFundo, MINIMO_OBJETO, paraTexto);
 
-  // Sobre a primária (fundo de botão) vai tinta escura ou branca — a que
-  // enxergar melhor. Não existe escolha fixa: roxo claro pede tinta escura,
-  // roxo escuro pede branca.
-  const onPrimary = tintaSobre(primary, paraHex({ h, s: 0.18, l: 0.1 }), '#FFFFFF');
+  // E o tom de TEXTO parte do mesmo lugar, indo até 4,5:1.
+  const primaryText = ateContrastar(tomDaMarca, piorFundo, MINIMO_TEXTO, paraTexto);
+
+  // A tinta sobre a primária é CALCULADA, e nos DOIS sentidos.
+  //
+  // Escolher a melhor entre preto e branco parece suficiente e não é: para
+  // cores de luminosidade média nenhuma das duas alcança 4,5:1 (o melhor caso
+  // dava 4,29:1) e o botão saía com texto abaixo do piso sem nada acusar.
+  //
+  // Tentar um sentido só também não serve — foi a segunda tentativa, e errava
+  // feio: luminância não diz de que lado está a folga. O laranja #DE5F0D tem
+  // luminância baixa (0,22) e mesmo assim pede tinta ESCURA, porque o laranja
+  // é claro para o olho e escuro para a fórmula.
+  //
+  // Então caminha pros dois lados e fica com o que passa. Empatando, ganha a
+  // tinta escura: é o que combina com o resto e o que as referências usam.
+  const tintaEscura = ateContrastar({ h, s: 0.15, l: 0.2 }, primary, MINIMO_TEXTO, -1);
+  const tintaClara = ateContrastar({ h, s: 0.15, l: 0.9 }, primary, MINIMO_TEXTO, 1);
+  const onPrimary =
+    contraste(tintaEscura, primary) >= MINIMO_TEXTO ? tintaEscura
+    : contraste(tintaClara, primary) >= MINIMO_TEXTO ? tintaClara
+    : contraste(tintaEscura, primary) >= contraste(tintaClara, primary) ? tintaEscura
+    : tintaClara;
 
   const primaryContainer = paraHex({ h, ...tons.primaryContainer });
   const onPrimaryContainer = ateContrastar(
@@ -256,6 +289,7 @@ export function construirFamilia(semente: string, esquema: 'dark' | 'light'): Fa
     outline,
     outlineVariant,
     primary,
+    primaryText,
     onPrimary,
     primaryContainer,
     onPrimaryContainer,

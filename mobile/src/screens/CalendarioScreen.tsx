@@ -112,7 +112,7 @@ export function CalendarioScreen() {
                   <View key={e.id}>
                     {i > 0 && <View style={styles.divider} />}
                     <View style={styles.row}>
-                      <View style={[styles.rail, { backgroundColor: eventColor[e.type] }]} />
+                      <View style={[styles.rail, { backgroundColor: eventColor(colors)[e.type] }]} />
                       <View style={styles.texts}>
                         <Txt variant="bodyMedium" numberOfLines={2}>
                           {e.title}
@@ -219,7 +219,7 @@ function EventSheet({
               <Chip
                 key={t}
                 label={EVENT_LABEL[t]}
-                dotColor={eventColor[t]}
+                dotColor={eventColor(colors)[t]}
                 selected={type === t}
                 onPress={() => setType(t)}
               />

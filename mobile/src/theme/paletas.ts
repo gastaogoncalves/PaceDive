@@ -24,6 +24,8 @@ export interface Paleta {
   outline: string;
   outlineVariant: string;
   primary: string;
+  /** A marca em texto pequeno — link, rótulo, valor. Ver `tonal.ts`. */
+  primaryText: string;
   onPrimary: string;
   primaryContainer: string;
   onPrimaryContainer: string;

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Txt } from './Txt';
-import { BarrasAgrupadas, COR_ENTRADA, COR_SAIDA, moedaCurta, type Grupo } from './graficos';
+import { BarrasAgrupadas, coresDeFluxo, moedaCurta, type Grupo } from './graficos';
 import { spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { money } from '../lib/date';
@@ -16,8 +16,7 @@ import { money } from '../lib/date';
 //
 // AS CORES NÃO SÃO VERDE/VERMELHO de propósito. É a convenção de finanças,
 // mas é o par que some em deuteranopia — medi ΔE 4.8, abaixo até do piso.
-// Este par é o roxo da marca com âmbar: ΔE 24.7, e combinam com o resto do app.
-export { COR_ENTRADA, COR_SAIDA } from './graficos';
+// O par é laranja e azul, que se separa tanto em matiz quanto em luminosidade.
 
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
@@ -41,6 +40,7 @@ export function GraficoEvolucao({ dados, mesAtivo, onSelecionar }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [largura, setLargura] = useState(0);
+  const fluxo = coresDeFluxo(colors);
 
   if (dados.length === 0) return null;
 
@@ -55,8 +55,8 @@ export function GraficoEvolucao({ dados, mesAtivo, onSelecionar }: Props) {
   const grupos: Grupo[] = dados.map((d) => ({
     rotulo: MES_CURTO[Number(d.mes.slice(5, 7)) - 1],
     barras: [
-      { cor: COR_ENTRADA, valor: d.entradas, previsto: d.previsto },
-      { cor: COR_SAIDA, valor: d.saidas, previsto: d.previsto },
+      { cor: fluxo.entrada, valor: d.entradas, previsto: d.previsto },
+      { cor: fluxo.saida, valor: d.saidas, previsto: d.previsto },
     ],
   }));
 
@@ -64,8 +64,8 @@ export function GraficoEvolucao({ dados, mesAtivo, onSelecionar }: Props) {
     <View>
       <View style={styles.legenda}>
         {[
-          { cor: COR_ENTRADA, rotulo: 'Entrou', linha: false },
-          { cor: COR_SAIDA, rotulo: 'Saiu', linha: false },
+          { cor: fluxo.entrada, rotulo: 'Entrou', linha: false },
+          { cor: fluxo.saida, rotulo: 'Saiu', linha: false },
           { cor: colors.onSurface, rotulo: 'Líquido', linha: true },
         ].map((s) => (
           <View key={s.rotulo} style={styles.legendaItem}>
