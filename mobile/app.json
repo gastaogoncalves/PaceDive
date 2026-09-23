@@ -3,7 +3,7 @@
     "name": "PaceDive",
     "slug": "rotina-app",
     "scheme": "pacedive",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -19,7 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.gat.pacedive",
-      "versionCode": 9,
+      "versionCode": 10,
       "softwareKeyboardLayoutMode": "pan"
     },
     "web": {
@@ -43,11 +43,13 @@
       "expo-secure-store",
       "expo-speech-recognition",
       "./plugins/withReleaseSigning",
-      "expo-web-browser",
       [
         "expo-local-authentication",
-        { "faceIDPermission": "Permite desbloquear o PaceDive com o seu rosto." }
-      ]
+        {
+          "faceIDPermission": "Permite desbloquear o PaceDive com o seu rosto."
+        }
+      ],
+      "@react-native-google-signin/google-signin"
     ],
     "backgroundColor": "#131118",
     "updates": {
