@@ -75,6 +75,15 @@ async function main() {
     const gastosSemSessao = await chamar('/api/expenses');
     ok('o mesmo vale pro financeiro', gastosSemSessao.status === 401, `veio ${gastosSemSessao.status}`);
 
+    console.log('\n--- o proxy da SEFAZ não é de uso livre ---');
+    // Quem extrai a chave do APK nao pode usar o servidor do Gastao pra
+    // consultar nota fiscal: a consulta custa, e quem paga e ele.
+    const proxy = await chamar('/api/nfce', {
+      metodo: 'POST',
+      corpo: { url: 'https://www.nfce.fazenda.sp.gov.br/qrcode?p=1' },
+    });
+    ok('consultar nota sem sessão responde 401', proxy.status === 401, `veio ${proxy.status}`);
+
     console.log('\n--- token inventado não passa ---');
     const tokenFalso = await chamar('/api/tasks', { token: 'a'.repeat(43) });
     ok('token forjado responde 401', tokenFalso.status === 401, `veio ${tokenFalso.status}`);

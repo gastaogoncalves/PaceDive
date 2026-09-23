@@ -19,6 +19,14 @@ export const dynamic = 'force-dynamic';
  * ninguém instalar app novo.
  */
 export const POST = route(async (req) => {
+  // Exige sessão ANTES de qualquer trabalho.
+  //
+  // Sem isso, quem extraísse a chave do APK usava o seu servidor como proxy
+  // gratuito pra consultar nota fiscal na SEFAZ — sem ver dado seu, mas
+  // gastando o seu servidor e batendo na SEFAZ em seu nome. Consulta externa
+  // custa; quem paga é você, então quem manda tem que estar logado.
+  await currentProfileId(req);
+
   const body = await readJson(req);
   const url = str(body, 'url')!;
 
@@ -82,6 +90,8 @@ async function compararComHistorico(
   chaveAtual: string | null,
 ) {
   try {
+    // Aqui o perfil já foi validado na entrada da rota; este try existe pro
+    // caso do BANCO falhar — insight é enfeite, a nota tem que aparecer.
     const profileId = await currentProfileId(req);
     const anteriores = await getDb()
       .select({
