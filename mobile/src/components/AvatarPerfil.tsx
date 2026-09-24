@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Txt } from './Txt';
 import { radius, useCores, useTema } from '../theme';
 import type { Paleta } from '../theme/paletas';
+import { useFotoDePerfil } from '../data/useFoto';
 
 interface Props {
   size?: number;
@@ -24,7 +25,9 @@ export function AvatarPerfil({ size = 34 }: Props) {
   // Vem do contexto, não de um fetch por cabeçalho: era por isso que a foto
   // aparecia numa tela e não em outra — cada avatar buscava por conta própria.
   const { settings } = useTema();
-  const uri = settings.avatarUri;
+  // O que está gravado é um MARCADOR, não um caminho de imagem. Quem resolve
+  // pro arquivo em cache (baixando do servidor quando falta) é o gancho.
+  const uri = useFotoDePerfil(settings.avatarUri);
   const nome = settings.displayName;
 
   const iniciais = (nome || 'V')

@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { Directory, File, Paths } from 'expo-file-system';
+import { guardarFoto, apagarFoto } from '../data/avatar';
+import { useFotoDePerfil } from '../data/useFoto';
 import { Txt } from './Txt';
 import { Card } from './Card';
 import { SectionLabel } from './SectionLabel';
@@ -20,44 +21,10 @@ interface Props {
 // Foto, cor do nome e tema. A foto é só a URI local da galeria: guardar a
 // imagem inteira no banco custaria megabytes por perfil sem ganho nenhum
 // num app de uso pessoal.
-/**
- * Copia a foto escolhida pra uma pasta que é nossa.
- *
- * O seletor de imagem devolve um arquivo no CACHE do app, e cache no Android é
- * exatamente o que o sistema apaga quando o armazenamento aperta. O caminho
- * continuava salvo no banco, apontando pra um arquivo que já não existia — por
- * isso a foto ia embora sozinha depois de uns dias.
- *
- * O nome leva a hora: `expo-image` guarda o que já baixou por URI, e reusar o
- * mesmo nome faria a foto nova aparecer como a antiga.
- */
-async function guardar(origem: string): Promise<string> {
-  try {
-    const destino = new File(Paths.document, `avatar-${Date.now()}.jpg`);
-    new File(origem).copy(destino);
-
-    // Uma foto por vez: as anteriores viram lixo ocupando espaço.
-    for (const item of new Directory(Paths.document).list()) {
-      if (item instanceof File && item.name.startsWith('avatar-') && item.uri !== destino.uri) {
-        try {
-          item.delete();
-        } catch {
-          // arquivo travado por outro processo não impede trocar a foto
-        }
-      }
-    }
-
-    return destino.uri;
-  } catch {
-    // Não deu pra copiar: fica com o arquivo do cache, que é o comportamento
-    // de antes. Some depois, mas é melhor que não trocar a foto agora.
-    return origem;
-  }
-}
-
 export function PersonalizarPerfil({ settings, onMudar }: Props) {
   const colors = useCores();
   const { trocarTema, settings: doTema } = useTema();
+  const foto = useFotoDePerfil(settings.avatarUri);
   const temaAtivo = doTema.theme;
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [escolhendo, setEscolhendo] = useState(false);
@@ -88,9 +55,18 @@ export function PersonalizarPerfil({ settings, onMudar }: Props) {
         mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
-        quality: 0.7,
+        // Qualidade baixa de propósito: é uma miniatura de 68px na tela, e o
+        // que vai pro servidor é o arquivo inteiro. Acima disso seriam
+        // centenas de KB guardados pra desenhar um círculo pequeno.
+        quality: 0.4,
+        base64: true,
       });
-      if (!r.canceled && r.assets[0]) onMudar({ avatarUri: await guardar(r.assets[0].uri) });
+      if (r.canceled || !r.assets[0]?.base64) return;
+
+      await guardarFoto(r.assets[0].base64);
+      // Avisa a tela: o marcador muda e o gancho relê o cache, que acabou de
+      // ser reescrito com a foto nova.
+      onMudar({ avatarUri: `servidor:${Date.now()}` });
     } catch (e) {
       Alert.alert('Não consegui abrir a galeria', e instanceof Error ? e.message : 'Tente de novo.');
     } finally {
@@ -108,8 +84,8 @@ export function PersonalizarPerfil({ settings, onMudar }: Props) {
             accessibilityLabel="Trocar foto de perfil"
             style={styles.avatarBotao}
           >
-            {settings.avatarUri ? (
-              <Image source={{ uri: settings.avatarUri }} style={styles.avatar} contentFit="cover" />
+            {foto ? (
+              <Image source={{ uri: foto }} style={styles.avatar} contentFit="cover" />
             ) : (
               <View style={[styles.avatar, styles.avatarVazio]}>
                 <Txt variant="title" color={colors.onPrimary}>
@@ -138,7 +114,10 @@ export function PersonalizarPerfil({ settings, onMudar }: Props) {
 
         {settings.avatarUri && (
           <Pressable
-            onPress={() => onMudar({ avatarUri: null })}
+            onPress={async () => {
+              await apagarFoto();
+              onMudar({ avatarUri: null });
+            }}
             hitSlop={8}
             accessibilityRole="button"
             style={{ marginTop: spacing.md }}

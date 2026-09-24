@@ -178,7 +178,16 @@ export const settings = pgTable('settings', {
   monthlyBudget: numeric('monthly_budget', { precision: 10, scale: 2 }).notNull().default('2500'),
   displayName: text('display_name').notNull().default(''),
   // personalização do perfil
-  avatarUri: text('avatar_uri'),           // foto da galeria (uri local)
+  // Marcador, não caminho: vale 'servidor' quando existe foto guardada em
+  // `avatarData`. Guardava o caminho do arquivo no aparelho, e era por isso que
+  // a foto sumia ao reinstalar — o caminho continuava no banco, apontando pra
+  // um arquivo que o desinstalador tinha apagado.
+  avatarUri: text('avatar_uri'),
+  // A foto em si, em base64. Fica numa coluna à parte e NÃO sai no GET das
+  // settings: elas são lidas em toda tela, e carregar a imagem junto poria
+  // dezenas de KB em cada leitura. Sai só pela rota própria, uma vez, e o app
+  // guarda em arquivo local depois disso.
+  avatarData: text('avatar_data'),
   accentColor: varchar('accent_color', { length: 9 }),  // cor do nome
   theme: varchar('theme', { length: 8 }).notNull().default('escuro'), // escuro | claro | auto
 });

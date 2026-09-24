@@ -483,6 +483,37 @@ export async function deleteIncome(id: number): Promise<void> {
   await request(`/api/incomes/${id}`, { method: 'DELETE' });
 }
 
+// ------------------------------------------------------------- foto de perfil
+//
+// Rota própria, fora das settings: elas são lidas em toda tela, e a imagem em
+// base64 viajaria junto em cada leitura. Assim ela sai do banco uma vez só.
+
+/** A foto do perfil em base64, ou null quando não há. */
+export async function baixarAvatar(): Promise<string | null> {
+  if (!apiIsConfigured) return null;
+  try {
+    const r = await request<{ data: string }>('/api/settings/avatar');
+    return r?.data ?? null;
+  } catch (e) {
+    // 404 é resposta legítima ("este perfil não tem foto"), não falha.
+    if (e instanceof Error && e.message.includes('404')) return null;
+    throw e;
+  }
+}
+
+export async function enviarAvatar(base64: string): Promise<void> {
+  if (!apiIsConfigured) throw new Error('Configure a API pra guardar a foto.');
+  await request('/api/settings/avatar', {
+    method: 'PUT',
+    body: JSON.stringify({ data: base64 }),
+  });
+}
+
+export async function removerAvatar(): Promise<void> {
+  if (!apiIsConfigured) return;
+  await request('/api/settings/avatar', { method: 'DELETE' });
+}
+
 /** Nome da entrada que espelha o salário do perfil. */
 export const DESC_SALARIO = 'Salário';
 

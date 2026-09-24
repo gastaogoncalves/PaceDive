@@ -21,6 +21,7 @@ import {
   deleteWorkoutExercise,
   getWorkout,
   updateWorkoutExercise,
+  addWorkoutExercise,
 } from '../data/api';
 import {
   WORKOUT_SPLITS,
@@ -32,7 +33,8 @@ import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import type { RotinaStackParamList } from '../navigation/types';
 import { useAlturaTeclado } from '../lib/useTeclado';
-import { Alerta as Alert } from '../components';
+import { Alerta as Alert, ComandoDeTreino } from '../components';
+import { interpretarExercicio } from '../lib/comandoTreino';
 
 type Props = NativeStackScreenProps<RotinaStackParamList, 'Treino'>;
 
@@ -112,6 +114,48 @@ export function TreinoScreen({ navigation }: Props) {
     setEditandoCarga(ex);
   }, []);
 
+  /**
+   * O que fazer com a frase ditada.
+   *
+   * Remover procura pelo NOME dentro da lista do dia, sem exigir que bata
+   * letra por letra: quem fala "tira a rosca" quer tirar a "Rosca direta", e
+   * cobrar o nome completo transformaria o comando de voz num jogo de
+   * adivinhação.
+   */
+  async function porVoz(frase: string) {
+    const lido = interpretarExercicio(frase);
+    if (!lido) return;
+
+    const doDiaAtual = (data ?? []).filter((e) => e.day === day);
+
+    if (lido.remover) {
+      const alvo = doDiaAtual.find((e) =>
+        e.name.toLowerCase().includes(lido.nome.toLowerCase()),
+      );
+      if (!alvo) {
+        Alert.alert('Não achei', `Não há "${lido.nome}" no treino de hoje.`);
+        return;
+      }
+      await mutate(
+        (prev) => prev.filter((e) => e.id !== alvo.id),
+        () => deleteWorkoutExercise(alvo.id),
+      );
+      return;
+    }
+
+    const novo = await addWorkoutExercise({
+      day,
+      name: lido.nome,
+      exerciseId: lido.exerciseId,
+      gif: lido.gif,
+      sets: lido.series,
+      reps: lido.reps,
+      position: doDiaAtual.length,
+      weight: lido.peso,
+    });
+    mutate((prev) => [...prev, novo], async () => {});
+  }
+
   if (loading) return <Screen><Loading /></Screen>;
 
   return (
@@ -143,9 +187,16 @@ export function TreinoScreen({ navigation }: Props) {
         <Button
           label="Adicionar do banco"
           icon="add"
+          variant="secondary"
           full
           onPress={() => navigation.navigate('BancoExercicios', { day })}
         />
+
+        {/* O caminho falado fica ANTES da lista, e o banco virou secundário:
+            ditar é mais rápido que procurar num catálogo de centenas, e quem
+            está montando o treino pela primeira vez não sabe o nome que o
+            catálogo usa — sabe o nome que a academia usa. */}
+        <ComandoDeTreino day={day} onExercicio={porVoz} />
 
         {doDia.length === 0 ? (
           <Card>

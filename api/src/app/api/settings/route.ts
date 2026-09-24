@@ -15,19 +15,33 @@ export const THEMES = ['escuro', 'claro', 'auto'] as const;
 // 1 que existe continua sendo a do perfil 1.
 const DEFAULTS = { monthlyBudget: '0', displayName: 'Você' };
 
+// As colunas que saem daqui — e `avatarData` NÃO está entre elas.
+//
+// Um `select()` solto traz tudo, e agora "tudo" inclui a foto em base64. Como
+// as settings são lidas em toda tela, isso poria dezenas de KB em cada leitura
+// sem que ninguém percebesse; a foto tem rota própria e é buscada uma vez.
+const CAMPOS = {
+  id: settings.id,
+  monthlyBudget: settings.monthlyBudget,
+  displayName: settings.displayName,
+  avatarUri: settings.avatarUri,
+  accentColor: settings.accentColor,
+  theme: settings.theme,
+};
+
 // GET /api/settings — cria a linha padrão na primeira chamada, pra o app nunca
 // receber 404 num banco recém-criado que ainda não passou pelo seed.
 export const GET = route(async (req) => {
   const profileId = await currentProfileId(req);
   const db = getDb();
-  const [row] = await db.select().from(settings).where(eq(settings.id, profileId));
+  const [row] = await db.select(CAMPOS).from(settings).where(eq(settings.id, profileId));
   if (row) return NextResponse.json(row);
 
   const [created] = await db
     .insert(settings)
     .values({ ...DEFAULTS, id: profileId })
     .onConflictDoNothing()
-    .returning();
+    .returning(CAMPOS);
   return NextResponse.json(created ?? { ...DEFAULTS, id: profileId });
 });
 
@@ -52,7 +66,7 @@ export const PATCH = route(async (req) => {
     .update(settings)
     .set(patch)
     .where(eq(settings.id, profileId))
-    .returning();
+    .returning(CAMPOS);
 
   if (updated) return NextResponse.json(updated);
 
@@ -60,6 +74,6 @@ export const PATCH = route(async (req) => {
   const [created] = await db
     .insert(settings)
     .values({ ...DEFAULTS, id: profileId, ...patch })
-    .returning();
+    .returning(CAMPOS);
   return NextResponse.json(created);
 });
