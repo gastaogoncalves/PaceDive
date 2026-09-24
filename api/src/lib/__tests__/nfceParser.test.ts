@@ -1,8 +1,14 @@
 import { parsearNota } from '../nfceParser';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 
-const SP = 'C:/Users/Gastao/AppData/Local/Temp/claude/c--Users-Gastao-WorkingOnProjetos-rotina-app/f9141779-7b4b-4d64-a57e-fa267c88de4e/scratchpad';
-const bytes = readFileSync(SP + '/nota.html');
+// A nota é real (compra do dono) — dado pessoal, fica fora do git. Aponte
+// NFCE_NOTA pro HTML salvo da SEFAZ; sem ela o teste pula em vez de falhar.
+const ARQUIVO = process.env.NFCE_NOTA;
+if (!ARQUIVO || !existsSync(ARQUIVO)) {
+  console.log('PULADO: defina NFCE_NOTA com o caminho de uma nota real salva');
+  process.exit(0);
+}
+const bytes = readFileSync(ARQUIVO);
 // a SEFAZ-SP declara UTF-8 no Content-Type; conferido nos bytes
 const html = new TextDecoder('utf-8').decode(bytes);
 

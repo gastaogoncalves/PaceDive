@@ -9,7 +9,7 @@ const path = require('path');
 // O keystore mora em mobile/credentials/ (fora de android/, que é apagado) e
 // é copiado pra dentro na hora do build.
 
-const KEYSTORE = 'rotina-release.keystore';
+const KEYSTORE = 'pacedive-release.keystore';
 
 const withCopiaKeystore = (config) =>
   withDangerousMod(config, [
@@ -30,7 +30,7 @@ const withGradle = (config) =>
     if (!src.includes("storeFile file('" + KEYSTORE + "')")) {
       src = src.replace(
         /signingConfigs \{\s*\n(\s*)debug \{/,
-        `signingConfigs {\n$1release {\n$1    storeFile file('${KEYSTORE}')\n$1    storePassword 'rotina2026'\n$1    keyAlias 'rotina'\n$1    keyPassword 'rotina2026'\n$1}\n$1debug {`,
+        `signingConfigs {\n$1release {\n$1    storeFile file('${KEYSTORE}')\n$1    storePassword 'rotina2026'\n$1    keyAlias 'pacedive'\n$1    keyPassword 'rotina2026'\n$1}\n$1debug {`,
       );
     }
 

@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
-import * as SecureStore from 'expo-secure-store';
+import { apagar, chave, gravar, ler } from '../data/cofre';
 
 // Desbloqueio por digital.
 //
@@ -14,8 +14,8 @@ import * as SecureStore from 'expo-secure-store';
 // da conta cai de volta na senha, porque não há segredo nenhum derivado da
 // digital — o Android não entrega isso, e inventar um seria pior.
 
-const CHAVE_PREFERENCIA = 'rotina.biometriaAtiva';
-const CHAVE_JA_PERGUNTEI = 'rotina.biometriaPerguntada';
+const CHAVE_PREFERENCIA = chave('biometriaAtiva');
+const CHAVE_JA_PERGUNTEI = chave('biometriaPerguntada');
 
 export interface EstadoBiometria {
   /** O aparelho tem leitor (ou reconhecimento facial). */
@@ -43,7 +43,7 @@ export async function estadoBiometria(): Promise<EstadoBiometria> {
       LocalAuthentication.hasHardwareAsync(),
       LocalAuthentication.isEnrolledAsync(),
       LocalAuthentication.getEnrolledLevelAsync(),
-      SecureStore.getItemAsync(CHAVE_PREFERENCIA),
+      ler(CHAVE_PREFERENCIA),
     ]);
     return { temHardware, cadastrada, nivel, ativa: preferencia === '1', indisponivel: false };
   } catch {
@@ -60,19 +60,19 @@ export async function estadoBiometria(): Promise<EstadoBiometria> {
 /** Já convidamos alguma vez? Serve pra convidar uma vez só, e não insistir. */
 export async function jaPerguntei(): Promise<boolean> {
   try {
-    return (await SecureStore.getItemAsync(CHAVE_JA_PERGUNTEI)) === '1';
+    return (await ler(CHAVE_JA_PERGUNTEI)) === '1';
   } catch {
     return true; // na dúvida, não incomoda
   }
 }
 
 export async function marcarQuePerguntei(): Promise<void> {
-  await SecureStore.setItemAsync(CHAVE_JA_PERGUNTEI, '1').catch(() => {});
+  await gravar(CHAVE_JA_PERGUNTEI, '1').catch(() => {});
 }
 
 export async function definirBiometria(ativa: boolean): Promise<void> {
-  if (ativa) await SecureStore.setItemAsync(CHAVE_PREFERENCIA, '1');
-  else await SecureStore.deleteItemAsync(CHAVE_PREFERENCIA).catch(() => {});
+  if (ativa) await gravar(CHAVE_PREFERENCIA, '1');
+  else await apagar(CHAVE_PREFERENCIA);
 }
 
 export interface ResultadoDigital {

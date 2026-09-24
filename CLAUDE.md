@@ -84,8 +84,9 @@ Comandos rodam de dentro de `api/`:
   **se recusa** — um pacote sem elas deixaria o app sem API.
 - **Mudou nativo** (plugin, permissão, ícone, lib nativa): `npm run apk`
   (precisa do Android SDK — só na máquina local) → commit + push. Conferir a
-  assinatura: keystore `mobile/credentials/rotina-release.keystore`, alias
-  `rotina`, SHA-1 `8F:0E:9B:89:…:2B:CE`.
+  assinatura: keystore `mobile/credentials/pacedive-release.keystore`, alias
+  `pacedive`, SHA-1 `8F:0E:9B:89:…:2B:CE` (mesma chave de sempre; o arquivo
+  e o alias eram `rotina`. Cópia do original em `~/.claude/backups/pacedive`).
 - `vercel --prod` local **não funciona mais** (Root Directory mudou) — deploy é
   push.
 - Mudou schema: `npm run db:push` (precisa de `DATABASE_URL`, só local).

@@ -1,12 +1,12 @@
-import * as SecureStore from 'expo-secure-store';
+import { apagar, chave, gravar, ler } from './cofre';
 import type { Profile } from './types';
 
 // O token de sessão vive no keystore do sistema (expo-secure-store), não em
 // AsyncStorage: AsyncStorage é texto puro no sandbox do app, e qualquer backup
 // ou device com root o entrega. Token é credencial, então vai no lugar certo.
 
-const CHAVE_TOKEN = 'rotina.profileToken';
-const CHAVE_PERFIL = 'rotina.profile';
+const CHAVE_TOKEN = chave('profileToken');
+const CHAVE_PERFIL = chave('profile');
 
 let tokenEmMemoria: string | null = null;
 
@@ -37,8 +37,8 @@ export async function carregarSessao(): Promise<{ token: string; profile: Profil
   // mandar você digitar a senha por causa de um cochilo de 200ms.
   for (let tentativa = 0; tentativa < 2; tentativa++) {
     try {
-      const token = await SecureStore.getItemAsync(CHAVE_TOKEN);
-      const bruto = await SecureStore.getItemAsync(CHAVE_PERFIL);
+      const token = await ler(CHAVE_TOKEN);
+      const bruto = await ler(CHAVE_PERFIL);
       if (!token || !bruto) return null; // não é erro: é a primeira vez
       tokenEmMemoria = token;
       return { token, profile: JSON.parse(bruto) as Profile };
@@ -72,14 +72,14 @@ export async function carregarSessao(): Promise<{ token: string; profile: Profil
 
 export async function salvarSessao(token: string, profile: Profile): Promise<void> {
   tokenEmMemoria = token;
-  await SecureStore.setItemAsync(CHAVE_TOKEN, token);
-  await SecureStore.setItemAsync(CHAVE_PERFIL, JSON.stringify(profile));
+  await gravar(CHAVE_TOKEN, token);
+  await gravar(CHAVE_PERFIL, JSON.stringify(profile));
 }
 
 export async function limparSessao(): Promise<void> {
   tokenEmMemoria = null;
-  await SecureStore.deleteItemAsync(CHAVE_TOKEN).catch(() => {});
-  await SecureStore.deleteItemAsync(CHAVE_PERFIL).catch(() => {});
+  await apagar(CHAVE_TOKEN);
+  await apagar(CHAVE_PERFIL);
 }
 
 // Nome do último perfil usado NESTE aparelho.
@@ -89,16 +89,16 @@ export async function limparSessao(): Promise<void> {
 // ninguém. Antes a tela de login buscava a lista de perfis do servidor pra
 // preencher esse campo, e isso expunha os nomes a qualquer um com a chave do
 // aplicativo.
-const CHAVE_ULTIMO = 'rotina.ultimoPerfil';
+const CHAVE_ULTIMO = chave('ultimoPerfil');
 
 export async function lembrarUltimoPerfil(): Promise<string | null> {
   try {
-    return await SecureStore.getItemAsync(CHAVE_ULTIMO);
+    return await ler(CHAVE_ULTIMO);
   } catch {
     return null;
   }
 }
 
 export async function guardarUltimoPerfil(nome: string): Promise<void> {
-  await SecureStore.setItemAsync(CHAVE_ULTIMO, nome).catch(() => {});
+  await gravar(CHAVE_ULTIMO, nome).catch(() => {});
 }
