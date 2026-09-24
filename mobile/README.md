@@ -1,4 +1,4 @@
-# Rotina App — Mobile (Expo / React Native)
+# PaceDive — Mobile (Expo / React Native)
 
 ## Rodando local
 

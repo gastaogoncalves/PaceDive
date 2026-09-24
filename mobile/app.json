@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "PaceDive",
-    "slug": "rotina-app",
+    "slug": "pacedive",
     "scheme": "pacedive",
     "version": "2.21.0",
     "orientation": "portrait",

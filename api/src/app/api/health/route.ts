@@ -27,7 +27,7 @@ export async function GET() {
   return NextResponse.json(
     {
       ok,
-      service: 'rotina-api',
+      service: 'pacedive-api',
       database,
       apiKeyConfigurada,
       ...(apiKeyConfigurada

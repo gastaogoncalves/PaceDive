@@ -1,10 +1,10 @@
-# Rotina App
+# PaceDive
 
 App pessoal pra centralizar tarefas, rotina/academia, calendário, financeiro e
 notas.
 
 ```
-rotina-app/
+pacedive/
   mobile/   app React Native (Expo) — o que você usa no celular
   api/      API Next.js no Vercel + Postgres no Neon
 ```

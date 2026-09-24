@@ -5,12 +5,19 @@ financeiro e notas. Pacote `com.gat.pacedive` — **nunca mudar** (quebraria a
 atualização de quem já tem o app instalado).
 
 ```
-rotina-app/
+pacedive/
   mobile/   React Native (Expo SDK 57, RN 0.86, React Navigation v7)
   api/      Next.js 16 (App Router) + Drizzle + Postgres (Neon), no Vercel
 ```
 
-Repositório privado `gastaogoncalves/rotina-app`, branch `main`.
+Repositório privado no GitHub, branch `main`. Vercel: projeto `pacedive-api`
+(antes `rotina-api`).
+
+**Endereço da API: `https://rotina-api-gats-projects-889c39d0.vercel.app`** —
+o nome antigo ficou, de propósito. Ele está gravado no APK instalado
+(`updates.url` em `app.json`) e foi fixado como domínio permanente do projeto
+no Vercel. **Nunca remover esse domínio**: o app no celular perderia a API e
+as atualizações OTA.
 
 ## Decisões fechadas (não reabrir)
 

@@ -1,4 +1,4 @@
-# Rotina App — API (Next.js + Drizzle + Neon)
+# PaceDive — API (Next.js + Drizzle + Neon)
 
 API hospedada no Vercel que serve os dados do app mobile. Os dados moram num
 Postgres na nuvem (Neon), não no celular, pra dar pra acessar de outros lugares.
