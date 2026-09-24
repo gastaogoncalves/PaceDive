@@ -6,7 +6,7 @@
 // o eixo apareceu, ele precisava de marcas que uma pessoa lê (100, 200, 300),
 // não as que saem da divisão (137, 274, 411).
 
-import { escala, curto } from '../escala';
+import { caminhoSuave, escala, curto } from '../escala';
 
 let falhas = 0;
 
@@ -67,6 +67,43 @@ console.log('\n--- o zero fica no fundo quando não há negativo ---');
   const e = escala([10, 20], ALTURA);
   ok(Math.abs(e.base - e.y(0)) < 1e-9, 'base é y(0)');
   ok(e.piso === 0, 'piso é zero', `piso=${e.piso}`);
+}
+
+console.log('\n--- a curva não passa do ponto ---');
+{
+  // Amostra cada trecho de Bézier e confere que a curva fica ENTRE os dois
+  // pontos que ela liga. Foi a propriedade que faltava: a Catmull-Rom
+  // mergulhava 5,9px abaixo do zero quando a série saía de 0 e dava um salto.
+  const series: number[][] = [
+    [0, 0, 800, 900],        // o caso do relato: sai de zero e salta
+    [0, 900, 0, 900],        // zigue-zague encostando no zero
+    [500, 500, 500],         // plana
+    [100, 3000, 120, 90, 0], // pico isolado
+    [0, 0, 0, 1200],         // salto no último ponto
+  ];
+
+  for (const valores of series) {
+    const base = 300;
+    const pts = valores.map((v, i) => ({ x: i * 40, y: base - v * 0.1 }));
+    const nums = (caminhoSuave(pts).match(/-?[0-9.]+/g) ?? []).map(Number);
+
+    let fora = 0;
+    let x0 = nums[0];
+    let y0 = nums[1];
+    for (let i = 2; i + 5 < nums.length + 1; i += 6) {
+      const [, c1y, , c2y, x3, y3] = nums.slice(i, i + 6);
+      const lo = Math.min(y0, y3);
+      const hi = Math.max(y0, y3);
+      for (let t = 0; t <= 1.0001; t += 0.02) {
+        const y = (1 - t) ** 3 * y0 + 3 * (1 - t) ** 2 * t * c1y + 3 * (1 - t) * t ** 2 * c2y + t ** 3 * y3;
+        if (y < lo - 0.01 || y > hi + 0.01) fora++;
+      }
+      x0 = x3;
+      y0 = y3;
+    }
+    void x0;
+    ok(fora === 0, `[${valores.join(', ')}] não sai do intervalo entre os pontos`, `${fora} amostras fora`);
+  }
 }
 
 console.log('\n--- número curto, que é o que cabe no eixo ---');

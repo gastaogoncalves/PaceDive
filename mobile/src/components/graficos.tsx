@@ -1,5 +1,6 @@
 import React, { useMemo, useRef } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, {
   Circle,
   Defs,
@@ -279,17 +280,6 @@ export function BarrasGradiente({
 
             return (
               <G key={i}>
-                {/* Alvo de toque: a coluna inteira, do topo à base, sempre
-                    com pelo menos a fatia de largura. Barra de valor baixo
-                    tem 3px de altura e seria impossível de acertar. */}
-                <Rect
-                  x={i * fatia}
-                  y={TOPO}
-                  width={fatia}
-                  height={esc.util + RODAPE}
-                  fill="transparent"
-                  onPress={onSelecionar ? () => onSelecionar(i) : undefined}
-                />
                 <Path
                   d={colunaArredondada(x, topoBarra, larguraBarra, h, esc.base)}
                   fill={p.previsto ? 'transparent' : `url(#${id})`}
@@ -298,6 +288,27 @@ export function BarrasGradiente({
                   strokeDasharray={p.previsto ? '3 3' : undefined}
                   opacity={apagada ? 0.3 : 1}
                 />
+
+                {/* Rótulo de dado em toda coluna, pequeno e apagado.
+                    
+                    A bolha mostrava só o dia tocado, e pra saber quanto foi
+                    cada dia era preciso tocar em um por um. O número fica
+                    curto ("1,2 mil") pra caber na largura da coluna, e some
+                    na coluna em foco, onde a bolha já diz o valor completo. */}
+                {foco !== i && p.valor > 0 && (
+                  <SvgText
+                    x={x + larguraBarra / 2}
+                    y={topoBarra - 4}
+                    fontSize={FONTE_EIXO - 1}
+                    fontFamily={fontFamily.bodyMedium}
+                    fill={colors.onSurfaceVariant}
+                    textAnchor="middle"
+                    opacity={apagada ? 0.5 : 1}
+                  >
+                    {curto(p.valor)}
+                  </SvgText>
+                )}
+
                 <SvgText
                   x={x + larguraBarra / 2}
                   y={altura - 7}
@@ -321,6 +332,26 @@ export function BarrasGradiente({
               colors={colors}
             />
           )}
+
+          {/* Os alvos de toque vêm POR ÚLTIMO, por cima de tudo.
+              
+              Eles eram desenhados antes da coluna, e em SVG quem é desenhado
+              depois fica por cima — então a coluna recebia o dedo e não fazia
+              nada com ele. Só a faixa do eixo, onde não há barra, chegava no
+              alvo: era por isso que dava pra tocar no número do dia e não na
+              coluna. */}
+          {onSelecionar &&
+            pontos.map((_, i) => (
+              <Rect
+                key={`toque${i}`}
+                x={i * fatia}
+                y={0}
+                width={fatia}
+                height={altura}
+                fill="transparent"
+                onPress={() => onSelecionar(i)}
+              />
+            ))}
         </Svg>
       </ScrollView>
     </View>
@@ -404,14 +435,6 @@ export function BarrasAgrupadas({
 
         return (
           <G key={i}>
-            <Rect
-              x={EIXO_LARGURA + i * fatia}
-              y={TOPO}
-              width={fatia}
-              height={esc.util + RODAPE}
-              fill="transparent"
-              onPress={onSelecionar ? () => onSelecionar(i) : undefined}
-            />
             {g.barras.map((b, j) => {
               const x = inicio + j * (larguraBarra + 2);
               const topoBarra = esc.y(b.valor);
@@ -482,6 +505,21 @@ export function BarrasAgrupadas({
           colors={colors}
         />
       )}
+
+      {/* Alvos de toque por cima de tudo — mesmo motivo das barras por dia:
+          desenhados antes, ficavam embaixo das colunas e da linha do líquido. */}
+      {onSelecionar &&
+        grupos.map((_, i) => (
+          <Rect
+            key={`toque${i}`}
+            x={EIXO_LARGURA + i * fatia}
+            y={0}
+            width={fatia}
+            height={altura}
+            fill="transparent"
+            onPress={() => onSelecionar(i)}
+          />
+        ))}
     </Svg>
   );
 }
@@ -649,36 +687,80 @@ export interface FatiaRosca {
 }
 
 /**
- * Rosca de participação, como o bloco "Vocibus" da referência.
+ * Rosca de participação, com a fatia escolhida SAINDO das outras.
  *
  * Rosca e não pizza: o buraco no meio dá lugar ao total, que é o número que
  * responde "quanto gastei" antes de "com o quê". E arco é mais fácil de
  * comparar que fatia, porque o olho lê comprimento melhor que ângulo.
+ *
+ * Tocar numa categoria faz a fatia dela se deslocar pra fora, ao longo da
+ * própria bissetriz, engrossar e deixar as outras apagarem. O deslocamento é
+ * o que diz "esta" sem precisar de texto — é a mesma leitura de puxar uma
+ * carta do baralho.
  */
+const DESLOCAMENTO = 10; // px que a fatia escolhida anda pra fora
+const ENGROSSA = 6; // px a mais de espessura na escolhida
+
 export function Rosca({
   fatias,
   tamanho = 180,
   espessura = 26,
   centro,
   rodape,
+  selecionada = null,
+  onSelecionar,
 }: {
   fatias: FatiaRosca[];
   tamanho?: number;
   espessura?: number;
   centro?: string;
   rodape?: string;
+  selecionada?: number | null;
+  onSelecionar?: (indice: number) => void;
 }) {
   const colors = useCores();
   const total = fatias.reduce((s, f) => s + f.valor, 0);
+
+  // Folga em volta do desenho, pra fatia que sai não ser cortada pela borda.
+  const folga = DESLOCAMENTO + ENGROSSA;
+  const lado = tamanho + folga * 2;
+  const c = lado / 2;
   const r = (tamanho - espessura) / 2;
-  const c = tamanho / 2;
   const perimetro = 2 * Math.PI * r;
+
+  // O progresso da animação, de 0 (nada destacado) a 1 (fatia fora).
+  //
+  // Animated dirigindo um estado, e não o driver nativo: propriedade de SVG
+  // (deslocamento, espessura) não passa pelo driver nativo. Uma animação de
+  // um quarto de segundo, uma vez por toque, re-renderiza sem custo visível.
+  const [progresso, setProgresso] = React.useState(selecionada === null ? 0 : 1);
+  const valor = React.useRef(new Animated.Value(selecionada === null ? 0 : 1)).current;
+  const anterior = React.useRef<number | null>(selecionada);
+
+  React.useEffect(() => {
+    const id = valor.addListener(({ value }) => setProgresso(value));
+    return () => valor.removeListener(id);
+  }, [valor]);
+
+  React.useEffect(() => {
+    // Trocar de uma fatia pra outra recolhe e solta de novo: a nova sai do
+    // lugar em vez de "pular" já pra fora.
+    const trocou = anterior.current !== null && selecionada !== null && anterior.current !== selecionada;
+    anterior.current = selecionada;
+    if (trocou) valor.setValue(0);
+    Animated.spring(valor, {
+      toValue: selecionada === null ? 0 : 1,
+      useNativeDriver: false,
+      friction: 6,
+      tension: 90,
+    }).start();
+  }, [selecionada, valor]);
 
   let acumulado = 0;
 
   return (
-    <View style={{ width: tamanho, height: tamanho }}>
-      <Svg width={tamanho} height={tamanho}>
+    <View style={{ width: lado, height: lado }}>
+      <Svg width={lado} height={lado}>
         {/* trilho: mostra o todo mesmo quando uma fatia domina */}
         <Circle cx={c} cy={c} r={r} stroke={colors.surfaceHighest} strokeWidth={espessura} fill="none" />
 
@@ -686,24 +768,38 @@ export function Rosca({
           fatias.map((f, i) => {
             const fracao = f.valor / total;
             const comprimento = fracao * perimetro;
-            const deslocamento = acumulado * perimetro;
+            const inicio = acumulado;
             acumulado += fracao;
+
+            const escolhida = selecionada === i;
+            // Ângulo do meio da fatia, medido do topo no sentido horário, que
+            // é a direção pra onde ela sai.
+            const meio = (inicio + fracao / 2) * 2 * Math.PI - Math.PI / 2;
+            const anda = escolhida ? DESLOCAMENTO * progresso : 0;
+            const apaga = selecionada !== null && !escolhida ? 1 - 0.6 * progresso : 1;
+
             return (
-              <Circle
+              <G
                 key={i}
-                cx={c}
-                cy={c}
-                r={r}
-                stroke={f.cor}
-                strokeWidth={espessura}
-                fill="none"
-                strokeDasharray={`${Math.max(comprimento - 2, 0)} ${perimetro}`}
-                strokeDashoffset={-deslocamento}
-                strokeLinecap="butt"
-                // -90° põe o início no topo; sem isso a leitura começa na
-                // direita, que não é como ninguém lê um relógio.
-                transform={`rotate(-90 ${c} ${c})`}
-              />
+                transform={`translate(${Math.cos(meio) * anda} ${Math.sin(meio) * anda})`}
+                opacity={apaga}
+              >
+                <Circle
+                  cx={c}
+                  cy={c}
+                  r={r}
+                  stroke={f.cor}
+                  strokeWidth={espessura + (escolhida ? ENGROSSA * progresso : 0)}
+                  fill="none"
+                  strokeDasharray={`${Math.max(comprimento - 2, 0)} ${perimetro}`}
+                  strokeDashoffset={-inicio * perimetro}
+                  strokeLinecap="butt"
+                  // -90° põe o início no topo; sem isso a leitura começa na
+                  // direita, que não é como ninguém lê um relógio.
+                  transform={`rotate(-90 ${c} ${c})`}
+                  onPress={onSelecionar ? () => onSelecionar(i) : undefined}
+                />
+              </G>
             );
           })}
       </Svg>
@@ -722,23 +818,31 @@ export function Rosca({
   );
 }
 
-/** Linha de legenda com bolinha colorida, valor e participação. */
+/** Linha de legenda com bolinha colorida, valor e participação. Tocável. */
 export function LinhaLegenda({
   cor,
   rotulo,
   valor,
   percentual,
   onPress,
+  selecionada,
 }: {
   cor: string;
   rotulo: string;
   valor: string;
   percentual?: number;
   onPress?: () => void;
+  selecionada?: boolean;
 }) {
   const colors = useCores();
   return (
-    <View style={styles.legenda}>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityState={{ selected: !!selecionada }}
+      style={[styles.legenda, selecionada && { backgroundColor: colors.surfaceHigh }]}
+    >
       <View style={[styles.bolinha, { backgroundColor: cor }]} />
       <Txt variant="bodyMedium" style={styles.legendaNome}>
         {rotulo}
@@ -751,7 +855,14 @@ export function LinhaLegenda({
       <Txt variant="numeric" color={colors.onSurfaceVariant}>
         {valor}
       </Txt>
-    </View>
+      {onPress && (
+        <Ionicons
+          name={selecionada ? 'chevron-up' : 'chevron-down'}
+          size={16}
+          color={colors.onSurfaceMuted}
+        />
+      )}
+    </Pressable>
   );
 }
 
@@ -783,7 +894,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  legenda: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  legenda: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 10,
+  },
   bolinha: { width: 10, height: 10, borderRadius: 3 },
   legendaNome: { flex: 1 },
   legendaSeries: { flexDirection: 'row', gap: spacing.lg, marginTop: spacing.sm },

@@ -117,6 +117,11 @@ export interface Expense {
   // sem isso, qualquer .toFixed() aqui quebraria em runtime.
   amount: number;
   type: ExpenseType;
+  /**
+   * Categoria dada pelo classificador (mercado, saúde…). Nula quando ele não
+   * reconheceu — que é "ninguém classificou", diferente de "outros".
+   */
+  category?: string | null;
 }
 
 // 'auto' continua no tipo porque existe gravado no banco de quem já escolheu,

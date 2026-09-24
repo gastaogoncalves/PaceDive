@@ -74,29 +74,66 @@ export function moedaCurta(n: number): string {
 }
 
 /**
- * Curva suave por Catmull-Rom convertida em Bézier.
+ * Curva suave que NÃO passa do ponto.
  *
- * Ligar os pontos com retas faria o gráfico parecer serrote e sugerir precisão
- * que o dado não tem — entre o dia 3 e o dia 8 não existe medição, e a reta
- * afirma que existe. A curva mostra tendência, que é o que a série é.
+ * Era Catmull-Rom, e ela tem um defeito que aparecia na tela: pra ficar macia,
+ * a curva ultrapassa os pontos antes de fazer a volta. Quando a série sai de
+ * zero e dá um salto — mês sem entrada seguido de salário —, a linha mergulhava
+ * ABAIXO do zero antes de subir. Medido: 5,9px abaixo do eixo, desenhando um
+ * valor negativo que não existe.
+ *
+ * Esta é a interpolação monótona (Fritsch–Carlson, a mesma do `curveMonotoneX`
+ * do d3). Entre dois pontos a curva só vai de um ao outro, sem ultrapassar
+ * nenhum dos dois — então, se os dados nunca são negativos, a linha também
+ * não é. Continua suave; só perdeu o exagero.
  */
-export function caminhoSuave(pontos: { x: number; y: number }[], tensao = 0.5): string {
-  if (pontos.length === 0) return '';
-  if (pontos.length === 1) return `M ${pontos[0].x} ${pontos[0].y}`;
+function sinal(n: number): number {
+  return n > 0 ? 1 : n < 0 ? -1 : 0;
+}
+
+export function caminhoSuave(pontos: { x: number; y: number }[]): string {
+  const n = pontos.length;
+  if (n === 0) return '';
+  if (n === 1) return `M ${pontos[0].x} ${pontos[0].y}`;
+
+  // Inclinação de cada trecho entre dois pontos.
+  const inclinacao: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const dx = pontos[i + 1].x - pontos[i].x;
+    inclinacao.push(dx === 0 ? 0 : (pontos[i + 1].y - pontos[i].y) / dx);
+  }
+
+  // Tangente em cada ponto. Onde a série muda de direção (pico ou vale) ela
+  // é ZERO — é isso que impede a curva de passar do pico. Nos demais, fica
+  // limitada pela menor das inclinações vizinhas.
+  const tangente: number[] = new Array(n).fill(0);
+  tangente[0] = inclinacao[0];
+  tangente[n - 1] = inclinacao[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    const a = inclinacao[i - 1];
+    const b = inclinacao[i];
+    if (sinal(a) !== sinal(b) || a === 0 || b === 0) {
+      tangente[i] = 0;
+      continue;
+    }
+    const h0 = pontos[i].x - pontos[i - 1].x;
+    const h1 = pontos[i + 1].x - pontos[i].x;
+    const media = (a * h1 + b * h0) / (h0 + h1);
+    tangente[i] = sinal(a) * Math.min(Math.abs(a), Math.abs(b), 0.5 * Math.abs(media)) * 2;
+    // O fator 2 com o teto em min(|a|,|b|) acima mantém |tangente| <= 3x a
+    // inclinação do trecho, que é a condição de Fritsch–Carlson.
+    tangente[i] = sinal(a) * Math.min(Math.abs(tangente[i]), 3 * Math.abs(a), 3 * Math.abs(b));
+  }
 
   let d = `M ${pontos[0].x} ${pontos[0].y}`;
-  for (let i = 0; i < pontos.length - 1; i++) {
-    const p0 = pontos[i - 1] ?? pontos[i];
-    const p1 = pontos[i];
-    const p2 = pontos[i + 1];
-    const p3 = pontos[i + 2] ?? p2;
-
-    const c1x = p1.x + ((p2.x - p0.x) / 6) * tensao;
-    const c1y = p1.y + ((p2.y - p0.y) / 6) * tensao;
-    const c2x = p2.x - ((p3.x - p1.x) / 6) * tensao;
-    const c2y = p2.y - ((p3.y - p1.y) / 6) * tensao;
-
-    d += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = pontos[i];
+    const p1 = pontos[i + 1];
+    const terco = (p1.x - p0.x) / 3;
+    d +=
+      ` C ${p0.x + terco} ${p0.y + terco * tangente[i]},` +
+      ` ${p1.x - terco} ${p1.y - terco * tangente[i + 1]},` +
+      ` ${p1.x} ${p1.y}`;
   }
   return d;
 }

@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Banner, Card, Chip, Loading, Screen, SectionLabel, Txt } from '../components';
@@ -13,7 +13,8 @@ import {
   type FatiaRosca,
   type Serie,
 } from '../components/graficos';
-import { getCategorias, getResumoMensal } from '../data/api';
+import { getCategorias, getExpenses, getResumoMensal } from '../data/api';
+import type { Expense } from '../data/types';
 import { useResource } from '../data/useResource';
 import { money } from '../lib/date';
 import { spacing, useCores } from '../theme';
@@ -49,12 +50,23 @@ export function GraficoScreen({ route }: Props) {
   const [largura, setLargura] = useState(0);
   const [diaTocado, setDiaTocado] = useState<number | null>(null);
   const [mesTocado, setMesTocado] = useState<number | null>(null);
+  const [categoriaAberta, setCategoriaAberta] = useState<number | null>(null);
+
+  // A lista abre e fecha animada, e não de estalo: a rosca anima a saída da
+  // fatia, e a lista surgir sem transição embaixo dela quebraria o gesto em
+  // duas coisas desencontradas.
+  const alternarCategoria = (i: number) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setCategoriaAberta((atual) => (atual === i ? null : i));
+  };
   const fluxo = coresDeFluxo(colors);
 
   const buscar = useCallback(
     async () => ({
       detalhe: await getCategorias(mes),
       resumo: await getResumoMensal(12),
+      // Os gastos em si, pra abrir o que tem DENTRO de cada categoria.
+      gastos: await getExpenses(mes),
     }),
     [mes],
   );
@@ -62,6 +74,7 @@ export function GraficoScreen({ route }: Props) {
   const { data, primeiraCarga, refreshing, error, clearError, reload } = useResource(buscar, {
     detalhe: { categorias: [], dias: [], total: 0 },
     resumo: [],
+    gastos: [] as Expense[],
   });
 
   // Uma paleta por categoria, estável: a cor tem que ser a mesma toda vez que
@@ -126,6 +139,13 @@ export function GraficoScreen({ route }: Props) {
     },
   ];
 
+  // Sem categoria conta como "outros" — é a mesma regra do servidor, senão a
+  // soma dos itens abertos não bateria com o valor da fatia.
+  const itensDa = (categoria: string | undefined) =>
+    data.gastos
+      .filter((g) => (g.category ?? 'outros') === categoria)
+      .sort((a, b) => b.amount - a.amount);
+
   const diaSelecionado = diaTocado !== null ? detalhe.dias[diaTocado] : null;
   const mesSelecionado = mesTocado !== null ? resumo[mesTocado] : null;
 
@@ -144,11 +164,25 @@ export function GraficoScreen({ route }: Props) {
 
       {/* navegação de mês, igual à do Financeiro pra não reaprender */}
       <View style={styles.mesNav}>
-        <Pressable onPress={() => setMes(deslocar(mes, -1))} hitSlop={12} accessibilityLabel="Mês anterior">
+        <Pressable
+          onPress={() => {
+            setCategoriaAberta(null);
+            setMes(deslocar(mes, -1));
+          }}
+          hitSlop={12}
+          accessibilityLabel="Mês anterior"
+        >
           <Ionicons name="chevron-back" size={22} color={colors.onSurfaceVariant} />
         </Pressable>
         <Txt variant="heading">{`${MESES[m - 1]} de ${ano}`}</Txt>
-        <Pressable onPress={() => setMes(deslocar(mes, 1))} hitSlop={12} accessibilityLabel="Próximo mês">
+        <Pressable
+          onPress={() => {
+            setCategoriaAberta(null);
+            setMes(deslocar(mes, 1));
+          }}
+          hitSlop={12}
+          accessibilityLabel="Próximo mês"
+        >
           <Ionicons name="chevron-forward" size={22} color={colors.onSurfaceVariant} />
         </Pressable>
       </View>
@@ -220,21 +254,57 @@ export function GraficoScreen({ route }: Props) {
           <View style={styles.roscaWrap}>
             <Rosca
               fatias={fatias}
-              centro={money(detalhe.total)}
-              rodape={`${detalhe.categorias.length} categorias`}
+              centro={money(categoriaAberta !== null ? fatias[categoriaAberta]?.valor ?? detalhe.total : detalhe.total)}
+              rodape={
+                categoriaAberta !== null
+                  ? fatias[categoriaAberta]?.rotulo
+                  : `${detalhe.categorias.length} categorias`
+              }
+              selecionada={categoriaAberta}
+              onSelecionar={alternarCategoria}
             />
           </View>
 
           <View style={styles.divisor} />
 
-          {fatias.map((f) => (
-            <LinhaLegenda
-              key={f.rotulo}
-              cor={f.cor}
-              rotulo={f.rotulo}
-              valor={money(f.valor)}
-              percentual={detalhe.total > 0 ? (f.valor / detalhe.total) * 100 : 0}
-            />
+          {fatias.map((f, i) => (
+            <View key={f.rotulo}>
+              <LinhaLegenda
+                cor={f.cor}
+                rotulo={f.rotulo}
+                valor={money(f.valor)}
+                percentual={detalhe.total > 0 ? (f.valor / detalhe.total) * 100 : 0}
+                selecionada={categoriaAberta === i}
+                onPress={() => alternarCategoria(i)}
+              />
+
+              {/* Os gastos DAQUELA categoria, abrindo logo embaixo dela — e
+                  não no fim da lista, que obrigaria a procurar o que acabou
+                  de ser tocado. Do maior pro menor, pela mesma razão da tela
+                  do Financeiro: o grosso primeiro. */}
+              {categoriaAberta === i && (
+                <View style={[styles.itens, { borderLeftColor: f.cor }]}>
+                  {itensDa(detalhe.categorias[i]?.categoria).map((g) => (
+                    <View key={`${g.id}-${g.date}`} style={styles.item}>
+                      <Txt variant="callout" numberOfLines={1} style={styles.flex}>
+                        {g.desc}
+                      </Txt>
+                      <Txt variant="caption" color={colors.onSurfaceMuted}>
+                        {Number(g.date.slice(8, 10))}/{Number(g.date.slice(5, 7))}
+                      </Txt>
+                      <Txt variant="numeric" color={colors.onSurfaceVariant}>
+                        {money(g.amount)}
+                      </Txt>
+                    </View>
+                  ))}
+                  {itensDa(detalhe.categorias[i]?.categoria).length === 0 && (
+                    <Txt variant="caption" color={colors.onSurfaceMuted}>
+                      Nenhum gasto encontrado nessa categoria.
+                    </Txt>
+                  )}
+                </View>
+              )}
+            </View>
           ))}
 
           {fatias.length === 0 && (
@@ -302,7 +372,16 @@ const criarEstilos = (colors: Paleta) =>
     },
     abas: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
     destaque: { minHeight: 58, justifyContent: 'center', marginBottom: spacing.sm },
-    roscaWrap: { alignItems: 'center', paddingVertical: spacing.lg },
+    roscaWrap: { alignItems: 'center', paddingVertical: spacing.md },
+    flex: { flex: 1 },
+    itens: {
+      marginLeft: spacing.lg,
+      marginBottom: spacing.sm,
+      paddingLeft: spacing.md,
+      borderLeftWidth: 2,
+      gap: spacing.xs,
+    },
+    item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 4 },
     divisor: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: colors.outlineVariant,
