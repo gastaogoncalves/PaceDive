@@ -10,7 +10,7 @@
  * A logo é uma imagem e não é pintada por aqui: identidade não acompanha tema.
  * Esta constante existe pra que a cor do app possa APONTAR pra ela.
  */
-export const COR_DA_MARCA = '#F2701C';
+export const COR_DA_MARCA = '#FC5200';
 
 /**
  * A cor do APP: botões, links, seleção, destaque, e o matiz de todas as

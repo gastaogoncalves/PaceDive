@@ -113,50 +113,60 @@ interface Tom {
   l: number;
 }
 
+/**
+ * O matiz dos NEUTROS — e ele não vem da marca.
+ *
+ * Vinha, e era o erro: as superfícies e os textos saíam com o matiz laranja em
+ * saturação baixa, e baixa saturação de laranja é BEGE. O app inteiro parecia
+ * empoeirado, e os ícones de categoria pareciam marrons porque estavam sobre
+ * cinzas quentes.
+ *
+ * Cinza frio com acento quente é o par clássico, e é o que a paleta pedida
+ * descreve: o neutro escuro #2B2D42 é azulado (235°), não marrom. Separar os
+ * dois matizes é o que deixa o laranja ser a única coisa quente na tela — que
+ * é como ele vira destaque em vez de tingimento.
+ */
+const MATIZ_NEUTRO = 228;
+
 export const TONS_ESCUROS: Record<string, Tom> = {
-  surface: { s: 0.08, l: 0.07 },
-  surfaceLow: { s: 0.08, l: 0.1 },
-  surfaceContainer: { s: 0.07, l: 0.13 },
-  surfaceHigh: { s: 0.07, l: 0.16 },
-  surfaceHighest: { s: 0.06, l: 0.2 },
-  onSurface: { s: 0.08, l: 0.96 },
-  onSurfaceVariant: { s: 0.06, l: 0.74 },
-  onSurfaceMuted: { s: 0.05, l: 0.64 },
-  outline: { s: 0.05, l: 0.52 },
-  outlineVariant: { s: 0.06, l: 0.24 },
-  primary: { s: 0.85, l: 0.63 },
-  primaryContainer: { s: 0.45, l: 0.22 },
-  onPrimaryContainer: { s: 0.85, l: 0.88 },
+  surface: { s: 0.18, l: 0.08 },
+  surfaceLow: { s: 0.17, l: 0.11 },
+  surfaceContainer: { s: 0.16, l: 0.14 },
+  surfaceHigh: { s: 0.15, l: 0.17 },
+  surfaceHighest: { s: 0.14, l: 0.21 },
+  onSurface: { s: 0.15, l: 0.96 },
+  onSurfaceVariant: { s: 0.12, l: 0.75 },
+  onSurfaceMuted: { s: 0.1, l: 0.65 },
+  outline: { s: 0.08, l: 0.52 },
+  outlineVariant: { s: 0.12, l: 0.25 },
+  primary: { s: 0.95, l: 0.56 },
+  primaryContainer: { s: 0.5, l: 0.21 },
+  onPrimaryContainer: { s: 0.9, l: 0.86 },
 };
 
-// O fundo é branco e cinza claro, e o laranja aparece pouco.
+// No claro, a TELA é o off-white e os CARTÕES são brancos.
 //
-// Esta tabela já foi de um creme alaranjado: as superfícies saíam com a
-// saturação do matiz da marca, e o app inteiro ficava com cara de tingido. As
-// referências (Inter, Strava) fazem o contrário — a tela é branca, os cartões
-// são cinza quase branco, o texto é quase preto, e o laranja aparece em
-// poucos lugares: um ícone, a linha do gráfico, a aba ativa, um número em
-// destaque. A cor vale justamente por ser rara.
-//
-// A saturação baixíssima que sobrou (0.05) não é enfeite: um cinza com um fio
-// do matiz da marca é o que diferencia um cinza escolhido de um cinza de
-// sistema operacional.
+// É o contrário do que estava aqui, e é o que as referências fazem: no Inter e
+// no Strava o fundo é um cinza quase branco e o conteúdo vem em cartões
+// brancos, que flutuam por serem MAIS claros que a página. Antes a página era
+// branca e os cartões cinza, o que achata tudo — o cartão parecia um buraco.
 export const TONS_CLAROS: Record<string, Tom> = {
-  surface: { s: 0, l: 1 },
-  surfaceLow: { s: 0.06, l: 0.975 },
-  surfaceContainer: { s: 0.06, l: 0.962 },
-  surfaceHigh: { s: 0.06, l: 0.94 },
-  surfaceHighest: { s: 0.06, l: 0.915 },
-  onSurface: { s: 0.1, l: 0.09 },
-  onSurfaceVariant: { s: 0.06, l: 0.32 },
-  onSurfaceMuted: { s: 0.05, l: 0.42 },
-  outline: { s: 0.05, l: 0.55 },
-  outlineVariant: { s: 0.06, l: 0.88 },
-  // Vivo, e é o ponto. Ele não precisa mais escurecer até virar terracota
-  // porque deixou de carregar texto pequeno — isso passou pro `primaryText`.
-  primary: { s: 0.89, l: 0.48 },
-  primaryContainer: { s: 0.85, l: 0.92 },
-  onPrimaryContainer: { s: 0.9, l: 0.27 },
+  surface: { s: 0.17, l: 0.98 },
+  surfaceLow: { s: 0, l: 1 },
+  surfaceContainer: { s: 0, l: 1 },
+  surfaceHigh: { s: 0.14, l: 0.955 },
+  surfaceHighest: { s: 0.13, l: 0.92 },
+  onSurface: { s: 0.21, l: 0.21 },
+  onSurfaceVariant: { s: 0.15, l: 0.35 },
+  onSurfaceMuted: { s: 0.12, l: 0.45 },
+  outline: { s: 0.1, l: 0.6 },
+  outlineVariant: { s: 0.12, l: 0.9 },
+  // Saturação cheia e a luminosidade exata da cor pedida: é o #FC5200, sem
+  // correção. Ele passa em 3:1 sobre a tela — o piso que vale pra ele — e só
+  // não passa em 4,5:1, que é o piso de TEXTO e não se aplica a acento.
+  primary: { s: 1, l: 0.49 },
+  primaryContainer: { s: 1, l: 0.92 },
+  onPrimaryContainer: { s: 1, l: 0.27 },
 };
 
 /** Piso da WCAG 2.2: texto 4.5:1, elemento não-textual 3:1. */
@@ -206,7 +216,8 @@ export function construirFamilia(semente: string, esquema: 'dark' | 'light'): Fa
   const tons = escuro ? TONS_ESCUROS : TONS_CLAROS;
   const paraTexto: 1 | -1 = escuro ? 1 : -1;
 
-  const tom = (nome: string) => paraHex({ h, ...tons[nome] });
+  // Neutros no matiz frio; marca no matiz da semente.
+  const tom = (nome: string) => paraHex({ h: MATIZ_NEUTRO, ...tons[nome] });
 
   // Superfícies primeiro: é contra elas que todo o resto é medido.
   const surface = tom('surface');
@@ -221,13 +232,13 @@ export function construirFamilia(semente: string, esquema: 'dark' | 'light'): Fa
   const piorFundo = surfaceHighest;
 
   const texto = (nome: string, minimo: number) =>
-    ateContrastar({ h, ...tons[nome] }, piorFundo, minimo, paraTexto);
+    ateContrastar({ h: MATIZ_NEUTRO, ...tons[nome] }, piorFundo, minimo, paraTexto);
 
   const onSurface = texto('onSurface', MINIMO_TEXTO);
   const onSurfaceVariant = texto('onSurfaceVariant', MINIMO_TEXTO);
   const onSurfaceMuted = texto('onSurfaceMuted', MINIMO_TEXTO);
   const outline = texto('outline', MINIMO_OBJETO);
-  const outlineVariant = paraHex({ h, ...tons.outlineVariant });
+  const outlineVariant = paraHex({ h: MATIZ_NEUTRO, ...tons.outlineVariant });
 
   // A primária parte da luminosidade tabelada e guarda a saturação da SEMENTE
   // — é ela que dá a personalidade da cor escolhida —, mas com TETO.
@@ -243,7 +254,24 @@ export function construirFamilia(semente: string, esquema: 'dark' | 'light'): Fa
   // ela era empurrada até o terracota, e o app perdia a cor da marca pra
   // atender um requisito que não se aplicava àquele uso.
   const tomDaMarca = { h, s: Math.min(satSemente, tons.primary.s), l: tons.primary.l };
-  const primary = ateContrastar(tomDaMarca, piorFundo, MINIMO_OBJETO, paraTexto);
+
+  // A marca é medida contra a TELA, não contra a superfície mais extrema.
+  //
+  // Acento vive na página e nos cartões — ícone, linha de gráfico, aba ativa.
+  // Cobrar 3:1 contra a superfície mais alta (a folha de modal) escurecia a
+  // cor por causa de um fundo onde ela quase não aparece, e foi assim que o
+  // laranja vivo virou terracota duas vezes.
+  //
+  // A correção roda contra os TRÊS fundos em que o acento vive, em sequência.
+  // Qual deles é o mais difícil depende do tema — no claro é a página, que é
+  // off-white e portanto mais escura que o cartão branco; no escuro é o
+  // cartão, que é mais claro que a página. Em vez de escolher um e errar
+  // metade das vezes, passa por todos: cada passo só empurra no sentido
+  // seguro, então no fim os três estão atendidos.
+  const primary = [surface, surfaceLow, surfaceContainer].reduce(
+    (cor, fundo) => ateContrastar(paraHsl(cor), fundo, MINIMO_OBJETO, paraTexto),
+    paraHex(tomDaMarca),
+  );
 
   // E o tom de TEXTO parte do mesmo lugar, indo até 4,5:1.
   const primaryText = ateContrastar(tomDaMarca, piorFundo, MINIMO_TEXTO, paraTexto);

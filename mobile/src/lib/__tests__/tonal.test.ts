@@ -99,11 +99,9 @@ for (const semente of SEMENTES) {
         ok(razao >= 4.5, `${etiqueta}: ${texto} sobre ${fundo}`, `${razao.toFixed(2)}:1`);
       }
 
-      for (const objeto of ['outline', 'primary'] as const) {
-        const razao = contraste(p[objeto], p[fundo]);
-        piorObjeto = Math.min(piorObjeto, razao);
-        ok(razao >= 3, `${etiqueta}: ${objeto} sobre ${fundo}`, `${razao.toFixed(2)}:1`);
-      }
+      const contorno = contraste(p.outline, p[fundo]);
+      piorObjeto = Math.min(piorObjeto, contorno);
+      ok(contorno >= 3, `${etiqueta}: outline sobre ${fundo}`, `${contorno.toFixed(2)}:1`);
     }
 
     const sobreBotao = contraste(p.onPrimary, p.primary);
@@ -128,10 +126,31 @@ for (const semente of SEMENTES) {
     const noContainer = contraste(p.onPrimaryContainer, p.primaryContainer);
     ok(noContainer >= 4.5, `${etiqueta}: onPrimaryContainer sobre primaryContainer`, `${noContainer.toFixed(2)}:1`);
 
-    // A superfície mais alta tem que se distinguir da mais baixa, senão a
-    // hierarquia por elevação — que é como este app separa camadas — some.
-    const elevacao = contraste(p.surfaceHighest, p.surface);
-    ok(elevacao >= 1.2, `${etiqueta}: surfaceHighest se distingue de surface`, `${elevacao.toFixed(2)}:1`);
+    // A marca é conferida onde ela DE FATO aparece: a página e os cartões.
+    //
+    // O escopo é declarado de propósito, em vez de fingir cobertura total. Nas
+    // duas superfícies mais altas (campo em foco, folha de modal) o acento
+    // fica em torno de 2,8:1, e cobrar 3:1 lá escurecia a cor da marca por
+    // causa de um fundo onde ela quase não aparece — foi como o laranja virou
+    // terracota duas vezes. Nessas superfícies o que carrega informação é
+    // texto e `primaryContainer`, que têm piso próprio e são conferidos acima.
+    for (const onde of ['surface', 'surfaceLow', 'surfaceContainer'] as const) {
+      const razao = contraste(p.primary, p[onde]);
+      piorObjeto = Math.min(piorObjeto, razao);
+      ok(razao >= 3, `${etiqueta}: a marca sobre ${onde}`, `${razao.toFixed(2)}:1`);
+    }
+
+    // O cartão precisa se separar da página — e o piso muda com o tema,
+    // porque o mecanismo muda.
+    //
+    // No ESCURO a separação é só tonal, e tem que dar pra ver: 1,15:1. No
+    // CLARO ela é pequena de propósito (branco sobre off-white, que é a
+    // limpeza das referências) e quem completa é a SOMBRA do cartão, que
+    // nenhuma conta de contraste enxerga — então lá o piso é só o suficiente
+    // pra provar que os dois tons não são o mesmo.
+    const separacao = contraste(p.surfaceContainer, p.surface);
+    const piso = esquema === 'dark' ? 1.15 : 1.03;
+    ok(separacao >= piso, `${etiqueta}: o cartão se separa da página`, `${separacao.toFixed(3)}:1`);
   }
 }
 

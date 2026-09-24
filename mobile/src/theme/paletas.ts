@@ -50,34 +50,40 @@ export interface Paleta {
 // cinco variações da mesma cor — bonito e inútil, porque a bolinha deixaria de
 // dizer qual é qual. O que muda com o tema é só a luminosidade, pra cada uma
 // continuar passando em contraste no seu fundo.
+// As cores funcionais vêm da paleta definida para o projeto:
+//
+//   sucesso  #2DC653   erro  #E63946   marca  #FC5200
+//
+// No tema ESCURO elas entram como foram definidas — foi para fundo escuro que
+// esse tipo de tom é desenhado, e lá elas brilham.
+//
+// No CLARO, não dá pra usar as mesmas: o verde #2DC653 sobre o off-white mede
+// 2,14:1, ou seja, some. Então cada uma desce em luminosidade até passar,
+// mantendo o matiz — é a mesma cor, escura o bastante pra ser vista. É a
+// diferença entre seguir a paleta e copiar o número.
 const IDENTIDADE_ESCURA = {
-  success: '#5FC98F',
-  // Âmbar, e não laranja: com a cor do app virando laranja, o laranja de
-  // categoria ficou a um passo da cor de ação (#F29A5F contra #F0A15C — a
-  // mesma cor, na prática). A regra do projeto é que a cor de ação seja única,
-  // e uma bolinha de categoria indistinguível de um botão quebra as duas
-  // pontas: parece clicável e deixa de identificar.
+  success: '#2DC653',
   warning: '#E8CD5E',
-  danger: '#F0707E',
-  blue: '#7C93F0',
+  danger: '#E63946',
+  blue: '#5B8DEF',
   orange: '#E8CD5E',
   violet: '#A98CE8',
-  green: '#5FC98F',
+  green: '#2DC653',
   pink: '#F16FA0',
-  onIdentity: '#17141D',
+  // Sobre qualquer uma delas, tinta escura: são todas claras neste tema.
+  onIdentity: '#16181F',
 } as const;
 
 const IDENTIDADE_CLARA = {
-  success: '#1F7A4D',
-  // Mesmo afastamento do tema escuro: âmbar, longe do terracota da ação.
-  warning: '#7F680A',
-  danger: '#B3261E',
-  blue: '#3B57C4',
-  orange: '#7F680A',
+  success: '#15803D',
+  warning: '#8A6D0B',
+  danger: '#C1121F',
+  blue: '#2C4BC4',
+  orange: '#8A6D0B',
   violet: '#6B48B8',
-  green: '#1F7A4D',
+  green: '#15803D',
   pink: '#B03060',
-  // as cores de identidade ficam escuras no claro, então o ícone vira branco
+  // No claro elas são escuras, então o ícone por cima vira branco.
   onIdentity: '#FFFFFF',
 } as const;
 

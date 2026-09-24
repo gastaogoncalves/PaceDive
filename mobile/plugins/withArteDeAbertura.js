@@ -21,7 +21,7 @@ const DENSIDADES = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
 
 // O fundo escuro do app. Não é branco de propósito: a abertura tem que
 // parecer a primeira tela, não um piscar antes dela.
-const FUNDO = '#181411';
+const FUNDO = '#111218';
 
 const withArteDeAbertura = (config) =>
   withDangerousMod(config, [
