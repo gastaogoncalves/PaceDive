@@ -1,24 +1,46 @@
-import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useCallback, useMemo, useRef } from 'react';
+import {
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { Txt } from './Txt';
 import { Chip } from './Chip';
-import { radius, spacing, touch, useCores } from '../theme';
+import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
-// O horário se escolhe tocando, não digitando.
+// O horário numa roda, como o seletor do próprio celular.
 //
-// Era um campo de texto esperando "14:00", e dois problemas vinham junto: o
-// campo ficava no fim da folha, atrás do teclado — dava pra digitar sem ver o
-// que estava sendo digitado — e o formato era livre, então "14h", "2 da tarde"
-// e "1400" entravam e não queriam dizer nada pro app.
+// Já foi um campo de texto (atrás do teclado, formato livre) e depois uma
+// fileira de horários fixos — 08:00, 12:00, 14:00, 18:00, 20:00. A fileira
+// resolvia o teclado e criava outro problema: cinco horários escolhidos por
+// alguém que não era você. Reunião às 10h30 exigia setas, e o atalho não
+// servia pra nada.
 //
-// Sem campo de texto, os dois somem de uma vez: não há teclado pra cobrir nada
-// e não há formato pra errar. Os atalhos cobrem o comum; as setas cobrem o
-// resto, de 5 em 5 minutos, que é a precisão que um compromisso tem.
+// A roda chega em qualquer horário com um gesto, e começa na PRÓXIMA HORA CHEIA
+// a partir de agora — que é o horário mais provável de quem está marcando algo
+// pra hoje, em vez de um 08:00 que não tem relação com nada.
+//
+// Feita em JavaScript de propósito: o seletor nativo exige módulo nativo, que
+// só entra num APK novo. Esta chega por atualização, hoje.
 
-const ATALHOS = ['08:00', '12:00', '14:00', '18:00', '20:00'];
+const ALTURA_ITEM = 40;
+const VISIVEIS = 3; // a do meio é a escolhida
 const PASSO_MINUTO = 5;
+
+const HORAS = Array.from({ length: 24 }, (_, i) => i);
+const MINUTOS = Array.from({ length: 60 / PASSO_MINUTO }, (_, i) => i * PASSO_MINUTO);
+
+const doisDigitos = (n: number) => String(n).padStart(2, '0');
+
+/** A próxima hora cheia a partir de agora: 14:20 vira 15:00. */
+function proximaHoraCheia(): string {
+  const agora = new Date();
+  return `${doisDigitos((agora.getHours() + 1) % 24)}:00`;
+}
 
 interface Props {
   /** 'HH:MM', ou vazio quando o compromisso não tem hora marcada. */
@@ -26,27 +48,15 @@ interface Props {
   onMudar: (valor: string) => void;
 }
 
-function partes(valor: string): { h: number; m: number } {
-  const [h, m] = valor.split(':').map(Number);
-  return { h: Number.isFinite(h) ? h : 8, m: Number.isFinite(m) ? m : 0 };
-}
-
-const formatar = (h: number, m: number) =>
-  `${String((h + 24) % 24).padStart(2, '0')}:${String((m + 60) % 60).padStart(2, '0')}`;
-
 export function SeletorDeHora({ valor, onMudar }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const temHora = valor !== '';
-  const { h, m } = partes(valor);
 
-  const mover = (horas: number, minutos: number) => {
-    // Somar minuto vira hora, e virar a hora no 23 volta pro 0: o relógio é
-    // circular, e travar nas pontas obrigaria a descer 23 vezes pra ir das
-    // 23h pra meia-noite.
-    const total = (h * 60 + m + horas * 60 + minutos + 24 * 60) % (24 * 60);
-    onMudar(formatar(Math.floor(total / 60), total % 60));
-  };
+  const [h, m] = (valor || '00:00').split(':').map(Number);
+  // Minuto fora do passo (um 14:07 vindo de antes) cai no degrau mais próximo
+  // da roda, em vez de deixá-la numa posição que ela não tem.
+  const indiceMinuto = Math.min(MINUTOS.length - 1, Math.round((m || 0) / PASSO_MINUTO));
 
   return (
     <View style={styles.wrap}>
@@ -54,23 +64,33 @@ export function SeletorDeHora({ valor, onMudar }: Props) {
         Horário
       </Txt>
 
-      <View style={styles.chips}>
+      <View style={styles.escolha}>
         <Chip label="Sem horário" selected={!temHora} onPress={() => onMudar('')} />
-        {ATALHOS.map((t) => (
-          <Chip key={t} label={t} selected={valor === t} onPress={() => onMudar(t)} />
-        ))}
+        <Chip
+          label="Com horário"
+          selected={temHora}
+          onPress={() => !temHora && onMudar(proximaHoraCheia())}
+        />
       </View>
 
       {temHora && (
         <View style={styles.relogio}>
-          <Passo rotulo="Hora" onMenos={() => mover(-1, 0)} onMais={() => mover(1, 0)} styles={styles} colors={colors} />
-          <Txt variant="numericLarge">{formatar(h, m)}</Txt>
-          <Passo
-            rotulo="Minuto"
-            onMenos={() => mover(0, -PASSO_MINUTO)}
-            onMais={() => mover(0, PASSO_MINUTO)}
-            styles={styles}
+          <Roda
+            itens={HORAS}
+            indice={h || 0}
+            rotulo="horas"
+            onEscolher={(i) => onMudar(`${doisDigitos(HORAS[i])}:${doisDigitos(MINUTOS[indiceMinuto])}`)}
             colors={colors}
+            styles={styles}
+          />
+          <Txt variant="numericLarge">:</Txt>
+          <Roda
+            itens={MINUTOS}
+            indice={indiceMinuto}
+            rotulo="minutos"
+            onEscolher={(i) => onMudar(`${doisDigitos(h || 0)}:${doisDigitos(MINUTOS[i])}`)}
+            colors={colors}
+            styles={styles}
           />
         </View>
       )}
@@ -78,40 +98,71 @@ export function SeletorDeHora({ valor, onMudar }: Props) {
   );
 }
 
-function Passo({
+function Roda({
+  itens,
+  indice,
   rotulo,
-  onMenos,
-  onMais,
-  styles,
+  onEscolher,
   colors,
+  styles,
 }: {
+  itens: number[];
+  indice: number;
   rotulo: string;
-  onMenos: () => void;
-  onMais: () => void;
-  styles: ReturnType<typeof criarEstilos>;
+  onEscolher: (indice: number) => void;
   colors: Paleta;
+  styles: ReturnType<typeof criarEstilos>;
 }) {
+  const rolagem = useRef<ScrollView>(null);
+  const ultimo = useRef(indice);
+
+  // Posiciona na abertura. Por `scrollTo` depois do layout, e não pela prop
+  // `contentOffset`, que é só do iOS — no Android a roda abriria sempre no 00.
+  const posicionar = useCallback(() => {
+    rolagem.current?.scrollTo({ y: indice * ALTURA_ITEM, animated: false });
+  }, [indice]);
+
+  const assentar = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const i = Math.max(
+        0,
+        Math.min(itens.length - 1, Math.round(e.nativeEvent.contentOffset.y / ALTURA_ITEM)),
+      );
+      if (i === ultimo.current) return;
+      ultimo.current = i;
+      Haptics.selectionAsync().catch(() => {});
+      onEscolher(i);
+    },
+    [itens.length, onEscolher],
+  );
+
   return (
-    <View style={styles.passo}>
-      <Pressable
-        onPress={onMenos}
-        style={styles.botao}
-        accessibilityRole="button"
-        accessibilityLabel={`Diminuir ${rotulo.toLowerCase()}`}
+    <View style={styles.roda} accessibilityLabel={`Escolher ${rotulo}`}>
+      {/* A faixa do meio: é ali que está o valor escolhido. Fica atrás dos
+          números e não recebe toque, pra não atrapalhar a rolagem. */}
+      <View style={styles.faixa} pointerEvents="none" />
+
+      <ScrollView
+        ref={rolagem}
+        onLayout={posicionar}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ALTURA_ITEM}
+        decelerationRate="fast"
+        // A roda mora dentro da folha, que também rola. Sem isto o Android
+        // entrega o gesto pra folha e a roda não se mexe.
+        nestedScrollEnabled
+        contentContainerStyle={styles.conteudoRoda}
+        // Os dois fins: arrastar e soltar devagar não gera "momentum", e só
+        // ouvir um deles deixaria a roda parada num valor sem registrá-lo.
+        onMomentumScrollEnd={assentar}
+        onScrollEndDrag={assentar}
       >
-        <Ionicons name="remove" size={18} color={colors.onSurface} />
-      </Pressable>
-      <Txt variant="caption" color={colors.onSurfaceMuted}>
-        {rotulo}
-      </Txt>
-      <Pressable
-        onPress={onMais}
-        style={styles.botao}
-        accessibilityRole="button"
-        accessibilityLabel={`Aumentar ${rotulo.toLowerCase()}`}
-      >
-        <Ionicons name="add" size={18} color={colors.onSurface} />
-      </Pressable>
+        {itens.map((n) => (
+          <View key={n} style={styles.item}>
+            <Txt variant="title">{doisDigitos(n)}</Txt>
+          </View>
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -119,20 +170,26 @@ function Passo({
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
     wrap: { gap: spacing.sm },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    escolha: { flexDirection: 'row', gap: spacing.sm },
     relogio: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
+      justifyContent: 'center',
+      gap: spacing.md,
       marginTop: spacing.sm,
     },
-    passo: { alignItems: 'center', gap: 2 },
-    botao: {
-      width: touch.min,
-      height: touch.min - 8,
+    roda: { width: 72, height: ALTURA_ITEM * VISIVEIS, justifyContent: 'center' },
+    faixa: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      top: ALTURA_ITEM,
+      height: ALTURA_ITEM,
       borderRadius: radius.md,
       backgroundColor: colors.surfaceHigh,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
+    // Uma altura de item acima e abaixo: é o que deixa o primeiro e o último
+    // chegarem na faixa do meio.
+    conteudoRoda: { paddingVertical: ALTURA_ITEM },
+    item: { height: ALTURA_ITEM, alignItems: 'center', justifyContent: 'center' },
   });

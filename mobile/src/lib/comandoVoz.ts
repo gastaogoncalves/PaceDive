@@ -45,6 +45,50 @@ const limpar = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+
+/**
+ * Devolve às palavras da descrição a forma com que foram DITAS.
+ *
+ * A frase é normalizada pra ser lida — tudo minúsculo e sem acento, porque é
+ * assim que "Paguei" e "paguei" casam com o mesmo gatilho. Só que a
+ * normalização vazava pro que aparece na tela: "Wellhub da Giovana" virava
+ * "Wellhub da giovana", "farmácia" virava "farmacia". O reconhecimento de voz
+ * do celular já tinha acertado maiúscula e acento; era o app que desfazia.
+ *
+ * Por palavra, e sem expressão regular: a chave é a palavra normalizada, o
+ * valor é como ela veio.
+ */
+const PONTUACAO = '.,!?;:';
+
+function semPontuacaoNasPontas(palavra: string): string {
+  let inicio = 0;
+  let fim = palavra.length;
+  while (inicio < fim && PONTUACAO.includes(palavra[inicio])) inicio++;
+  while (fim > inicio && PONTUACAO.includes(palavra[fim - 1])) fim--;
+  return palavra.slice(inicio, fim);
+}
+
+function comoFoiDito(texto: string, original: string): string {
+  const formas = new Map<string, string>();
+  for (const bruta of original.split(' ')) {
+    const palavra = semPontuacaoNasPontas(bruta);
+    if (palavra) formas.set(limpar(palavra), palavra);
+  }
+
+  const restaurado = texto
+    .split(' ')
+    .map((p) => {
+      const forma = formas.get(limpar(p));
+      // Ligação ("de", "da", "no") fica minúscula mesmo que a frase tenha
+      // começado com ela: "De" no meio da descrição pareceria erro.
+      if (!forma || forma.length <= 2) return p;
+      return forma;
+    })
+    .join(' ');
+
+  return restaurado.charAt(0).toUpperCase() + restaurado.slice(1);
+}
+
 // --------------------------------------------------------------------- datas
 const DIAS_SEMANA: Record<string, number> = {
   domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6,
@@ -288,7 +332,10 @@ const arrumar = (s: string) => {
 const GATILHOS: { tipo: Intencao['tipo']; re: RegExp }[] = [
   // "primeira parcela de 4 de 155,69 no capacete" não começa com verbo
   // nenhum — quem fala de parcela já está falando de gasto.
-  { tipo: 'gasto', re: /^(gastei|paguei|comprei|gasto de|adicionar gasto|novo gasto|lancar gasto|[a-zç]+[ªaº°]?\s*parcela|parcela|parcelado)\b/ },
+  // "gasto" pode vir qualificado antes do valor — "gasto fixo de 90",
+  // "gasto mensal de 90", "despesa de 90". O gatilho antigo só aceitava
+  // "gasto de" colado, e a frase mais natural pra conta fixa não casava.
+  { tipo: 'gasto', re: /^(gastei|paguei|comprei|gasto|despesa|adicionar gasto|novo gasto|lancar gasto|[a-zç]+[ªaº°]?\s*parcela|parcela|parcelado)\b/ },
   { tipo: 'entrada', re: /^(recebi|entrada de|ganhei|adicionar entrada|nova entrada|caiu)\b/ },
   { tipo: 'evento', re: /^(agendar|marcar|compromisso|evento|reuniao)\b/ },
   { tipo: 'nota', re: /^(anotar|anota|nota|nova nota|escrever)\b/ },
@@ -314,8 +361,12 @@ export function interpretar(falado: string): Intencao | null {
       // gatilho: quando a frase começa em "primeira parcela", o próprio
       // gatilho é essa palavra, e removê-lo antes apagava a informação.
       const { parcelas, resto: semParcelas } = extrairParcelas(texto);
+      // Sai só o verbo — "gasto", "paguei". O qualificador ("fixo", "mensal")
+      // fica no texto de propósito: é dele que sai a marcação de gasto fixo
+      // logo abaixo, e removê-lo junto com o verbo apagaria a informação antes
+      // de ela ser lida.
       const semVerbo = semParcelas
-        .replace(/^(gastei|paguei|comprei|gasto de|adicionar gasto|novo gasto|lancar gasto)\b/, ' ')
+        .replace(/^(gastei|paguei|comprei|adicionar gasto|novo gasto|lancar gasto|gasto|despesa)\b/, ' ')
         .trim();
       const { valor, resto } = extrairValor(semVerbo);
       if (valor === null) return null; // gasto sem valor não é gasto
@@ -328,7 +379,7 @@ export function interpretar(falado: string): Intencao | null {
 
       return {
         tipo: 'gasto',
-        desc: nome ? (qtd ? `${qtd}x ${nome}` : nome) : 'Gasto',
+        desc: nome ? (qtd ? `${qtd}x ${nome}` : comoFoiDito(nome, falado)) : 'Gasto',
         valor,
         fixo,
         ...(parcelas ? { parcelas } : {}),
@@ -337,24 +388,25 @@ export function interpretar(falado: string): Intencao | null {
     case 'entrada': {
       const { valor, resto } = extrairValor(semGatilho);
       if (valor === null) return null;
-      return { tipo: 'entrada', desc: arrumar(resto) || 'Entrada', valor };
+      const desc = arrumar(resto);
+      return { tipo: 'entrada', desc: desc ? comoFoiDito(desc, falado) : 'Entrada', valor };
     }
     case 'evento': {
       const { date, resto } = extrairData(semGatilho);
       const { time, resto: semHora } = extrairHora(resto);
       const titulo = arrumar(semHora);
       if (!titulo) return null;
-      return { tipo: 'evento', titulo, date: date ?? todayISO(), time };
+      return { tipo: 'evento', titulo: comoFoiDito(titulo, falado), date: date ?? todayISO(), time };
     }
     case 'nota': {
       const titulo = arrumar(semGatilho);
-      return titulo ? { tipo: 'nota', titulo } : null;
+      return titulo ? { tipo: 'nota', titulo: comoFoiDito(titulo, falado) } : null;
     }
     case 'tarefa': {
       const { date, resto } = extrairData(semGatilho);
       const { categoria, resto: semCat } = extrairCategoria(resto);
       const titulo = arrumar(semCat);
-      return titulo ? { tipo: 'tarefa', titulo, categoria, dueDate: date } : null;
+      return titulo ? { tipo: 'tarefa', titulo: comoFoiDito(titulo, falado), categoria, dueDate: date } : null;
     }
   }
 }

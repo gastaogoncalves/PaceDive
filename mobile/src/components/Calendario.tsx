@@ -36,6 +36,7 @@ interface Props {
 }
 
 const DIAS_NA_SEMANA = 7;
+const LADO_DO_DIA = touch.min - 10;
 
 /** O domingo da semana de uma data — é onde toda grade começa. */
 function domingoDaSemana(iso: string): string {
@@ -82,9 +83,12 @@ export function Calendario({ marcados = {}, selecionado, onSelecionar, semanas }
     [inicio, quantas],
   );
 
-  const titulo = semanas
-    ? `${MESES[fromISODate(inicio).getMonth()]}`
+  // Maiúscula só na primeira letra, à mão. `textTransform: 'capitalize'`
+  // capitaliza TODA palavra, e saía "Setembro De 2026".
+  const bruto = semanas
+    ? MESES[fromISODate(inicio).getMonth()]
     : `${MESES[fromISODate(ancora).getMonth()]} de ${fromISODate(ancora).getFullYear()}`;
+  const titulo = bruto.charAt(0).toUpperCase() + bruto.slice(1);
 
   return (
     <View>
@@ -199,21 +203,27 @@ const criarEstilos = (colors: Paleta) =>
       justifyContent: 'space-between',
       marginBottom: spacing.sm,
     },
-    titulo: { flex: 1, textTransform: 'capitalize' },
+    titulo: { flex: 1 },
     semana: { flexDirection: 'row' },
     celula: { flex: 1, alignItems: 'center', paddingVertical: 2 },
     dia: {
-      width: touch.min - 10,
-      height: touch.min - 10,
-      // Canto arredondado, e não círculo: o quadrado com canto macio preenche
-      // melhor a célula da grade e alinha com o resto do app, que usa a mesma
-      // curvatura em cartão, campo e botão.
+      width: LADO_DO_DIA,
+      height: LADO_DO_DIA,
       borderRadius: radius.md,
+      // Borda em TODOS os dias, transparente nos comuns.
+      //
+      // No aparelho, o canto arredondado só era respeitado quando o elemento
+      // tinha borda: o "hoje" (contorno) saía arredondado e o selecionado
+      // (só fundo) saía quadrado, com o mesmo raio declarado nos dois. Dar
+      // borda a todos faz o selecionado cair no caminho que desenha certo — e
+      // com a mesma largura em todos, nenhum dia muda de tamanho ao ser tocado.
+      borderWidth: 1.5,
+      borderColor: 'transparent',
       alignItems: 'center',
       justifyContent: 'center',
     },
-    diaHoje: { borderWidth: 1.5, borderColor: colors.primary },
-    diaEscolhido: { backgroundColor: colors.primary },
+    diaHoje: { borderColor: colors.primary },
+    diaEscolhido: { backgroundColor: colors.primary, borderColor: colors.primary },
     sublinhado: {
       flexDirection: 'row',
       gap: 2,

@@ -72,4 +72,31 @@ for (const [frase, esperado] of QTD) {
 }
 console.log(`quantidade: ${qok}/${QTD.length}`);
 
-process.exit(falhas.length === 0 && qok === QTD.length ? 0 : 1);
+// --- frases reais que falharam, e a forma como foram ditas ---
+//
+// A primeira é a do Gastão, literal: "gasto fixo de" não casava com gatilho
+// nenhum, porque o padrão só aceitava "gasto de" colado. As outras cobrem a
+// devolução de acento e maiúscula — a limpeza tirava os dois da frase inteira,
+// e "Giovana" aparecia na tela como "giovana".
+console.log('\n--- frases reais ---');
+const REAIS: [string, { desc: string; valor: number; fixo: boolean }][] = [
+  ['gasto fixo de r$ 90 para o wellhub da Giovana', { desc: 'Wellhub da Giovana', valor: 90, fixo: true }],
+  ['gasto mensal de 55 do spotify', { desc: 'Spotify', valor: 55, fixo: true }],
+  ['despesa de 30 na farmácia', { desc: 'Farmácia', valor: 30, fixo: false }],
+  ['gastei 12 no pão', { desc: 'Pão', valor: 12, fixo: false }],
+];
+let rok = 0;
+for (const [frase, esperado] of REAIS) {
+  const r = interpretar(frase);
+  const bate =
+    !!r &&
+    r.tipo === 'gasto' &&
+    r.desc === esperado.desc &&
+    r.valor === esperado.valor &&
+    r.fixo === esperado.fixo;
+  if (bate) rok++;
+  console.log(`${bate ? 'OK  ' : 'ERRO'} ${frase.padEnd(46)} -> ${JSON.stringify(r)}`);
+}
+console.log(`frases reais: ${rok}/${REAIS.length}`);
+
+process.exit(falhas.length === 0 && qok === QTD.length && rok === REAIS.length ? 0 : 1);
