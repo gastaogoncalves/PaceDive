@@ -54,7 +54,7 @@ interface Dashboard {
   logs: WorkoutLog[];
 }
 
-const EMPTY: Dashboard = { tasks: [], habits: [], events: [], expenses: [], settings: { monthlyBudget: 0, displayName: '', avatarUri: null, accentColor: null, theme: 'escuro' }, logs: [] };
+const EMPTY: Dashboard = { tasks: [], habits: [], events: [], expenses: [], settings: { monthlyBudget: 0, displayName: '', avatarUri: null, accentColor: null, theme: 'claro' }, logs: [] };
 
 const fetchAll = async (): Promise<Dashboard> => {
   const [tasks, habits, events, expenses, settings, logs] = await Promise.all([

@@ -20,5 +20,5 @@ export const mockSettings: Settings = {
   displayName: '',
   avatarUri: null,
   accentColor: null,
-  theme: 'escuro',
+  theme: 'claro',
 };

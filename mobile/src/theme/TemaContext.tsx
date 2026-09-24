@@ -36,7 +36,13 @@ const VAZIO: Settings = {
   displayName: '',
   avatarUri: null,
   accentColor: null,
-  theme: 'escuro',
+  // Claro é o padrão do app, e vale já na tela de login.
+  //
+  // Este objeto é o que vigora ANTES de as settings chegarem do servidor —
+  // então ele é, na prática, o tema da tela de entrada. Com 'escuro' aqui, o
+  // app abria escuro, logava, e só então clareava: uma piscada de tema a cada
+  // abertura.
+  theme: 'claro',
 };
 
 const Ctx = createContext<Estado | null>(null);
@@ -108,7 +114,7 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const paleta = useMemo(() => {
-    const escolha: Tema = settings.theme ?? 'escuro';
+    const escolha: Tema = settings.theme ?? 'claro';
     const esquema: 'dark' | 'light' =
       escolha === 'auto' ? (doSistema === 'light' ? 'light' : 'dark')
       : escolha === 'claro' ? 'light'

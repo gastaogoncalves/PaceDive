@@ -189,7 +189,7 @@ export const settings = pgTable('settings', {
   // guarda em arquivo local depois disso.
   avatarData: text('avatar_data'),
   accentColor: varchar('accent_color', { length: 9 }),  // cor do nome
-  theme: varchar('theme', { length: 8 }).notNull().default('escuro'), // escuro | claro | auto
+  theme: varchar('theme', { length: 8 }).notNull().default('claro'), // escuro | claro | auto
 });
 
 // Exercícios do treino do usuário, agrupados por divisão (push/pull/legs).

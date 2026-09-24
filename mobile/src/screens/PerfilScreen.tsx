@@ -40,7 +40,7 @@ import type { Paleta } from '../theme/paletas';
 import { money } from '../lib/date';
 import { Alerta as Alert } from '../components';
 
-const EMPTY: Settings = { monthlyBudget: 0, displayName: '', avatarUri: null, accentColor: null, theme: 'escuro' };
+const EMPTY: Settings = { monthlyBudget: 0, displayName: '', avatarUri: null, accentColor: null, theme: 'claro' };
 
 export function PerfilScreen() {
   const colors = useCores();
