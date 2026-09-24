@@ -1,144 +1,116 @@
-# Rotina App — contexto do projeto
+# PaceDive — contexto do projeto
 
-App pessoal pra centralizar tarefas, rotina/academia, calendário, financeiro e
-notas. Nasceu de um protótipo do Claude Design e virou dois projetos:
+App pessoal (Android) pra centralizar tarefas, calendário, rotina/treino,
+financeiro e notas. Pacote `com.gat.pacedive` — **nunca mudar** (quebraria a
+atualização de quem já tem o app instalado).
 
 ```
 rotina-app/
-  mobile/   React Native (Expo) — o que roda no celular
-  api/      Next.js (App Router) + Drizzle + Postgres (Neon), hospedada no Vercel
+  mobile/   React Native (Expo SDK 57, RN 0.86, React Navigation v7)
+  api/      Next.js 16 (App Router) + Drizzle + Postgres (Neon), no Vercel
 ```
+
+Repositório privado `gastaogoncalves/rotina-app`, branch `main`.
 
 ## Decisões fechadas (não reabrir)
 
 - **Mobile nativo** via Expo, não web/PWA.
-- **Backend no Vercel + Postgres no Neon** — decisão explícita pra poder acessar
-  os dados de outros lugares, não só do celular.
-- **Auth por header `x-api-key`** — não é login de verdade; app de um usuário só.
-- **Navegação por bottom tabs** (Hoje · Tarefas · Rotina · Financeiro · Mais).
-  Substituiu o stack puro com Home-menu; HIG e Material recomendam tab bar pra
-  3–5 destinos de topo.
-- **Design system com papéis semânticos** (Material 3): hierarquia por elevação
-  tonal, não por borda. A paleta antiga do protótipo foi ajustada porque
-  reprovava em contraste — ver abaixo.
+- **Backend no Vercel + Postgres no Neon**, pra acessar os dados de outros lugares.
+- **Auth**: `x-api-key` protege a API; por cima, login por perfil (sessão com
+  token) e trava por biometria no app.
+- **Bottom tabs**: Tarefas · Rotina · Home · Financeiro · Notas. O calendário
+  vive dentro de Tarefas; Mercado/Compras/nota fiscal dentro de Financeiro.
+  Cada aba volta pra raiz ao sair dela (`popToTopOnBlur` — `unmountOnBlur` não
+  existe mais no v7).
+- **Cor do app é do código, não do usuário.** O usuário só escolhe claro/escuro
+  (sem "do sistema"); o padrão é **claro**, inclusive no login.
+- **Comando de voz sem IA**: voz→texto on-device + gramática determinística
+  (`lib/comandoVoz.ts`, `lib/comandoTreino.ts`).
 
-## Design system — regras que valem pro app inteiro
+## Design system
 
 Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal.
 
-1. **`primary` (#AE8FEC) é a única cor de ação.** As cores de identidade
-   (`blue`, `orange`, `violet`, `green`, `pink`) marcam categoria — ícone,
-   bolinha, badge — e nunca viram botão.
-2. **Hierarquia de superfície por elevação tonal**: `surface` → `surfaceLow` →
-   `surfaceContainer` → `surfaceHigh` → `surfaceHighest`. Borda só quando o
-   elemento precisa de limite próprio.
-3. **Todo texto passa pelo `<Txt variant="...">`**, que só aceita variantes da
-   escala em `typography.ts`.
-4. **Alvo de toque mínimo de 48** (`touch.min`). Ícone pequeno ganha área com
-   `hitSlop`, não engordando o layout.
-5. **Contraste conferido contra WCAG 2.2**: texto ≥ 4.5:1 em qualquer
-   superfície, elemento não-textual ≥ 3:1. Ao trocar um tom, refaça a conta —
-   foi assim que os problemas abaixo apareceram.
+- **`theme/marca.ts` é o único lugar da cor**: `COR_DA_MARCA = '#FC5200'`.
+  A paleta inteira (claro e escuro) é gerada a partir dela por `tonal.ts`
+  (`construirFamilia`, neutros frios matiz 228) e `paletas.ts`. Trocar a cor do
+  app = mudar essa linha.
+- Referência visual: Inter/Strava — fundo branco/cinza claro, laranja forte em
+  pouco lugar. Paleta do dono: laranja #FC5200, verde #2DC653/#2A9D8F,
+  vermelho #E63946, escuro #2B2D42, off-white #F8F9FA. Nada de tons
+  âmbar/terracota/"marrom" — já foram rejeitados.
+- `primary` é acento (≥ 3:1); `primaryText` é o laranja pra texto (≥ 4.5:1).
+  Texto sobre laranja é **branco** no tema claro (preso por teste). Títulos de
+  tela usam o laranja.
+- Gráficos: entrada verde, saída vermelha; todo gasto é vermelho.
+- Cores de categoria (`colors.ts`) marcam categoria, nunca viram botão.
+- Todo texto passa por `<Txt variant>`; alvo de toque mínimo 48; contraste
+  WCAG 2.2 conferido em teste (`tonal.test`) — ao mexer num tom, rode os testes.
+- Logo: `mobile/assets/marca.png` (vetorizada pelo dono). Ícone do launcher com
+  fundo transparente.
 
-O que foi corrigido da paleta original do protótipo:
+## Partes que têm pegadinha
 
-| Antes | Medição | Agora |
-|---|---|---|
-| `ink3` #766F82 em texto secundário | 3.56:1 — reprova AA | `onSurfaceMuted` #9C95AA (5.2:1) |
-| Ícone branco sobre cor de categoria | 2.05–2.88:1 — reprova | ink escuro #17141D (6.3–8.9:1) |
-| Borda do card `hairline` #2A2632 | 1.16:1 — invisível | elevação tonal + `outline` #7D7691 |
+- `lib/recorrencia.ts` — motor de repetição (função pura): diária, semanal,
+  mensal no dia N, último dia do mês, último dia útil. `events.repeat` é
+  varchar(24); valor que não cabe dava 500 — `colunas.test` pega isso.
+- `lib/escala.ts` — curvas monótonas (Fritsch–Carlson, não passam abaixo de 0)
+  e `fatiaNoPonto` (toque na rosca por geometria, sem toques fantasmas).
+- `components/Calendario.tsx` — no Android o `borderRadius` do dia selecionado
+  só aparece com borda: por isso todo dia tem borda transparente de 1.5.
+- `data/api.ts` — o 401 só derruba a sessão se a requisição saiu com o token
+  atual (corrida que apagava o login).
+- Avatar fica no banco (`settings.avatarData`), sobrevive a reinstalar.
+- `api/src/lib/http.ts` — valida antes do banco; erro 22001 vira 400.
 
-## Estado atual
+## Publicar
 
-**mobile/** (Expo SDK 57, RN 0.86, React Navigation v7)
+A versão fica em `mobile/app.json` (`version`); `runtimeVersion` é `"3"`.
+Comandos rodam de dentro de `api/`:
 
-- 8 telas, todas funcionais — nenhuma placeholder:
-  **Hoje** (resumo do dia), **Tarefas** (CRUD completo com categoria, prazo,
-  edição, exclusão e filtros), **Rotina** (grade semanal de hábitos),
-  **Financeiro** (lançamentos + orçamento), **Calendário**, **Notas**,
-  **Perfil** (nome, orçamento, status da conexão) e **Mais**.
-- Design system em `src/theme` (colors/typography/spacing) e 13 componentes
-  base em `src/components`.
-- `src/data/useResource.ts` — hook único com loading, pull-to-refresh, erro
-  visível e rollback otimista.
-- `src/data/api.ts` — fala com a API ou cai num store em memória quando
-  `EXPO_PUBLIC_API_URL` não está definida.
-- `src/lib/date.ts` — datas em horário local (25 casos testados) e moeda pt-BR.
-- Fontes Sora + Manrope carregadas de verdade via `expo-font`.
+- **Só JS/visual (OTA)**: suba a `version` → `npm run ota` → commit + push na
+  `main`. O Vercel está ligado ao GitHub (Root Directory `api`) e publica
+  sozinho em ~1 min; o app baixa a atualização ao abrir.
+  `npm run ota -- --conferir` só confere o ambiente. Sem
+  `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_API_KEY` e
+  `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (de `mobile/.env` ou do ambiente) o script
+  **se recusa** — um pacote sem elas deixaria o app sem API.
+- **Mudou nativo** (plugin, permissão, ícone, lib nativa): `npm run apk`
+  (precisa do Android SDK — só na máquina local) → commit + push. Conferir a
+  assinatura: keystore `mobile/credentials/rotina-release.keystore`, alias
+  `rotina`, SHA-1 `8F:0E:9B:89:…:2B:CE`.
+- `vercel --prod` local **não funciona mais** (Root Directory mudou) — deploy é
+  push.
+- Mudou schema: `npm run db:push` (precisa de `DATABASE_URL`, só local).
 
-**api/** (Next.js 16, Drizzle, Neon)
+## Regras
 
-- CRUD completo das 6 tabelas: `tasks`, `habits`, `events`, `notes`, `expenses`,
-  `settings` — 14 rotas.
-- `src/lib/http.ts` — wrapper `route()` com auth + tratamento de erro, e
-  validadores que rodam antes de encostar no banco (corpo inválido = 400).
-- `src/lib/auth.ts` — **falha fechada**: sem `API_KEY`, responde 503 em vez de
-  liberar. Comparação de chave em tempo constante.
-- `GET /api/health` diz o que falta configurar sem vazar valor de variável.
-- Build e lint limpos.
+- Segredos fora do git: `.env*`, `api/.neon`, `.vercel/`, `*.keystore`,
+  `*.apk`. Conferir `git status` antes de todo commit.
+- O APK embute a `EXPO_PUBLIC_API_KEY` — não distribuir publicamente.
+- Não imprimir a chave da API em chat/log.
+- Não inventar dados financeiros do dono (valores de gastos fixos, etc.).
+- Banco de produção: dado de teste é apagado depois; só o perfil "Gat" (id 1)
+  é real. Nada destrutivo no Neon sem pedir.
+- **Na nuvem (Claude Code web)**: pode editar, testar e publicar OTA (com as 3
+  variáveis no ambiente). Não pode gerar APK (sem Android SDK) nem acessar o
+  banco (`DATABASE_URL` não vai pro ambiente da nuvem).
+- Commits terminam com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
-## Banco (conectado)
+## Testes
 
-Projeto Neon `polished-truth-61286336`, branch `production`, banco `neondb`.
-As 6 tabelas foram criadas (`db:push`) e populadas (`db:seed`); os 14 endpoints
-foram testados de ponta a ponta contra ele — CRUD completo, 404 e validação.
-
-- `api/.neon` vincula a pasta ao projeto; `api/.env.local` tem a `DATABASE_URL`
-  (gerada pela CLI do Neon). Ambos fora do git.
-- `api/.env` é onde vai a `API_KEY`, que é sua e não vem do Neon.
-- `api/src/lib/env.ts` carrega `.env.local` + `.env` pros scripts de CLI —
-  `dotenv/config` sozinho leria só `.env` e não acharia a connection string.
-- `api/neon.ts` é a policy da branch. O projeto veio com **Neon Auth**
-  provisionado (schema `neon_auth`), mas o app **não usa**: a auth continua
-  sendo o header `x-api-key`, como decidido.
-
-## Deploy (publicado)
-
-API no Vercel: projeto `rotina-api` (org `gats-projects-889c39d0`).
-URL de produção: `https://rotina-api-gats-projects-889c39d0.vercel.app`.
-`DATABASE_URL` e `API_KEY` configuradas como Secret no ambiente Production.
-`mobile/.env` aponta pra essa URL com a mesma chave.
-
-> **Pendência de 1 clique:** o projeto subiu com *Deployment Protection*
-> (Vercel Authentication) ligada por padrão, então a API responde 302 pro SSO
-> em vez de servir o JSON. Desligar em Settings → Deployment Protection. A API
-> é protegida pelo `x-api-key`, que é o desenho pretendido.
-
-## Fila de trabalho (a–e)
-
-- **(a) Tela financeira + login** — feito.
-- **(b) Gastos fixos** — BLOQUEADO: faltam os valores de Claude Code,
-  Wellhub Basic+, Spotify estudante e academia da namorada. Não inventar.
-- **(c) Extrato do Nubank em PDF** — classificador pronto (33/33). Falta o
-  parser, que depende de um PDF real pra não ser escrito no chute.
-- **(d) GitHub + APK** — BLOQUEADO em `gh auth login` e `eas login`.
-- **(e) Comando de voz** — feito. NÃO precisa de IA: o Android/iOS faz
-  voz→texto on-device de graça, e comando de app é linguagem pequena o
-  bastante pra gramática determinística (`mobile/src/lib/comandoVoz.ts`,
-  22/22 nos testes). O botão de microfone dedicado exige módulo nativo, que
-  não roda no Expo Go — por enquanto o campo aceita o ditado do teclado.
+De dentro de `api/`: `npm run test:tonal`, `test:escala`, `test:recorrencia`,
+`test:treino`, `test:colunas`, `test:classificador`, `test:nfce`,
+`test:nfce-parser`. Voz: `npx tsx ../mobile/src/lib/__tests__/comandoVoz.test.ts`.
+Tipos: `npx tsc --noEmit` em `mobile/` e em `api/`.
 
 ## O que falta
 
-1. **Registro de hábito concluído.** Hoje `habits.days` guarda só em quais dias
-   da semana o hábito acontece — não existe "marquei que fiz hoje". Pra isso
-   falta uma tabela `habit_logs (habit_id, date)`; é a mudança de schema que
-   transforma a Rotina de agenda em tracker de verdade.
-4. **Notificações locais** (`expo-notifications`) pra lembrete de rotina e de
-   tarefa vencendo.
-5. **Cache offline** (AsyncStorage). Hoje, sem internet e com a API
-   configurada, as telas ficam vazias com um banner de erro.
-6. Gráfico de gastos por mês no Financeiro (hoje o total não filtra por mês —
-   soma tudo que está na tabela).
-
-## Como rodar
-
-```bash
-# Mobile (funciona sozinho, offline)
-cd mobile && npm install && npx expo start
-
-# API (precisa de DATABASE_URL, ou ALLOW_INSECURE_LOCAL=1 pra subir sem banco)
-cd api && npm install && npm run dev
-```
-
-Não há repositório git inicializado — decisão deixada em aberto.
+1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.
+2. **Notificações locais** (`expo-notifications`).
+3. **Cache offline** (AsyncStorage).
+4. **Gastos fixos do dono** — faltam os valores (Claude Code, Wellhub Basic+,
+   Spotify estudante, academia da namorada). Não inventar.
+5. **Parser do extrato Nubank em PDF** — classificador pronto; parser espera
+   um PDF real.
+6. Versão pra iPhone (PWA) — só discutido, não decidido.

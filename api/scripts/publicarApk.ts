@@ -67,7 +67,7 @@ function main() {
   }
 
   console.log(`\npublicado: ${nome} ${tag}`);
-  console.log('falta subir a API (vercel --prod) pro app enxergar o aviso');
+  console.log('falta: commit + push na main (o Vercel publica sozinho e o app passa a avisar)');
 }
 
 main();
