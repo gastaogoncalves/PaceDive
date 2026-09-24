@@ -18,8 +18,14 @@ import type { Paleta } from '../theme/paletas';
 // — "que dia?" — e duas grades diferentes seriam duas coisas pra aprender.
 
 interface Props {
-  /** Dias com alguma coisa marcada, pra ganharem o ponto embaixo. */
-  marcados?: string[];
+  /**
+   * O que cada dia tem, por cor.
+   *
+   * Cada dia marcado vira um sublinhado composto pelas cores do que há nele —
+   * então um dia com prova e reunião mostra as duas, lado a lado, e dá pra ler
+   * o mês sem abrir dia por dia.
+   */
+  marcados?: Record<string, string[]>;
   selecionado?: string | null;
   onSelecionar?: (iso: string) => void;
   /**
@@ -52,7 +58,7 @@ const MESES = [
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
 
-export function Calendario({ marcados = [], selecionado, onSelecionar, semanas }: Props) {
+export function Calendario({ marcados = {}, selecionado, onSelecionar, semanas }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const hoje = todayISO();
@@ -60,8 +66,6 @@ export function Calendario({ marcados = [], selecionado, onSelecionar, semanas }
   // Mês em exibição, no modo navegável. Começa no mês da data selecionada pra
   // quem reabre o campo já cair onde estava.
   const [ancora, setAncora] = useState(selecionado ?? hoje);
-
-  const marcadosSet = useMemo(() => new Set(marcados), [marcados]);
 
   const { inicio, quantas } = useMemo(() => {
     if (semanas) return { inicio: domingoDaSemana(hoje), quantas: semanas };
@@ -121,10 +125,17 @@ export function Calendario({ marcados = [], selecionado, onSelecionar, semanas }
           {linha.map((dia) => {
             const ehHoje = dia === hoje;
             const escolhido = dia === selecionado;
-            // No modo mês, os dias que sobram das semanas de borda ficam
-            // apagados: eles pertencem ao mês vizinho e tocá-los ainda
-            // funciona, mas eles não podem competir com o mês em exibição.
-            const deFora = !semanas && !mesmoMes(dia, ancora);
+
+            // No modo mês, o que é do mês vizinho não aparece.
+            //
+            // A grade começa no domingo da semana em que o mês começa, então
+            // sobram dias nas pontas. Deixá-los visíveis, mesmo apagados,
+            // convida a tocar no dia errado: "30" aparecendo em cima do
+            // calendário de outubro é o 30 de SETEMBRO. A célula fica vazia e
+            // o mês em exibição é só o mês em exibição.
+            if (!semanas && !mesmoMes(dia, ancora)) {
+              return <View key={dia} style={styles.celula} />;
+            }
 
             return (
               <Pressable
@@ -145,24 +156,23 @@ export function Calendario({ marcados = [], selecionado, onSelecionar, semanas }
                 >
                   <Txt
                     variant="callout"
-                    color={
-                      escolhido ? colors.onPrimary
-                      : deFora ? colors.onSurfaceMuted
-                      : colors.onSurface
-                    }
+                    color={escolhido ? colors.onPrimary : colors.onSurface}
                   >
                     {Number(dia.slice(8, 10))}
                   </Txt>
                 </View>
 
-                {/* O ponto diz "tem coisa neste dia". Fica FORA do círculo pra
-                    não sumir quando o dia está selecionado. */}
-                <View
-                  style={[
-                    styles.ponto,
-                    marcadosSet.has(dia) && { backgroundColor: escolhido ? colors.primary : colors.primaryText },
-                  ]}
-                />
+                {/* O sublinhado diz o QUE tem no dia, não só que tem algo.
+                    
+                    Fica fora do círculo pra não sumir quando o dia está
+                    selecionado, e é dividido em partes quando há mais de uma
+                    cor — no máximo três, porque a quarta faria cada faixa ficar
+                    fina demais pra ter cor. */}
+                <View style={styles.sublinhado}>
+                  {(marcados[dia] ?? []).slice(0, 3).map((cor, j) => (
+                    <View key={j} style={[styles.faixa, { backgroundColor: cor }]} />
+                  ))}
+                </View>
               </Pressable>
             );
           })}
@@ -201,5 +211,15 @@ const criarEstilos = (colors: Paleta) =>
     },
     diaHoje: { borderWidth: 1.5, borderColor: colors.primary },
     diaEscolhido: { backgroundColor: colors.primary },
-    ponto: { width: 5, height: 5, borderRadius: 3, marginTop: 1, backgroundColor: 'transparent' },
+    sublinhado: {
+      flexDirection: 'row',
+      gap: 2,
+      height: 3,
+      marginTop: 2,
+      // Largura fixa pra linha do calendário não mudar de altura nem de
+      // alinhamento entre um dia marcado e um vazio.
+      width: touch.min - 18,
+      justifyContent: 'center',
+    },
+    faixa: { flex: 1, borderRadius: 2 },
   });

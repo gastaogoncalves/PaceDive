@@ -25,7 +25,12 @@ export interface Habit {
   days: boolean[]; // 7 posições, domingo -> sábado
 }
 
-export type EventType = 'reuniao' | 'prova' | 'entrega' | 'faculdade' | 'trabalho' | 'pessoal';
+// Texto livre, e não uma lista fechada.
+//
+// As seis opções abaixo continuam sendo o atalho — cobrem o comum e evitam
+// digitar —, mas quem tem um assunto que não está entre elas escreve o dele.
+// Uma lista fechada é uma decisão de quem programou virando limite de quem usa.
+export type EventType = string;
 
 export type EventRepeat = 'nenhum' | 'semanal' | 'quinzenal' | 'mensal' | 'anual';
 
@@ -40,6 +45,15 @@ export const REPEAT_LABEL: Record<EventRepeat, string> = {
 };
 
 export const EVENT_TYPES: EventType[] = ['reuniao', 'prova', 'entrega', 'faculdade', 'trabalho', 'pessoal'];
+
+/**
+ * As cores oferecidas pra marcar um compromisso.
+ *
+ * São chaves da paleta, não valores: assim cada uma já vem na versão certa do
+ * tema em uso, em vez de um hex escolhido no claro que some no escuro.
+ */
+export const CORES_DE_EVENTO = ['blue', 'violet', 'pink', 'green', 'warning', 'danger'] as const;
+export type CorDeEvento = (typeof CORES_DE_EVENTO)[number];
 
 export const EVENT_LABEL: Record<EventType, string> = {
   reuniao: 'Reunião',
@@ -57,6 +71,8 @@ export interface AppEvent {
   date: string; // YYYY-MM-DD
   time: string | null;
   repeat: EventRepeat;
+  /** A cor escolhida ao marcar. Pinta o sublinhado do dia no calendário. */
+  color?: string | null;
 }
 
 export interface Note {

@@ -80,10 +80,14 @@ export function ResumoAcademia({ logs, onRegistrar, onApagar, onAbrir }: Props) 
 
         {p.sequencia > 0 && (
           <View style={styles.sequencia}>
-            <Ionicons name="flame" size={16} color={colors.warning} />
-            <Txt variant="numeric" color={colors.warning}>
-              {p.sequencia}
-            </Txt>
+            {/* O fogo leva a cor; o número leva o dado.
+                
+                Os dois estavam no âmbar de aviso — que é a cor de "algo deu
+                errado", e sequência de treino é o contrário disso. O fogo vai
+                no laranja da marca (é ícone, e o piso dele é 3:1) e o número
+                fica no texto normal, que é onde ele se lê melhor. */}
+            <Ionicons name="flame" size={16} color={colors.primary} />
+            <Txt variant="numeric">{p.sequencia}</Txt>
             <Txt variant="caption" color={colors.onSurfaceMuted}>
               {p.sequencia === 1 ? 'dia' : 'dias'}
             </Txt>

@@ -23,8 +23,10 @@ import {
   type AppEvent,
   type EventRepeat,
   type EventType,
+  CORES_DE_EVENTO,
+  type CorDeEvento,
 } from '../data/types';
-import { eventColor, radius, spacing, useCores } from '../theme';
+import { eventColor, radius, spacing, useCores, touch } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, longDate, todayISO, WEEKDAYS_FULL, weekdayIndex } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
@@ -54,6 +56,20 @@ export function CalendarioScreen() {
     for (const e of futuros) porData.set(e.date, [...(porData.get(e.date) ?? []), e]);
     return { futuros: [...porData.entries()], passados };
   }, [events, hoje, diaAberto]);
+
+  // As cores de cada dia, pro sublinhado do calendário.
+  //
+  // Repetidas viram uma só: dois compromissos da mesma cor no mesmo dia não
+  // dizem mais do que um, e duas faixas iguais lado a lado só ocupam espaço.
+  const coresPorDia = useMemo(() => {
+    const mapa: Record<string, string[]> = {};
+    for (const e of events) {
+      const cor = e.color ?? eventColor(colors)[e.type] ?? colors.onSurfaceMuted;
+      const atual = mapa[e.date] ?? [];
+      if (!atual.includes(cor)) mapa[e.date] = [...atual, cor];
+    }
+    return mapa;
+  }, [events, colors]);
 
   const remove = useCallback(
     (ev: AppEvent) => {
@@ -103,7 +119,7 @@ export function CalendarioScreen() {
         <Card>
           <Calendario
             semanas={2}
-            marcados={events.map((e) => e.date)}
+            marcados={coresPorDia}
             selecionado={diaAberto}
             onSelecionar={(dia) => setDiaAberto(diaAberto === dia ? null : dia)}
           />
@@ -134,13 +150,18 @@ export function CalendarioScreen() {
                   <View key={e.id}>
                     {i > 0 && <View style={styles.divider} />}
                     <View style={styles.row}>
-                      <View style={[styles.rail, { backgroundColor: eventColor(colors)[e.type] }]} />
+                      <View
+                        style={[
+                          styles.rail,
+                          { backgroundColor: e.color ?? eventColor(colors)[e.type] ?? colors.onSurfaceMuted },
+                        ]}
+                      />
                       <View style={styles.texts}>
                         <Txt variant="bodyMedium" numberOfLines={2}>
                           {e.title}
                         </Txt>
                         <Txt variant="caption" color={colors.onSurfaceMuted}>
-                          {EVENT_LABEL[e.type]}
+                          {EVENT_LABEL[e.type] ?? e.type}
                           {e.time ? ` · ${e.time}` : ''}
                           {e.repeat && e.repeat !== 'nenhum' ? ` · ${REPEAT_LABEL[e.repeat].toLowerCase()}` : ''}
                         </Txt>
@@ -228,13 +249,21 @@ function EventSheet({
   const teclado = useAlturaTeclado();
   const [title, setTitle] = useState('');
   const [type, setType] = useState<EventType>('reuniao');
+  // Tipo escrito à mão, quando nenhum dos sugeridos serve.
+  const [outroTipo, setOutroTipo] = useState('');
+  const [cor, setCor] = useState<CorDeEvento>('blue');
   const [date, setDate] = useState(todayISO());
   const [time, setTime] = useState('');
   const [repeat, setRepeat] = useState<EventRepeat>('nenhum');
 
+  const ehOutro = outroTipo !== '';
+  const tipoFinal = ehOutro ? outroTipo.trim() : type;
+
   const reset = () => {
     setTitle('');
     setType('reuniao');
+    setOutroTipo('');
+    setCor('blue');
     setDate(todayISO());
     setTime('');
     setRepeat('nenhum');
@@ -265,15 +294,60 @@ function EventSheet({
           <Txt variant="caption" color={colors.onSurfaceVariant}>
             Tipo
           </Txt>
+          {/* Sem bolinha: a cor agora é escolhida embaixo, e uma bolinha por
+              tipo dizia uma cor que não era a que ia valer. Duas cores pro
+              mesmo compromisso, uma delas mentindo. */}
           <View style={styles.chips}>
             {EVENT_TYPES.map((t) => (
               <Chip
                 key={t}
                 label={EVENT_LABEL[t]}
-                dotColor={eventColor(colors)[t]}
-                selected={type === t}
-                onPress={() => setType(t)}
+                selected={type === t && !ehOutro}
+                onPress={() => {
+                  setType(t);
+                  setOutroTipo('');
+                }}
               />
+            ))}
+            <Chip
+              label="Outro"
+              selected={ehOutro}
+              onPress={() => {
+                setOutroTipo(outroTipo || ' ');
+                setType('');
+              }}
+            />
+          </View>
+
+          {ehOutro && (
+            <Input
+              placeholder="Ex.: dentista, aniversário, viagem"
+              value={outroTipo.trim()}
+              onChangeText={setOutroTipo}
+              autoFocus
+            />
+          )}
+        </View>
+
+        <View style={styles.field}>
+          <Txt variant="caption" color={colors.onSurfaceVariant}>
+            Cor no calendário
+          </Txt>
+          {/* A cor é do COMPROMISSO, escolhida por quem marca. É ela que vira o
+              sublinhado do dia na grade — então o calendário passa a dizer o
+              que tem no dia, e não só que tem alguma coisa. */}
+          <View style={styles.chips}>
+            {CORES_DE_EVENTO.map((nome) => (
+              <Pressable
+                key={nome}
+                onPress={() => setCor(nome)}
+                accessibilityRole="button"
+                accessibilityLabel={`Cor ${nome}`}
+                accessibilityState={{ selected: cor === nome }}
+                style={[styles.amostra, { backgroundColor: colors[nome] }, cor === nome && styles.amostraAtiva]}
+              >
+                {cor === nome && <Ionicons name="checkmark" size={16} color={colors.onIdentity} />}
+              </Pressable>
             ))}
           </View>
         </View>
@@ -322,9 +396,16 @@ function EventSheet({
           <Button label="Cancelar" variant="secondary" onPress={onClose} style={styles.flex} />
           <Button
             label="Criar"
-            disabled={!title.trim()}
+            disabled={!title.trim() || !tipoFinal}
             onPress={() => {
-              onSave({ title: title.trim(), type, date, time: time.trim() || null, repeat });
+              onSave({
+                title: title.trim(),
+                type: tipoFinal,
+                date,
+                time: time.trim() || null,
+                repeat,
+                color: colors[cor],
+              });
               reset();
             }}
             style={styles.flex}
@@ -358,6 +439,14 @@ const criarEstilos = (colors: Paleta) =>
   grabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.outline, alignSelf: 'center' },
   conteudo: { gap: spacing.lg, paddingBottom: spacing.md },
   field: { gap: spacing.sm },
+  amostra: {
+    width: touch.dense - 8,
+    height: touch.dense - 8,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  amostraAtiva: { borderWidth: 2, borderColor: colors.onSurface },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   actions: { flexDirection: 'row', gap: spacing.md },
 });

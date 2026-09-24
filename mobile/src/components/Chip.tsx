@@ -20,7 +20,7 @@ export function Chip({ label, selected, onPress, dotColor }: Props) {
   const content = (
     <>
       {dotColor && <View style={[styles.dot, { backgroundColor: dotColor }]} />}
-      <Txt variant="caption" color={selected ? colors.onPrimaryContainer : colors.onSurfaceVariant}>
+      <Txt variant="caption" color={selected ? colors.onPrimary : colors.onSurfaceVariant}>
         {label}
       </Txt>
     </>
@@ -60,6 +60,12 @@ const criarEstilos = (colors: Paleta) =>
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHigh,
   },
-  selected: { backgroundColor: colors.primaryContainer },
+  // Selecionado é o laranja da marca, cheio, com texto branco no tema claro.
+  //
+  // Era o `primaryContainer` — um pêssego com texto laranja escuro. Pêssego é
+  // um degrau tão pequeno acima do cinza do chip normal que "escolhido" e "não
+  // escolhido" quase não se distinguiam, e o texto escuro sobre ele lia como
+  // marrom.
+  selected: { backgroundColor: colors.primary },
   dot: { width: 8, height: 8, borderRadius: 4 },
 });

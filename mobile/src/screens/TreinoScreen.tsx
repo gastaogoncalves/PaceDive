@@ -38,12 +38,13 @@ import { interpretarExercicio } from '../lib/comandoTreino';
 
 type Props = NativeStackScreenProps<RotinaStackParamList, 'Treino'>;
 
-const DAY_COLOR = (colors: Paleta): Record<WorkoutDay, string> => ({
-  push: colors.blue,
-  pull: colors.violet,
-  legs: colors.green,
-  livre: colors.pink,
-});
+// As divisões NÃO têm cor própria.
+//
+// Tinham: azul, violeta, verde e rosa, uma por divisão. Nenhuma delas queria
+// dizer nada — não existe "a cor do push" —, e num app em que cor é informação
+// (categoria de gasto, tipo de compromisso) quatro cores decorativas gastam o
+// vocabulário à toa. Qual divisão está aberta se lê pelo chip selecionado, que
+// agora é laranja cheio.
 
 export function TreinoScreen({ navigation }: Props) {
   const colors = useCores();
@@ -177,7 +178,6 @@ export function TreinoScreen({ navigation }: Props) {
             <Chip
               key={d}
               label={WORKOUT_DAY_LABEL[d]}
-              dotColor={DAY_COLOR(colors)[d]}
               selected={day === d}
               onPress={() => setDay(d)}
             />
@@ -273,11 +273,11 @@ export function TreinoScreen({ navigation }: Props) {
                         <Ionicons
                           name="barbell"
                           size={13}
-                          color={ex.weight === null ? colors.onSurfaceMuted : colors.onPrimaryContainer}
+                          color={ex.weight === null ? colors.onSurfaceMuted : colors.onPrimary}
                         />
                         <Txt
                           variant="caption"
-                          color={ex.weight === null ? colors.onSurfaceMuted : colors.onPrimaryContainer}
+                          color={ex.weight === null ? colors.onSurfaceMuted : colors.onPrimary}
                         >
                           {ex.weight === null ? 'carga' : `${ex.weight} kg`}
                         </Txt>
@@ -392,7 +392,9 @@ const criarEstilos = (colors: Paleta) =>
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHigh,
   },
-  cargaOn: { backgroundColor: colors.primaryContainer },
+  // Cheio, como o chip selecionado: o pêssego com texto laranja escuro lia
+  // como marrom, e era o mesmo par que incomodava no seletor de tema.
+  cargaOn: { backgroundColor: colors.primary },
   cargaBox: {
     backgroundColor: colors.surfaceHighest,
     borderRadius: radius.xxl,

@@ -46,7 +46,13 @@ export const events = pgTable('events', {
   id: serial('id').primaryKey(),
   profileId: integer('profile_id').notNull().default(1),
   title: text('title').notNull(),
-  type: varchar('type', { length: 32 }).notNull(), // reuniao | prova | entrega | pessoal
+  // Texto livre, e não uma lista fechada: os tipos sugeridos cobrem o comum,
+  // e quem tem um assunto que não está entre eles escreve o dele.
+  type: varchar('type', { length: 32 }).notNull(),
+  // A cor escolhida na hora de marcar. É ela que pinta o sublinhado do dia no
+  // calendário — por isso vive no evento, e não numa tabela de tipos: quem
+  // escolhe é quem está marcando, ali.
+  color: varchar('color', { length: 9 }),
   date: date('date').notNull(),
   time: varchar('time', { length: 16 }), // ex: "14h", opcional
   // nenhum | semanal | quinzenal | mensal | anual
