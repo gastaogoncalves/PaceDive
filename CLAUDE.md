@@ -19,6 +19,20 @@ o nome antigo ficou, de propósito. Ele está gravado no APK instalado
 no Vercel. **Nunca remover esse domínio**: o app no celular perderia a API e
 as atualizações OTA.
 
+## O dono
+
+Gastão (GitHub `gastaogoncalves`) é o dono e o único usuário real. Escreve em
+português informal e rápido, com erros de digitação; testa no celular Android
+e manda print. Não é dev de carreira: explicar o porquê em linguagem simples,
+sem jargão. Decide visual por referência (Inter, Strava) e é exigente com cor
+e forma:
+
+- Laranja vivo, nunca âmbar/terracota/marrom; laranja em pouco lugar.
+- "Cantos arredondados" não é círculo.
+- Não inventar ícone/arte: um ícone minimalista criado pelo Claude foi
+  rejeitado ("odiei"). Usar a arte que ele manda.
+- Na dúvida sobre forma, mostrar antes de publicar.
+
 ## Decisões fechadas (não reabrir)
 
 - **Mobile nativo** via Expo, não web/PWA.
