@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { TarefasStackParamList } from '../navigation/types';
@@ -81,23 +81,50 @@ export function TarefasScreen() {
     [mutate],
   );
 
+  /**
+   * Apaga na hora, e oferece desfazer.
+   *
+   * O diálogo de confirmação saiu. Ele custa dois toques em toda exclusão pra
+   * proteger do engano raro, e ainda protege mal: quem erra o alvo confirma no
+   * automático. Desfazer é a troca certa — um toque pra fazer, um pra voltar
+   * atrás, e a decisão fica com quem viu o resultado em vez de com quem leu um
+   * aviso antes dele.
+   *
+   * A exclusão no servidor só acontece quando a faixa some. Até lá, desfazer é
+   * de graça: não houve o que reverter.
+   */
+  const [desfazer, setDesfazer] = useState<Task | null>(null);
+  const relogioDoDesfazer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const remove = useCallback(
     (task: Task) => {
-      Alert.alert('Excluir tarefa', `"${task.title}" será removida.`, [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Excluir',
-          style: 'destructive',
-          onPress: () =>
-            mutate(
-              (prev) => prev.filter((t) => t.id !== task.id),
-              () => deleteTask(task.id),
-            ),
-        },
-      ]);
+      mutate((prev) => prev.filter((t) => t.id !== task.id), async () => {});
+      setDesfazer(task);
+
+      if (relogioDoDesfazer.current) clearTimeout(relogioDoDesfazer.current);
+      relogioDoDesfazer.current = setTimeout(() => {
+        setDesfazer(null);
+        deleteTask(task.id).catch(() => reload());
+      }, 6000);
     },
-    [mutate],
+    [mutate, reload],
   );
+
+  const voltarAtras = useCallback(() => {
+    if (relogioDoDesfazer.current) clearTimeout(relogioDoDesfazer.current);
+    setDesfazer((tarefa) => {
+      if (tarefa) mutate((prev) => [tarefa, ...prev], async () => {});
+      return null;
+    });
+  }, [mutate]);
+
+  // O relógio não pode sobreviver à tela: sair com uma exclusão pendente
+  // dispararia o apagamento com a tela já desmontada.
+  useEffect(() => {
+    return () => {
+      if (relogioDoDesfazer.current) clearTimeout(relogioDoDesfazer.current);
+    };
+  }, []);
 
   const save = useCallback(
     async (draft: { title: string; category: TaskCategory; dueDate: string | null }, existing: Task | null) => {
@@ -142,6 +169,18 @@ export function TarefasScreen() {
             <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => setFilter(f.key)} />
           ))}
         </ScrollView>
+
+        {desfazer && (
+          <Pressable onPress={voltarAtras} accessibilityRole="button" style={styles.desfazer}>
+            <Ionicons name="arrow-undo-outline" size={18} color={colors.onPrimary} />
+            <Txt variant="bodyMedium" color={colors.onPrimary} style={styles.flex} numberOfLines={1}>
+              "{desfazer.title}" excluída
+            </Txt>
+            <Txt variant="bodyMedium" color={colors.onPrimary}>
+              Desfazer
+            </Txt>
+          </Pressable>
+        )}
 
         <View style={styles.acoes}>
           <Button
@@ -352,6 +391,15 @@ function TaskSheet({ task, visible, onClose, onSave }: SheetProps) {
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   acoes: { flexDirection: 'row', gap: spacing.md },
+  desfazer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+    minHeight: touch.min,
+  },
   filters: { gap: spacing.sm, paddingVertical: spacing.xs },
   group: { gap: spacing.sm },
   row: {

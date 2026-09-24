@@ -267,6 +267,17 @@ export async function deleteEvent(id: number): Promise<void> {
   await request(`/api/events/${id}`, { method: 'DELETE' });
 }
 
+export async function updateEvent(id: number, patch: Partial<AppEvent>): Promise<AppEvent> {
+  if (!apiIsConfigured) {
+    local.events = local.events.map((e) => (e.id === id ? { ...e, ...patch } : e));
+    return local.events.find((e) => e.id === id)!;
+  }
+  return request<AppEvent>(`/api/events/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
 // ---------------------------------------------------------------------- notas
 export async function getNotes(): Promise<Note[]> {
   if (!apiIsConfigured) return [...local.notes];

@@ -14,12 +14,13 @@ import {
   Txt,
 } from '../components';
 import { useResource } from '../data/useResource';
-import { apiIsConfigured, createEvent, deleteEvent, getEvents } from '../data/api';
+import { apiIsConfigured, createEvent, deleteEvent, getEvents, updateEvent } from '../data/api';
 import {
   EVENT_LABEL,
   EVENT_REPEATS,
   EVENT_TYPES,
   REPEAT_LABEL,
+  REPETICOES_MENSAIS,
   type AppEvent,
   type EventRepeat,
   type EventType,
@@ -31,6 +32,7 @@ import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, longDate, todayISO, WEEKDAYS_FULL, weekdayIndex } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert, Calendario, SeletorDeHora } from '../components';
+import { expandir, rotuloDeRepeticao } from '../lib/recorrencia';
 
 export function CalendarioScreen() {
   const colors = useCores();
@@ -45,7 +47,10 @@ export function CalendarioScreen() {
 
   // Agrupa por data e joga o passado pro fim, colapsado numa seção só.
   const { futuros, passados } = useMemo(() => {
-    const ordenado = [...events].sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''));
+    // Expande a recorrência antes de listar: "toda semana" tem que aparecer
+    // toda semana. A janela vai de hoje a um ano — o bastante pro calendário e
+    // pra lista, e com fim, porque repetição sem fim não tem lista.
+    const ordenado = expandir(events, addDays(hoje, -365), addDays(hoje, 365));
     // Com um dia escolhido na grade, a lista mostra SÓ aquele dia. Sem
     // escolha, volta a ser a agenda daqui pra frente.
     const futuros = diaAberto
@@ -63,13 +68,13 @@ export function CalendarioScreen() {
   // dizem mais do que um, e duas faixas iguais lado a lado só ocupam espaço.
   const coresPorDia = useMemo(() => {
     const mapa: Record<string, string[]> = {};
-    for (const e of events) {
+    for (const e of expandir(events, addDays(hoje, -60), addDays(hoje, 120))) {
       const cor = e.color ?? eventColor(colors)[e.type] ?? colors.onSurfaceMuted;
       const atual = mapa[e.date] ?? [];
       if (!atual.includes(cor)) mapa[e.date] = [...atual, cor];
     }
     return mapa;
-  }, [events, colors]);
+  }, [events, colors, hoje]);
 
   const remove = useCallback(
     (ev: AppEvent) => {
@@ -90,16 +95,27 @@ export function CalendarioScreen() {
   );
 
   const save = useCallback(
-    async (draft: Omit<AppEvent, 'id'>) => {
+    async (draft: Omit<AppEvent, 'id'>, corPraTodos: boolean) => {
       setCriando(false);
       try {
         const created = await createEvent(draft);
         mutate((prev) => [...prev, created], async () => {});
+
+        // Repinta os que já existiam daquele tipo.
+        //
+        // Um por um, e não numa rota nova: são poucos compromissos por tipo num
+        // app pessoal, e uma rota de atualização em massa é superfície a mais
+        // pra manter e proteger por causa de um laço de três itens.
+        if (corPraTodos && draft.color) {
+          const mesmos = events.filter((e) => e.type === draft.type && e.color !== draft.color);
+          await Promise.allSettled(mesmos.map((e) => updateEvent(e.id, { color: draft.color })));
+          if (mesmos.length > 0) reload();
+        }
       } catch (e) {
         Alert.alert('Não consegui criar', e instanceof Error ? e.message : 'Tente de novo.');
       }
     },
-    [mutate],
+    [mutate, events, reload],
   );
 
   if (loading) return <Screen><Loading /></Screen>;
@@ -212,28 +228,15 @@ export function CalendarioScreen() {
   );
 }
 
-/**
- * O rótulo da repetição, contando o que ela vai fazer COM A DATA ESCOLHIDA.
- *
- * "Todo mês" não diz o suficiente: todo mês quando? A repetição sempre saiu da
- * data do compromisso, mas isso ficava implícito, e quem queria "todo dia 10"
- * não tinha como saber que bastava marcar o dia 10 e escolher mensal. Dizendo
- * "Todo mês, dia 10", a regra fica na tela em vez de na cabeça de quem
- * escreveu o código.
- */
-function rotuloDeRepeticao(r: EventRepeat, date: string): string {
-  const dia = Number(date.slice(8, 10));
-  if (r === 'mensal') return `Todo mês, dia ${dia}`;
-  if (r === 'semanal') return `Toda ${WEEKDAYS_FULL[weekdayIndex(date)].toLowerCase()}`;
-  if (r === 'anual') return `Todo ano, ${dia}/${Number(date.slice(5, 7))}`;
-  return REPEAT_LABEL[r];
-}
 
-const QUANDO = [
-  { label: 'Hoje', value: () => todayISO() },
-  { label: 'Amanhã', value: () => addDays(todayISO(), 1) },
-  { label: 'Em uma semana', value: () => addDays(todayISO(), 7) },
-];
+const NOME_DA_COR: Record<string, string> = {
+  blue: 'Azul',
+  violet: 'Violeta',
+  pink: 'Rosa',
+  green: 'Verde',
+  warning: 'Âmbar',
+  danger: 'Vermelho',
+};
 
 function EventSheet({
   visible,
@@ -242,28 +245,35 @@ function EventSheet({
 }: {
   visible: boolean;
   onClose: () => void;
-  onSave: (draft: Omit<AppEvent, 'id'>) => void;
+  onSave: (draft: Omit<AppEvent, 'id'>, corPraTodos: boolean) => void;
 }) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const teclado = useAlturaTeclado();
   const [title, setTitle] = useState('');
-  const [type, setType] = useState<EventType>('reuniao');
+  // Nada vem escolhido: a seção de cor aparece só DEPOIS do tipo, e com um
+  // tipo pré-selecionado ela apareceria de cara — a ordem que se pediu se
+  // perderia logo no primeiro desenho da tela.
+  const [type, setType] = useState<EventType>('');
   // Tipo escrito à mão, quando nenhum dos sugeridos serve.
   const [outroTipo, setOutroTipo] = useState('');
   const [cor, setCor] = useState<CorDeEvento>('blue');
+  // Vale pra série toda daquele tipo, e não só pra este compromisso.
+  const [corPraTodos, setCorPraTodos] = useState(false);
   const [date, setDate] = useState(todayISO());
   const [time, setTime] = useState('');
   const [repeat, setRepeat] = useState<EventRepeat>('nenhum');
 
   const ehOutro = outroTipo !== '';
+  const ehMensal = REPETICOES_MENSAIS.includes(repeat);
   const tipoFinal = ehOutro ? outroTipo.trim() : type;
 
   const reset = () => {
     setTitle('');
-    setType('reuniao');
+    setType('');
     setOutroTipo('');
     setCor('blue');
+    setCorPraTodos(false);
     setDate(todayISO());
     setTime('');
     setRepeat('nenhum');
@@ -329,42 +339,61 @@ function EventSheet({
           )}
         </View>
 
-        <View style={styles.field}>
-          <Txt variant="caption" color={colors.onSurfaceVariant}>
-            Cor no calendário
-          </Txt>
-          {/* A cor é do COMPROMISSO, escolhida por quem marca. É ela que vira o
-              sublinhado do dia na grade — então o calendário passa a dizer o
-              que tem no dia, e não só que tem alguma coisa. */}
-          <View style={styles.chips}>
+        {!!tipoFinal && (
+          <View style={styles.field}>
+            <Txt variant="caption" color={colors.onSurfaceVariant}>
+              Cor de "{EVENT_LABEL[tipoFinal] ?? tipoFinal}"
+            </Txt>
+
+            {/* Em lista, e não numa fileira de bolinhas.
+                
+                Bolinha sem nome obriga a adivinhar qual é qual, e numa fileira
+                que rola as últimas ficam fora da tela. Em lista cada cor tem
+                nome, o alvo de toque é a linha inteira e nada some na borda. */}
             {CORES_DE_EVENTO.map((nome) => (
               <Pressable
                 key={nome}
                 onPress={() => setCor(nome)}
                 accessibilityRole="button"
-                accessibilityLabel={`Cor ${nome}`}
                 accessibilityState={{ selected: cor === nome }}
-                style={[styles.amostra, { backgroundColor: colors[nome] }, cor === nome && styles.amostraAtiva]}
+                style={[styles.linhaCor, cor === nome && styles.linhaCorAtiva]}
               >
-                {cor === nome && <Ionicons name="checkmark" size={16} color={colors.onIdentity} />}
+                <View style={[styles.amostra, { backgroundColor: colors[nome] }]} />
+                <Txt variant="bodyMedium" style={styles.flex}>
+                  {NOME_DA_COR[nome]}
+                </Txt>
+                {cor === nome && <Ionicons name="checkmark" size={18} color={colors.primary} />}
               </Pressable>
             ))}
+
+            {/* Pintar um por um seria refazer a escolha a cada compromisso do
+                mesmo assunto. Isto resolve o passado junto com o presente. */}
+            <Pressable
+              onPress={() => setCorPraTodos((v) => !v)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: corPraTodos }}
+              style={styles.linhaCor}
+            >
+              <Ionicons
+                name={corPraTodos ? 'checkbox' : 'square-outline'}
+                size={20}
+                color={corPraTodos ? colors.primary : colors.onSurfaceMuted}
+              />
+              <Txt variant="bodyMedium" style={styles.flex}>
+                Usar em todos os "{EVENT_LABEL[tipoFinal] ?? tipoFinal}"
+              </Txt>
+            </Pressable>
           </View>
-        </View>
+        )}
 
         <View style={styles.field}>
           <Txt variant="caption" color={colors.onSurfaceVariant}>
             Quando
           </Txt>
-          <View style={styles.chips}>
-            {QUANDO.map((q) => {
-              const v = q.value();
-              return <Chip key={q.label} label={q.label} selected={date === v} onPress={() => setDate(v)} />;
-            })}
-          </View>
 
-          {/* Os atalhos cobrem o comum; a grade cobre o resto. Antes só havia
-              os atalhos, e marcar dentista dia 27 era impossível. */}
+          {/* Os atalhos de "hoje / amanhã / em uma semana" saíram: a grade faz
+              o mesmo em um toque e faz também o que eles não faziam. Dois
+              caminhos pra mesma escolha é um a mais. */}
           <Calendario selecionado={date} onSelecionar={setDate} />
 
           <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -377,15 +406,36 @@ function EventSheet({
             Repetição
           </Txt>
           <View style={styles.chips}>
-            {EVENT_REPEATS.map((r) => (
-              <Chip
-                key={r}
-                label={rotuloDeRepeticao(r, date)}
-                selected={repeat === r}
-                onPress={() => setRepeat(r)}
-              />
-            ))}
+            {EVENT_REPEATS.map((r) => {
+              // "Todo mês" acende também quando uma das variações dele está
+              // escolhida — senão, ao abrir as opções, a linha de cima parecia
+              // ter perdido a seleção.
+              const ativo = r === 'mensal' ? ehMensal : repeat === r;
+              return (
+                <Chip
+                  key={r}
+                  label={rotuloDeRepeticao(r === 'mensal' ? 'mensal' : r, date)}
+                  selected={ativo}
+                  onPress={() => setRepeat(r)}
+                />
+              );
+            })}
           </View>
+
+          {/* As variações aparecem só depois de escolher mensal. Postas junto
+              com as outras, seriam sete opções na tela e cinco delas raras. */}
+          {ehMensal && (
+            <View style={styles.chips}>
+              {REPETICOES_MENSAIS.map((r) => (
+                <Chip
+                  key={r}
+                  label={rotuloDeRepeticao(r, date)}
+                  selected={repeat === r}
+                  onPress={() => setRepeat(r)}
+                />
+              ))}
+            </View>
+          )}
         </View>
 
         <SeletorDeHora valor={time} onMudar={setTime} />
@@ -398,14 +448,17 @@ function EventSheet({
             label="Criar"
             disabled={!title.trim() || !tipoFinal}
             onPress={() => {
-              onSave({
-                title: title.trim(),
-                type: tipoFinal,
-                date,
-                time: time.trim() || null,
-                repeat,
-                color: colors[cor],
-              });
+              onSave(
+                {
+                  title: title.trim(),
+                  type: tipoFinal,
+                  date,
+                  time: time.trim() || null,
+                  repeat,
+                  color: colors[cor],
+                },
+                corPraTodos,
+              );
               reset();
             }}
             style={styles.flex}
@@ -439,14 +492,16 @@ const criarEstilos = (colors: Paleta) =>
   grabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.outline, alignSelf: 'center' },
   conteudo: { gap: spacing.lg, paddingBottom: spacing.md },
   field: { gap: spacing.sm },
-  amostra: {
-    width: touch.dense - 8,
-    height: touch.dense - 8,
-    borderRadius: radius.pill,
+  amostra: { width: 20, height: 20, borderRadius: radius.pill },
+  linhaCor: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: spacing.md,
+    minHeight: touch.min,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
   },
-  amostraAtiva: { borderWidth: 2, borderColor: colors.onSurface },
+  linhaCorAtiva: { backgroundColor: colors.surfaceHigh },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   actions: { flexDirection: 'row', gap: spacing.md },
 });

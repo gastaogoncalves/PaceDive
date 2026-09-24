@@ -3,7 +3,7 @@
     "name": "PaceDive",
     "slug": "rotina-app",
     "scheme": "pacedive",
-    "version": "2.16.0",
+    "version": "2.17.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",

@@ -25,10 +25,13 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
 
   const patch = {
     ...(body.title !== undefined ? { title: str(body, 'title')! } : {}),
-    ...(body.type !== undefined ? { type: oneOf(body, 'type', EVENT_TYPES)! } : {}),
+    ...(body.type !== undefined ? { type: str(body, 'type')!.slice(0, 32) } : {}),
     ...(body.date !== undefined ? { date: isoDate(body, 'date')! } : {}),
     ...(body.time !== undefined ? { time: str(body, 'time', false) ?? null } : {}),
     ...(body.repeat !== undefined ? { repeat: oneOf(body, 'repeat', EVENT_REPEATS)! } : {}),
+    ...(body.color !== undefined
+      ? { color: /^#[0-9A-Fa-f]{6}$/.test(String(body.color)) ? String(body.color) : null }
+      : {}),
   };
   if (Object.keys(patch).length === 0) throw new BadRequest('nenhum campo pra atualizar');
 

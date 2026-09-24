@@ -205,7 +205,10 @@ const criarEstilos = (colors: Paleta) =>
     dia: {
       width: touch.min - 10,
       height: touch.min - 10,
-      borderRadius: radius.pill,
+      // Canto arredondado, e não círculo: o quadrado com canto macio preenche
+      // melhor a célula da grade e alinha com o resto do app, que usa a mesma
+      // curvatura em cartão, campo e botão.
+      borderRadius: radius.md,
       alignItems: 'center',
       justifyContent: 'center',
     },

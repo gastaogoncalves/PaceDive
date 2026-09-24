@@ -32,15 +32,35 @@ export interface Habit {
 // Uma lista fechada é uma decisão de quem programou virando limite de quem usa.
 export type EventType = string;
 
-export type EventRepeat = 'nenhum' | 'semanal' | 'quinzenal' | 'mensal' | 'anual';
+export type EventRepeat =
+  | 'nenhum'
+  | 'semanal'
+  | 'quinzenal'
+  | 'mensal'
+  | 'mensal_ultimo'
+  | 'mensal_ultimo_util'
+  | 'anual';
 
+/** O que aparece de primeira. As variações do mensal só abrem ao escolher ele. */
 export const EVENT_REPEATS: EventRepeat[] = ['nenhum', 'semanal', 'quinzenal', 'mensal', 'anual'];
+
+/**
+ * As três formas de "todo mês".
+ *
+ * Aparecem só depois de escolher mensal, porque de outro jeito seriam sete
+ * opções de repetição na tela e cinco delas raramente usadas. "Todo dia 10" é
+ * o comum; último dia e último dia útil existem pra conta e fechamento, que é
+ * quando a diferença importa.
+ */
+export const REPETICOES_MENSAIS: EventRepeat[] = ['mensal', 'mensal_ultimo', 'mensal_ultimo_util'];
 
 export const REPEAT_LABEL: Record<EventRepeat, string> = {
   nenhum: 'Uma vez',
   semanal: 'Toda semana',
   quinzenal: 'A cada 15 dias',
   mensal: 'Todo mês',
+  mensal_ultimo: 'Último dia do mês',
+  mensal_ultimo_util: 'Último dia útil',
   anual: 'Todo ano',
 };
 
@@ -124,7 +144,12 @@ export interface Settings {
 // natação, uma aula, um treino improvisado. Existe porque o contrário de "não
 // treinei" não é só push/pull/legs, e obrigar a escolher uma das três fazia o
 // histórico mentir sobre o que você fez.
-export type WorkoutDay = 'push' | 'pull' | 'legs' | 'livre';
+// Texto livre, como o tipo de compromisso.
+//
+// As quatro abaixo são o atalho — cobrem a divisão clássica —, mas quem treina
+// "peito e tríceps" ou "funcional" precisava caber, e não cabia: a lista
+// fechada era a divisão de UMA pessoa virando a de todo mundo.
+export type WorkoutDay = string;
 
 /** As divisões do ciclo. 'livre' fica FORA: não entra na rotação. */
 export const WORKOUT_SPLITS: WorkoutDay[] = ['push', 'pull', 'legs'];

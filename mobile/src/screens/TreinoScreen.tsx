@@ -47,6 +47,7 @@ type Props = NativeStackScreenProps<RotinaStackParamList, 'Treino'>;
 // agora é laranja cheio.
 
 export function TreinoScreen({ navigation }: Props) {
+  const [novaDivisao, setNovaDivisao] = useState('');
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const teclado = useAlturaTeclado();
@@ -157,6 +158,23 @@ export function TreinoScreen({ navigation }: Props) {
     mutate((prev) => [...prev, novo], async () => {});
   }
 
+  // As divisões oferecidas: as clássicas mais as que já têm exercício.
+  //
+  // Sai do DADO, e não de uma lista escrita no código — assim uma divisão
+  // criada aqui aparece sozinha da próxima vez, sem precisar de outro lugar
+  // pra guardar "quais divisões existem".
+  const divisoes = useMemo(() => {
+    const doUsuario = (data ?? []).map((e) => e.day);
+    return [...new Set([...WORKOUT_SPLITS, ...doUsuario])];
+  }, [data]);
+
+  async function criarDivisao() {
+    const nome = novaDivisao.trim();
+    if (!nome) return;
+    setNovaDivisao('');
+    setDay(nome);
+  }
+
   if (loading) return <Screen><Loading /></Screen>;
 
   return (
@@ -174,15 +192,38 @@ export function TreinoScreen({ navigation }: Props) {
         >
           {/* Só as divisões: 'livre' é justamente o treino SEM lista, então
               não teria o que planejar aqui. Ele se registra na tela Hoje. */}
-          {WORKOUT_SPLITS.map((d) => (
+          {divisoes.map((d) => (
             <Chip
               key={d}
-              label={WORKOUT_DAY_LABEL[d]}
+              label={WORKOUT_DAY_LABEL[d] ?? d}
               selected={day === d}
               onPress={() => setDay(d)}
             />
           ))}
         </ScrollView>
+
+        {/* Criar uma divisão nova.
+            
+            Ela passa a existir no momento em que ganha o primeiro exercício —
+            não há cadastro de divisões em lugar nenhum, e não precisa haver:
+            "quais divisões existem" é uma pergunta que os próprios exercícios
+            respondem. */}
+        <View style={styles.novaDivisao}>
+          <Input
+            flexible
+            value={novaDivisao}
+            onChangeText={setNovaDivisao}
+            placeholder="Nova divisão: peito e tríceps, funcional…"
+            onSubmitEditing={criarDivisao}
+            returnKeyType="done"
+          />
+          <Button
+            label="Criar"
+            variant="secondary"
+            disabled={!novaDivisao.trim()}
+            onPress={criarDivisao}
+          />
+        </View>
 
         <Button
           label="Adicionar do banco"
@@ -379,6 +420,7 @@ export function TreinoScreen({ navigation }: Props) {
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
+  novaDivisao: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
   dias: { gap: spacing.sm, paddingVertical: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
   info: { flex: 1, gap: 2 },

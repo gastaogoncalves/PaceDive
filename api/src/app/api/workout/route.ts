@@ -31,7 +31,7 @@ export const POST = route(async (req) => {
   const profileId = await currentProfileId(req);
   const values = {
     profileId,
-    day: oneOf(body, 'day', WORKOUT_DAYS)!,
+    day: str(body, 'day')!.slice(0, 16),
     name: str(body, 'name')!,
     exerciseId: str(body, 'exerciseId', false) ?? null,
     gif: str(body, 'gif', false) ?? null,

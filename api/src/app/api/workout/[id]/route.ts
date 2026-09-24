@@ -20,7 +20,7 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   };
 
   const patch = {
-    ...(body.day !== undefined ? { day: oneOf(body, 'day', WORKOUT_DAYS)! } : {}),
+    ...(body.day !== undefined ? { day: str(body, 'day')!.slice(0, 16) } : {}),
     ...(body.name !== undefined ? { name: str(body, 'name')! } : {}),
     ...(body.sets !== undefined ? { sets: int('sets') } : {}),
     ...(body.reps !== undefined ? { reps: str(body, 'reps')! } : {}),

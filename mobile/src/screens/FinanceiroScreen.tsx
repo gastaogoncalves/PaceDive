@@ -303,10 +303,11 @@ export function FinanceiroScreen({ navigation }: Props) {
 
   const negativo = resumo.saldo < 0;
   const porGrupo = [
-    { titulo: 'Fixos', cor: colors.blue, itens: data.expenses.filter((e) => e.type === 'fixo') },
-    // Violeta, e não âmbar: âmbar legível é oliva, e oliva ao lado do azul dos
-    // fixos não parecia categoria, parecia defeito.
-    { titulo: 'Variáveis', cor: colors.violet, itens: data.expenses.filter((e) => e.type === 'variavel') },
+    // Os dois grupos em VERMELHO: gasto é gasto, e a diferença entre fixo e
+    // variável já está dita pelo título do grupo e pelo ícone. Cores
+    // diferentes sugeriam que um deles não era saída de dinheiro.
+    { titulo: 'Fixos', cor: colors.danger, itens: data.expenses.filter((e) => e.type === 'fixo') },
+    { titulo: 'Variáveis', cor: colors.danger, itens: data.expenses.filter((e) => e.type === 'variavel') },
   ];
 
   return (
@@ -633,7 +634,10 @@ export function FinanceiroScreen({ navigation }: Props) {
                     {i > 0 && <View style={styles.divisorH} />}
                     <View style={styles.linha}>
                       <IconBadge
-                        icon={e.recurring ? 'repeat' : 'cart-outline'}
+                        // Seta pra cima = saiu dinheiro. O carrinho dizia
+                        // "compra de mercado", e gasto variável é qualquer
+                        // coisa — gasolina, cinema, remédio.
+                        icon={e.recurring ? 'repeat' : 'arrow-up'}
                         color={g.cor}
                         size={34}
                       />

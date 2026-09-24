@@ -103,7 +103,12 @@ export function caminhoSuave(pontos: { x: number; y: number }[], tensao = 0.5): 
 
 /** Coluna com o topo arredondado e a base reta, apoiada no eixo. */
 export function colunaArredondada(x: number, y: number, w: number, h: number, base: number): string {
-  const r = Math.min(w / 2, 8, Math.max(h, 0));
+  // Canto discreto: 3px em vez de 8.
+  //
+  // Coluna muito arredondada vira pílula e perde a leitura de altura, que é a
+  // única coisa que uma barra faz. O canto existe pra tirar a dureza do
+  // retângulo, não pra virar forma.
+  const r = Math.min(w / 2, 3, Math.max(h, 0));
   const fim = base;
   if (h <= 0.5) return `M ${x} ${fim} L ${x + w} ${fim}`;
   return [

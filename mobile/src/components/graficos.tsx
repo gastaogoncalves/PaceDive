@@ -41,29 +41,30 @@ import {
 //
 // O que NÃO foi copiado das referências: o arco-íris. Lá cada gráfico tem sua
 // cor porque são ilustrações sem dado real. Aqui a cor é informação — entrou,
-// saiu, líquido — e o par roxo/âmbar é o que passou na verificação de
-// daltonismo (ΔE 24,7; verde/vermelho dá 4,8 e some).
+// saiu, líquido —, e por isso ela nunca é escolhida por gosto. Ver
+// `coresDeFluxo` para o par em uso e o que ele custa.
 
 // Reexportadas: as telas importam do módulo de gráfico, e a geometria mudou
 // de casa por causa dos testes — não é motivo pra mexer em quem já usava.
 export { caminhoSuave, curto, escala, moedaCurta } from '../lib/escala';
 
 /**
- * As duas séries do dinheiro, tiradas da paleta ativa.
+ * As duas séries do dinheiro: verde entrou, vermelho saiu.
  *
- * Eram dois literais — roxo e âmbar — escolhidos quando a cor do app era roxa:
- * o roxo ERA a marca e o âmbar era o contraponto. Com o app laranja, o âmbar
- * virou quase a cor de ação e o roxo virou uma cor sem razão de estar ali.
+ * É a convenção de finanças e foi o pedido, e vale registrar o custo: verde e
+ * vermelho é o par que some em deuteranopia — medi ΔE 4,8 entre eles, abaixo
+ * do piso. Quem não distingue os dois passa a depender do rótulo e da posição
+ * ("Entrou" à esquerda, "Saiu" à direita), que continuam lá em todos os
+ * lugares onde as cores aparecem.
  *
- * O par agora é laranja e azul, que é o do Inter e é o par mais seguro que
- * existe para daltonismo — a confusão comum é vermelho/verde, e azul/laranja
- * se separa tanto em matiz quanto em luminosidade.
+ * O contraste de cada uma contra o fundo continua garantido: são as mesmas
+ * `success` e `danger` da paleta, que já são conferidas no teste.
  */
 export const coresDeFluxo = (colors: Paleta) => ({
   /** O que entrou. */
-  entrada: colors.blue,
-  /** O que saiu — na cor da marca, porque gasto é o assunto do app. */
-  saida: colors.primary,
+  entrada: colors.success,
+  /** O que saiu. */
+  saida: colors.danger,
 });
 
 export interface Ponto {

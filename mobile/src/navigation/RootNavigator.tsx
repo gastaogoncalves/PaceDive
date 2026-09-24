@@ -173,7 +173,14 @@ function Abas() {
           tabBarLabelStyle: { ...type.caption, fontSize: 11 },
           // Trocar de aba volta a aba pro início. Sem isso a pilha fica salva
           // e você reabre "Rotina" no Banco de exercícios em vez da Rotina.
-          unmountOnBlur: true,
+          //
+          // O nome certo nesta versão é `popToTopOnBlur`. Aqui estava
+          // `unmountOnBlur`, que existiu até a v6 e na v7 é simplesmente
+          // IGNORADO — opção desconhecida não dá erro, então o código dizia
+          // uma coisa e o app fazia outra, e a aba continuava guardando onde
+          // parou. É também mais barato que o antigo: volta a pilha ao topo
+          // sem desmontar a tela, então não refaz as buscas ao sair.
+          popToTopOnBlur: true,
           // Indicador ACIMA do ícone, não em volta: a pílula envolvendo o
           // ícone o cobria e ficava pesada.
           tabBarIcon: ({ color, size, focused }) => {

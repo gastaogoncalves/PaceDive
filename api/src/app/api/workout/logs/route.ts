@@ -30,7 +30,7 @@ export const POST = route(async (req) => {
 
   const values = {
     profileId,
-    day: oneOf(body, 'day', WORKOUT_DAYS)!,
+    day: str(body, 'day')!.slice(0, 16),
     date: (isoDate(body, 'date', false) as string) ?? new Date().toISOString().slice(0, 10),
     note: str(body, 'note', false) ?? null,
   };
