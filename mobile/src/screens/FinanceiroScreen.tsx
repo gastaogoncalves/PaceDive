@@ -299,6 +299,19 @@ export function FinanceiroScreen({ navigation }: Props) {
     [mutate],
   );
 
+  // Ordem das listas de entrada e gasto. Valor primeiro, e maior no topo:
+  // a pergunta de quem abre o mês é "pra onde foi o grosso", e em ordem de
+  // data o gasto de R$ 1.200 fica escondido entre dez cafés. Data continua a
+  // um toque, pra quando a pergunta é "o que aconteceu ontem".
+  const [ordem, setOrdem] = useState<'valor' | 'data'>('valor');
+  const ordenar = <T extends { amount: number; date: string }>(lista: T[]): T[] =>
+    [...lista].sort(
+      ordem === 'valor'
+        ? // empate no valor cai pra data, pra ordem não mudar entre recargas
+          (a, b) => b.amount - a.amount || b.date.localeCompare(a.date)
+        : (a, b) => b.date.localeCompare(a.date) || b.amount - a.amount,
+    );
+
   if (primeiraCarga) return <Screen><Loading /></Screen>;
 
   const negativo = resumo.saldo < 0;
@@ -306,8 +319,8 @@ export function FinanceiroScreen({ navigation }: Props) {
     // Os dois grupos em VERMELHO: gasto é gasto, e a diferença entre fixo e
     // variável já está dita pelo título do grupo e pelo ícone. Cores
     // diferentes sugeriam que um deles não era saída de dinheiro.
-    { titulo: 'Fixos', cor: colors.danger, itens: data.expenses.filter((e) => e.type === 'fixo') },
-    { titulo: 'Variáveis', cor: colors.danger, itens: data.expenses.filter((e) => e.type === 'variavel') },
+    { titulo: 'Fixos', cor: colors.danger, itens: ordenar(data.expenses.filter((e) => e.type === 'fixo')) },
+    { titulo: 'Variáveis', cor: colors.danger, itens: ordenar(data.expenses.filter((e) => e.type === 'variavel')) },
   ];
 
   return (
@@ -558,6 +571,16 @@ export function FinanceiroScreen({ navigation }: Props) {
           ))}
         </Card>
 
+        {/* Um seletor só, pras duas listas: entradas e gastos ordenados de
+            jeitos diferentes obrigariam a reler cada uma com uma regra. */}
+        <View style={styles.ordem}>
+          <Txt variant="caption" color={colors.onSurfaceMuted}>
+            Ordenar por
+          </Txt>
+          <Chip label="Valor" selected={ordem === 'valor'} onPress={() => setOrdem('valor')} />
+          <Chip label="Data" selected={ordem === 'data'} onPress={() => setOrdem('data')} />
+        </View>
+
         {/* ----------------------------------------------------- entradas */}
         <SectionLabel
           right={
@@ -574,7 +597,7 @@ export function FinanceiroScreen({ navigation }: Props) {
               <EmptyState icon="wallet-outline" title="Nenhuma entrada no mês" />
             </View>
           ) : (
-            data.incomes.map((inc, i) => (
+            ordenar(data.incomes).map((inc, i) => (
               <View key={inc.id}>
                 {i > 0 && <View style={styles.divisorH} />}
                 <View style={styles.linha}>
@@ -809,6 +832,7 @@ const criarEstilos = (colors: Paleta) =>
   mesNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   fluxo: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg },
   fluxoItem: { flex: 1, gap: 2 },
+  ordem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   divisorLinha: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant },
   sobra: { marginTop: spacing.lg },
   fluxoLabel: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

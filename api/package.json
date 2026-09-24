@@ -13,6 +13,7 @@
     "db:seed:workout": "tsx scripts/seedWorkout.ts",
     "db:seed:financas": "tsx scripts/seedFinancas.ts",
     "test:classificador": "tsx src/lib/__tests__/classificador.test.ts",
+    "test:colunas": "tsx src/lib/__tests__/colunas.test.ts",
     "test:recorrencia": "tsx ../mobile/src/lib/__tests__/recorrencia.test.ts",
     "test:treino": "tsx ../mobile/src/lib/__tests__/comandoTreino.test.ts",
     "test:tonal": "tsx ../mobile/src/lib/__tests__/tonal.test.ts",

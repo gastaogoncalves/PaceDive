@@ -55,8 +55,13 @@ export const events = pgTable('events', {
   color: varchar('color', { length: 9 }),
   date: date('date').notNull(),
   time: varchar('time', { length: 16 }), // ex: "14h", opcional
-  // nenhum | semanal | quinzenal | mensal | anual
-  repeat: varchar('repeat', { length: 16 }).notNull().default('nenhum'),
+  // nenhum | semanal | quinzenal | mensal | mensal_ultimo | mensal_ultimo_util | anual
+  //
+  // 24, e não 16. Era 16, e "mensal_ultimo_util" tem 18: a primeira pessoa a
+  // escolher "último dia útil" levou um erro 500 — o Postgres recusava o valor
+  // e o servidor só sabia dizer "erro interno". O teste `colunas` confere cada
+  // valor possível contra esta largura.
+  repeat: varchar('repeat', { length: 24 }).notNull().default('nenhum'),
 });
 
 export const notes = pgTable('notes', {

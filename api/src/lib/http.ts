@@ -12,6 +12,19 @@ export class Unauthorized extends Error {}
 type Handler<C> = (req: NextRequest, ctx: C) => Promise<NextResponse>;
 
 /** Envolve o handler com auth + tratamento de erro. */
+/**
+ * O código SQLSTATE do erro do Postgres, quando houver.
+ *
+ * O driver às vezes embrulha o erro original (`cause`), então olha nos dois.
+ * 22001 = string_data_right_truncation: valor maior que o varchar da coluna.
+ */
+function codigoDoPostgres(e: unknown): string | undefined {
+  const direto = (e as { code?: unknown })?.code;
+  if (typeof direto === 'string') return direto;
+  const causa = (e as { cause?: { code?: unknown } })?.cause?.code;
+  return typeof causa === 'string' ? causa : undefined;
+}
+
 export function route<C>(handler: Handler<C>): Handler<C> {
   return async (req, ctx) => {
     const denied = requireApiKey(req);
@@ -24,6 +37,22 @@ export function route<C>(handler: Handler<C>): Handler<C> {
       }
       if (e instanceof Unauthorized) {
         return NextResponse.json({ error: e.message }, { status: 401 });
+      }
+
+      // Erro de ENTRADA que só o banco sabe detectar vira 400 com recado.
+      //
+      // Valor maior que a coluna chegava aqui como 500 "erro interno" — foi o
+      // que aconteceu com "último dia útil", cujo nome não cabia na coluna de
+      // repetição. Isso não é defeito de servidor, é um dado que não coube, e
+      // a pessoa merece saber qual. A mensagem é escrita aqui, e não repassada
+      // do banco, pelo mesmo motivo do bloco abaixo.
+      const codigo = codigoDoPostgres(e);
+      if (codigo === '22001') {
+        console.error('[api] valor maior que a coluna', e);
+        return NextResponse.json(
+          { error: 'um dos campos passou do tamanho permitido' },
+          { status: 400 },
+        );
       }
 
       // O erro cru vai pro log do servidor, NÃO pra resposta.
