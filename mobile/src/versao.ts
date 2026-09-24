@@ -2,5 +2,5 @@
 //
 // A versão do JavaScript em execução. Difere da versão do pacote
 // instalado (expo-application) sempre que houve atualização OTA.
-export const VERSAO = '2.11.0';
-export const PUBLICADO_EM = '2026-09-24T00:33:30.416Z';
+export const VERSAO = '2.12.0';
+export const PUBLICADO_EM = '2026-09-24T00:47:13.012Z';

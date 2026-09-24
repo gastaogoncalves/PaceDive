@@ -76,10 +76,15 @@ const IDENTIDADE_ESCURA = {
 
 const IDENTIDADE_CLARA = {
   success: '#15803D',
+  // O âmbar aparece em dois papéis com pisos diferentes, e por isso os dois
+  // valores divergem aqui. `warning` vira TEXTO (o banner de aviso), então
+  // precisa de 4,5:1 e fica escuro. `orange` só preenche fundo de ícone, cujo
+  // piso é 3:1 — e no escuro obrigatório do texto ele virava aquele oliva
+  // apagado. Mais claro, volta a parecer dourado.
   warning: '#8A6D0B',
   danger: '#C1121F',
   blue: '#2C4BC4',
-  orange: '#8A6D0B',
+  orange: '#B8860B',
   violet: '#6B48B8',
   green: '#15803D',
   pink: '#B03060',

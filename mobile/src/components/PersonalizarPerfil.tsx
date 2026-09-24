@@ -172,11 +172,11 @@ export function PersonalizarPerfil({ settings, onMudar }: Props) {
                 <Ionicons
                   name={t === 'escuro' ? 'moon' : t === 'claro' ? 'sunny' : 'phone-portrait-outline'}
                   size={18}
-                  color={ativo ? colors.onPrimaryContainer : colors.onSurfaceVariant}
+                  color={ativo ? colors.onPrimary : colors.onSurfaceVariant}
                 />
                 <Txt
                   variant="caption"
-                  color={ativo ? colors.onPrimaryContainer : colors.onSurfaceVariant}
+                  color={ativo ? colors.onPrimary : colors.onSurfaceVariant}
                 >
                   {TEMA_LABEL[t]}
                 </Txt>
@@ -227,5 +227,10 @@ const criarEstilos = (colors: Paleta) =>
     borderRadius: radius.md,
     backgroundColor: colors.surfaceHigh,
   },
-  temaAtivo: { backgroundColor: colors.primaryContainer },
+  // Selecionado = o laranja da marca, com ícone e texto brancos.
+  //
+  // Era o `primaryContainer`, um pêssego claro com texto no laranja escuro —
+  // e laranja escuro sobre pêssego lê como marrom. Cor de estado tem que ser
+  // inequívoca: ou está ligado, ou não está.
+  temaAtivo: { backgroundColor: colors.primary },
 });

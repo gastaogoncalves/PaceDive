@@ -110,7 +110,14 @@ export function HojeScreen({ navigation }: Props) {
           <Txt variant="caption" color={colors.onSurfaceMuted}>
             {greeting()}
           </Txt>
-          <Txt variant="display">{longDate(today)}</Txt>
+          {/* A data é o título desta tela, então vai na cor da marca. Com 28px
+              em negrito ela é texto grande, e o laranja vivo passa. A saudação
+              acima fica no cinza: em 12px o mesmo laranja mede 3,36:1, que é
+              abaixo do que se lê com conforto — dois laranjas diferentes,
+              empilhados, também pareceriam engano. */}
+          <Txt variant="display" color={colors.primary}>
+            {longDate(today)}
+          </Txt>
         </View>
         {/* O MESMO avatar do cabeçalho das outras telas. Aqui existia uma
             cópia que só desenhava as iniciais e nunca lia a foto — por isso a

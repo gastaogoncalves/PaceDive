@@ -55,8 +55,14 @@ const criarNavTheme = (colors: Paleta): Theme => ({
 const criarHeaderOptions = (colors: Paleta) =>
   ({
     headerStyle: { backgroundColor: colors.surface },
-    headerTintColor: colors.onSurface,
-    headerTitleStyle: type.heading,
+    // O título da tela na cor da marca, e por isso ele cresceu.
+    //
+    // A regra de contraste trata texto GRANDE (>= 18,66px em negrito) com
+    // piso de 3:1, e pequeno com 4,5:1. No tamanho antigo — 17px — o laranja
+    // vivo reprovaria e teria que escurecer. Em 20px negrito ele passa, e de
+    // quebra o cabeçalho ganha o peso que tem nas referências.
+    headerTintColor: colors.primary,
+    headerTitleStyle: type.title,
     headerShadowVisible: false,
     // avatar no canto de toda tela: o Perfil deixou de ser item escondido
     headerRight: () => <AvatarPerfil />,

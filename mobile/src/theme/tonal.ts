@@ -276,23 +276,26 @@ export function construirFamilia(semente: string, esquema: 'dark' | 'light'): Fa
   // E o tom de TEXTO parte do mesmo lugar, indo até 4,5:1.
   const primaryText = ateContrastar(tomDaMarca, piorFundo, MINIMO_TEXTO, paraTexto);
 
-  // A tinta sobre a primária é CALCULADA, e nos DOIS sentidos.
+  // A tinta sobre a primária.
   //
-  // Escolher a melhor entre preto e branco parece suficiente e não é: para
-  // cores de luminosidade média nenhuma das duas alcança 4,5:1 (o melhor caso
-  // dava 4,29:1) e o botão saía com texto abaixo do piso sem nada acusar.
+  // No tema CLARO é BRANCA, por decisão de projeto: é o que as referências
+  // fazem (Inter e Strava põem texto branco sobre o laranja) e é o que dá ao
+  // bloco laranja o peso de bloco. Mede 3,36:1 — acima do piso de 3:1 que vale
+  // para texto GRANDE e elemento, abaixo do piso de 4,5:1 do texto pequeno.
+  // Está escrito aqui porque é uma escolha, não um descuido: o rótulo de botão
+  // deste app tem 15px, então ele fica na faixa que a regra cobraria 4,5.
   //
-  // Tentar um sentido só também não serve — foi a segunda tentativa, e errava
-  // feio: luminância não diz de que lado está a folga. O laranja #DE5F0D tem
-  // luminância baixa (0,22) e mesmo assim pede tinta ESCURA, porque o laranja
-  // é claro para o olho e escuro para a fórmula.
-  //
-  // Então caminha pros dois lados e fica com o que passa. Empatando, ganha a
-  // tinta escura: é o que combina com o resto e o que as referências usam.
+  // Nos demais casos a tinta é CALCULADA, e nos dois sentidos. Escolher a
+  // melhor entre preto e branco parece suficiente e não é: para cores de
+  // luminosidade média nenhuma das duas alcança 4,5:1 (o melhor caso dava
+  // 4,29:1). Tentar um sentido só também erra, porque luminância não diz de
+  // que lado está a folga — o laranja prova: luminância 0,22, e mesmo assim
+  // pedia tinta escura.
   const tintaEscura = ateContrastar({ h, s: 0.15, l: 0.2 }, primary, MINIMO_TEXTO, -1);
   const tintaClara = ateContrastar({ h, s: 0.15, l: 0.9 }, primary, MINIMO_TEXTO, 1);
   const onPrimary =
-    contraste(tintaEscura, primary) >= MINIMO_TEXTO ? tintaEscura
+    !escuro && contraste('#FFFFFF', primary) >= MINIMO_OBJETO ? '#FFFFFF'
+    : contraste(tintaEscura, primary) >= MINIMO_TEXTO ? tintaEscura
     : contraste(tintaClara, primary) >= MINIMO_TEXTO ? tintaClara
     : contraste(tintaEscura, primary) >= contraste(tintaClara, primary) ? tintaEscura
     : tintaClara;

@@ -104,8 +104,21 @@ for (const semente of SEMENTES) {
       ok(contorno >= 3, `${etiqueta}: outline sobre ${fundo}`, `${contorno.toFixed(2)}:1`);
     }
 
+    // A tinta sobre a primária, com o piso que corresponde à decisão tomada.
+    //
+    // No tema CLARO ela é BRANCA por escolha de projeto — é o que as
+    // referências fazem, e é o que dá peso ao bloco laranja. O custo é real e
+    // está medido: fica em torno de 3,3:1, acima do piso de texto GRANDE e
+    // abaixo do de texto pequeno. O teste fixa a escolha (exige que seja
+    // branca) em vez de baixar a régua em silêncio: qualquer outra coisa ali
+    // volta a ser cobrada em 4,5:1.
     const sobreBotao = contraste(p.onPrimary, p.primary);
-    ok(sobreBotao >= 4.5, `${etiqueta}: onPrimary sobre primary`, `${sobreBotao.toFixed(2)}:1`);
+    if (esquema === 'light') {
+      ok(p.onPrimary === '#FFFFFF', `${etiqueta}: a tinta sobre a marca é branca`, p.onPrimary);
+      ok(sobreBotao >= 3, `${etiqueta}: branco sobre a marca`, `${sobreBotao.toFixed(2)}:1`);
+    } else {
+      ok(sobreBotao >= 4.5, `${etiqueta}: onPrimary sobre primary`, `${sobreBotao.toFixed(2)}:1`);
+    }
 
     // A cor da marca tem que continuar sendo A COR DA MARCA.
     //

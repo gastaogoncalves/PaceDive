@@ -304,7 +304,9 @@ export function FinanceiroScreen({ navigation }: Props) {
   const negativo = resumo.saldo < 0;
   const porGrupo = [
     { titulo: 'Fixos', cor: colors.blue, itens: data.expenses.filter((e) => e.type === 'fixo') },
-    { titulo: 'Variáveis', cor: colors.orange, itens: data.expenses.filter((e) => e.type === 'variavel') },
+    // Violeta, e não âmbar: âmbar legível é oliva, e oliva ao lado do azul dos
+    // fixos não parecia categoria, parecia defeito.
+    { titulo: 'Variáveis', cor: colors.violet, itens: data.expenses.filter((e) => e.type === 'variavel') },
   ];
 
   return (
