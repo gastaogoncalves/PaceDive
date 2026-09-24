@@ -5,6 +5,7 @@ import { profiles, profileSessions } from '@/db/schema';
 import { readJson, route, str } from '@/lib/http';
 import { hashToken, newSessionToken, verifyPassword } from '@/lib/password';
 import { expiraEm } from '@/lib/profile';
+import { enderecoDeQuemPediu } from '@/lib/auth';
 import { estaTravado, limparErros, registrarErro } from '@/lib/tentativas';
 
 // POST /api/auth/login — body: { name, password } -> { token, profile }
@@ -16,7 +17,15 @@ export const POST = route(async (req) => {
   // Trava de força bruta ANTES de conferir a senha: cada tentativa custa
   // 210 mil iterações de PBKDF2, então um ataque também derrubaria o servidor
   // de tanto trabalho — e não só quebraria a senha.
-  const trava = await estaTravado(name);
+  // Duas travas: por perfil e por endereço. A do perfil segura quem insiste
+  // numa senha; a do endereço segura quem varre nomes — agora que o site
+  // chama esta rota sem a chave do app, qualquer um na internet consegue.
+  const porEndereco = `ip:${enderecoDeQuemPediu(req)}`;
+  const [travaPerfil, travaEndereco] = await Promise.all([
+    estaTravado(name),
+    estaTravado(porEndereco),
+  ]);
+  const trava = travaPerfil.faltam >= travaEndereco.faltam ? travaPerfil : travaEndereco;
   if (trava.travado) {
     const minutos = Math.ceil(trava.faltam / 60);
     return NextResponse.json(
@@ -38,11 +47,11 @@ export const POST = route(async (req) => {
   const ok = await verifyPassword(password, hashAlvo);
 
   if (!perfil || !ok) {
-    await registrarErro(name);
+    await Promise.all([registrarErro(name), registrarErro(porEndereco)]);
     return NextResponse.json({ error: 'perfil ou senha inválidos' }, { status: 401 });
   }
 
-  await limparErros(name);
+  await Promise.all([limparErros(name), limparErros(porEndereco)]);
 
   // Faxina das sessões VENCIDAS — só as vencidas. Apagar as válidas aqui
   // deslogaria seus outros aparelhos a cada login, e elas já não abrem porta

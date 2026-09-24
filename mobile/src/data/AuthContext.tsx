@@ -1,9 +1,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import * as api from './api';
 import { limparCache, precarregar, quandoPerderSessao } from './api';
-import { carregarSessao, guardarUltimoPerfil, limparSessao, salvarSessao } from './session';
+import {
+  avisarNoLogin,
+  carregarSessao,
+  guardarUltimoPerfil,
+  limparSessao,
+  salvarSessao,
+} from './session';
 import { estadoBiometria, pedirDigital, type ResultadoDigital } from '../lib/biometria';
-import { entrarComGoogle as autorizarNoGoogle } from '../lib/google';
+import { entrarComGoogle as autorizarNoGoogle, retornoDoGoogle } from '../lib/google';
 import type { Profile } from './types';
 
 interface AuthState {
@@ -54,6 +60,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Busca tudo já, em paralelo, enquanto você olha a Home. Sem isso a
         // primeira visita a cada aba paga a espera do banco acordar.
         precarregar();
+      } else {
+        // Na web o login com Google sai da página e volta com o token no
+        // endereço; é aqui, no boot, que ele é concluído. No APK nunca há volta.
+        try {
+          const idToken = await retornoDoGoogle();
+          if (idToken) await concluirGoogle(idToken);
+        } catch (e) {
+          avisarNoLogin(e instanceof Error ? e.message : 'Não consegui entrar com o Google.');
+        }
       }
       setCarregando(false);
     })();
@@ -75,9 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     precarregar();
   }, []);
 
-  const entrarGoogle = useCallback(async () => {
-    const idToken = await autorizarNoGoogle();
-    if (!idToken) return false; // desistiu na tela do Google
+  const concluirGoogle = useCallback(async (idToken: string) => {
     const { token, profile: p } = await api.loginComGoogle(idToken);
     limparCache();
     await salvarSessao(token, p);
@@ -85,8 +98,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(p);
     setTrancado(false);
     precarregar();
-    return true;
   }, []);
+
+  const entrarGoogle = useCallback(async () => {
+    const idToken = await autorizarNoGoogle();
+    if (!idToken) return false; // desistiu na tela do Google
+    await concluirGoogle(idToken);
+    return true;
+  }, [concluirGoogle]);
 
   // Cria e já entra — evita fazer você digitar a senha duas vezes seguidas.
   const criar = useCallback(

@@ -79,6 +79,14 @@ export async function entrarComGoogle(): Promise<string | null> {
   }
 }
 
+/**
+ * Volta de um login pelo navegador. Só existe na web (`google.web.ts`): aqui a
+ * folha nativa devolve o token na própria chamada, então nunca há volta.
+ */
+export async function retornoDoGoogle(): Promise<string | null> {
+  return null;
+}
+
 /** Encerra a sessão do Google no aparelho, sem mexer na sessão do app. */
 export async function sairDoGoogle(): Promise<void> {
   if (!WEB_CLIENT_ID) return;

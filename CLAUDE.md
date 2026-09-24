@@ -21,10 +21,14 @@ as atualizações OTA.
 
 ## Decisões fechadas (não reabrir)
 
-- **Mobile nativo** via Expo, não web/PWA.
+- **Mobile nativo** via Expo pro Android. O iPhone usa a **versão web** do
+  mesmo código, servida pela própria API em `/app` (veja "Versão web").
 - **Backend no Vercel + Postgres no Neon**, pra acessar os dados de outros lugares.
-- **Auth**: `x-api-key` protege a API; por cima, login por perfil (sessão com
-  token) e trava por biometria no app.
+- **Auth**: o APK manda `x-api-key`; o site **não** (seria pública no JS).
+  Sem chave, a API só aceita as rotas de entrada (`ROTAS_DE_ENTRADA` em
+  `api/src/lib/auth.ts`) ou pedido com sessão válida, conferida na porta.
+  Por cima, login por perfil (sessão com token) e trava por biometria no APK.
+  Login com Google pelo site só entra em conta **já ligada** a um perfil.
 - **Bottom tabs**: Tarefas · Rotina · Home · Financeiro · Notas. O calendário
   vive dentro de Tarefas; Mercado/Compras/nota fiscal dentro de Financeiro.
   Cada aba volta pra raiz ao sair dela (`popToTopOnBlur` — `unmountOnBlur` não
@@ -75,8 +79,8 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
 A versão fica em `mobile/app.json` (`version`); `runtimeVersion` é `"3"`.
 Comandos rodam de dentro de `api/`:
 
-- **Só JS/visual (OTA)**: suba a `version` → `npm run ota` → commit + push na
-  `main`. O Vercel está ligado ao GitHub (Root Directory `api`) e publica
+- **Só JS/visual (OTA)**: suba a `version` → `npm run ota` (e `npm run web`,
+  pra o site acompanhar) → commit + push na `main`. O Vercel está ligado ao GitHub (Root Directory `api`) e publica
   sozinho em ~1 min; o app baixa a atualização ao abrir.
   `npm run ota -- --conferir` só confere o ambiente. Sem
   `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_API_KEY` e
@@ -90,6 +94,26 @@ Comandos rodam de dentro de `api/`:
 - `vercel --prod` local **não funciona mais** (Root Directory mudou) — deploy é
   push.
 - Mudou schema: `npm run db:push` (precisa de `DATABASE_URL`, só local).
+
+## Versão web (iPhone)
+
+`npm run web` (de `api/`) exporta o app pra `api/public/app`; o push publica em
+`<endereço da API>/app`. No iPhone: abrir no Safari → Compartilhar →
+"Adicionar à Tela de Início".
+
+- Arquivos `*.web.ts` substituem os nativos no pacote web: `endereco` (mesma
+  origem, sem chave), `cofre` (localStorage), `avatar`, `lib/google`
+  (redirecionamento OpenID), `lib/reduzirFoto`.
+- O script **recusa publicar** se a `EXPO_PUBLIC_API_KEY` aparecer no pacote,
+  e achata `assets/` (o .gitignore ignora `node_modules/` e `build/`).
+- `mobile/app.config.js` só liga o `baseUrl` `/app` quando o script pede;
+  fora dele a config é o app.json puro.
+- CSP e cabeçalhos do site em `api/next.config.ts` (só script do próprio
+  endereço — é o que protege o token no localStorage).
+- Google na web: no console do Google, o client ID Web precisa de
+  `<endereço da API>/app` em "URIs de redirecionamento autorizados".
+- Safari não lê QR pela câmera: a tela do cupom vira "cole o link".
+- Ícones da tela de início: `python mobile/scripts/gerar_icones_web.py`.
 
 ## Regras
 
@@ -109,7 +133,7 @@ Comandos rodam de dentro de `api/`:
 
 De dentro de `api/`: `npm run test:tonal`, `test:escala`, `test:recorrencia`,
 `test:treino`, `test:colunas`, `test:classificador`, `test:nfce`,
-`test:nfce-parser`. Voz: `npx tsx ../mobile/src/lib/__tests__/comandoVoz.test.ts`.
+`test:nfce-parser`, `test:acesso` (porta da API, sem banco). Voz: `npx tsx ../mobile/src/lib/__tests__/comandoVoz.test.ts`.
 Tipos: `npx tsc --noEmit` em `mobile/` e em `api/`.
 
 ## O que falta
@@ -121,4 +145,4 @@ Tipos: `npx tsc --noEmit` em `mobile/` e em `api/`.
    Spotify estudante, academia da namorada). Não inventar.
 5. **Parser do extrato Nubank em PDF** — classificador pronto; parser espera
    um PDF real.
-6. Versão pra iPhone (PWA) — só discutido, não decidido.
+6. Versão web: offline (service worker) e notificações ainda não existem.

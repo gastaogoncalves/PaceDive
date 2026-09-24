@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 import {
   Banner,
   Button,
@@ -201,6 +201,13 @@ A trava não foi ativada.`);
   // Atualização DENTRO do app: baixa só o JavaScript novo do nosso próprio
   // servidor de updates e reinicia. Sem baixar APK, sem reinstalar.
   async function checarAtualizacao() {
+    // Na web não há pacote instalado: o site sempre abre na versão publicada,
+    // e recarregar é buscar de novo.
+    if (Platform.OS === 'web') {
+      window.location.reload();
+      return;
+    }
+
     setChecando(true);
     try {
       if (__DEV__) {

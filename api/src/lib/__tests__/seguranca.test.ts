@@ -12,7 +12,7 @@
  */
 
 import '../env';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, like, or } from 'drizzle-orm';
 import { getDb } from '../../db/client';
 import { profiles, profileSessions, tasks, expenses, notes, loginAttempts } from '../../db/schema';
 import { hashPassword } from '../password';
@@ -21,6 +21,13 @@ const BASE = process.env.TESTE_API_URL ?? 'http://localhost:3000';
 const CHAVE = process.env.API_KEY!;
 
 const INTRUSO = 'zz-teste-seguranca';
+
+// As travas que o teste aciona: a do perfil de teste e a por endereço (o
+// login também trava por IP, e aqui todo pedido sai do mesmo).
+const travasDoTeste = or(
+  inArray(loginAttempts.name, [INTRUSO, INTRUSO.toLowerCase()]),
+  like(loginAttempts.name, 'ip:%'),
+);
 const SENHA_INTRUSO = 'senhaDeTeste123';
 
 let falhas = 0;
@@ -138,6 +145,29 @@ async function main() {
     ok('login do intruso funciona', entrou.status === 200, `veio ${entrou.status}`);
     const tokenIntruso: string = entrou.corpo?.token;
 
+    console.log('\n--- o site: sem a chave do app, a sessão é o que abre ---');
+    // A versão web não carrega a chave (ela seria pública no JavaScript).
+    // Então sem chave: login funciona, e com o token os dados abrem — os do
+    // próprio perfil, pelas mesmas rotas e o mesmo isolamento do APK.
+    const pelaWeb = await chamar('/api/auth/login', {
+      metodo: 'POST',
+      semChave: true,
+      corpo: { name: INTRUSO, password: SENHA_INTRUSO },
+    });
+    ok('login sem chave funciona', pelaWeb.status === 200, `veio ${pelaWeb.status}`);
+    const tarefasPelaWeb = await chamar('/api/tasks', { semChave: true, token: pelaWeb.corpo?.token });
+    ok(
+      'sem chave, com sessão, lê as próprias tarefas (vazias)',
+      tarefasPelaWeb.status === 200 && Array.isArray(tarefasPelaWeb.corpo) && tarefasPelaWeb.corpo.length === 0,
+      `veio ${tarefasPelaWeb.status}`,
+    );
+    const nfceSemChave = await chamar('/api/nfce', {
+      metodo: 'POST',
+      semChave: true,
+      corpo: { url: 'https://www.nfce.fazenda.sp.gov.br/qrcode?p=1' },
+    });
+    ok('sem chave e sem sessão, o proxy da SEFAZ recusa', nfceSemChave.status === 401, `veio ${nfceSemChave.status}`);
+
     console.log('\n--- O TESTE CENTRAL: o intruso vê os dados do Gastão? ---');
     const tarefasIntruso = await chamar('/api/tasks', { token: tokenIntruso });
     ok(
@@ -217,7 +247,7 @@ async function main() {
     console.log('\n--- sair invalida o token ---');
     // Solta a trava que o caso anterior acabou de acionar: senão o login
     // legítimo daqui cai no 429 e o teste mede a trava de novo, não o logout.
-    await db.delete(loginAttempts).where(inArray(loginAttempts.name, [INTRUSO, INTRUSO.toLowerCase()]));
+    await db.delete(loginAttempts).where(travasDoTeste);
 
     const tokenPraMatar = (
       await chamar('/api/auth/login', { metodo: 'POST', corpo: { name: INTRUSO, password: SENHA_INTRUSO } })
@@ -239,7 +269,7 @@ async function main() {
       await db.delete(profileSessions).where(eq(profileSessions.profileId, perfil.id));
       await db.delete(profiles).where(eq(profiles.id, perfil.id));
     }
-    await db.delete(loginAttempts).where(inArray(loginAttempts.name, [INTRUSO, INTRUSO.toLowerCase()]));
+    await db.delete(loginAttempts).where(travasDoTeste);
 
     const sobrou = await db.select().from(profiles);
     console.log('  perfis restantes:', sobrou.map((p) => p.name).join(', '));

@@ -5,6 +5,7 @@ import { profiles, profileSessions } from '@/db/schema';
 import { BadRequest, readJson, route, str } from '@/lib/http';
 import { hashToken, newSessionToken, randomPassword } from '@/lib/password';
 import { expiraEm } from '@/lib/profile';
+import { veioDoAplicativo } from '@/lib/auth';
 
 /**
  * POST /api/auth/google — body: { idToken } -> { token, profile }
@@ -67,6 +68,25 @@ export const POST = route(async (req) => {
   // Casa pelo `sub`, que é o id imutável da conta. E-mail o Google permite
   // trocar, então casar por ele deixaria você de fora do próprio perfil.
   let [perfil] = await db.select().from(profiles).where(eq(profiles.googleSub, info.sub));
+
+  // Pelo SITE, só entra conta Google que já é dona de um perfil.
+  //
+  // O site não carrega a chave do app, então este endereço fica aberto a
+  // qualquer pessoa com uma conta Google — e as regras de adoção logo abaixo
+  // foram escritas pra um app que só você tem. A regra 1, em especial,
+  // entregaria o SEU perfil ao primeiro desconhecido que clicasse no botão,
+  // se a sua conta ainda não estivesse ligada. Então: ligar conta e criar
+  // perfil, só pelo APK; pelo navegador, a conta já precisa estar ligada.
+  if (!perfil && !veioDoAplicativo(req)) {
+    return NextResponse.json(
+      {
+        error:
+          'essa conta Google não está ligada a nenhum perfil — entre com a senha ' +
+          'ou use a conta que você usa no app do Android',
+      },
+      { status: 403 },
+    );
+  }
 
   // Primeira entrada pelo Google: adota um perfil existente em vez de criar
   // outro. Quem já usava senha e passou a entrar pelo Google não quer começar

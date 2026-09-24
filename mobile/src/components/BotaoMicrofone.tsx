@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import {
@@ -66,7 +66,7 @@ export function BotaoMicrofone({ onTexto }: Props) {
     if (!permissao.granted) {
       Alert.alert(
         'Microfone bloqueado',
-        'Libere o microfone nas configurações do Android pra ditar. Você também pode digitar no campo.',
+        `Libere o microfone nas configurações do ${Platform.OS === 'web' ? 'navegador' : 'Android'} pra ditar. Você também pode digitar no campo.`,
       );
       return;
     }

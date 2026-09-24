@@ -2,7 +2,7 @@ import React from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme, Theme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AvatarPerfil } from '../components';
@@ -166,7 +166,9 @@ function Abas() {
             backgroundColor: colors.surfaceLow,
             borderTopColor: colors.outlineVariant,
             borderTopWidth: StyleSheet.hairlineWidth,
-            height: 62 + insets.bottom,
+            // No navegador o rótulo mede um pouco mais que no Android e saía
+            // cortado embaixo; a folga extra é só pra web.
+            height: (Platform.OS === 'web' ? 70 : 62) + insets.bottom,
             paddingBottom: Math.max(insets.bottom, 8),
             paddingTop: 6,
           },

@@ -27,9 +27,9 @@ function codigoDoPostgres(e: unknown): string | undefined {
 
 export function route<C>(handler: Handler<C>): Handler<C> {
   return async (req, ctx) => {
-    const denied = requireApiKey(req);
-    if (denied) return denied;
     try {
+      const denied = await requireApiKey(req);
+      if (denied) return denied;
       return await handler(req, ctx);
     } catch (e) {
       if (e instanceof BadRequest) {

@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Banner, Button, Card, Loading, Screen, SectionLabel, Txt } from '../components';
+import { Banner, Button, Card, Input, Loading, Screen, SectionLabel, Txt } from '../components';
 import { extrairChave } from '../lib/nfce';
 import { consultarNota, salvarCompra } from '../data/api';
 import type { InsightPreco, ItemNota, NotaFiscal } from '../data/types';
@@ -22,6 +22,12 @@ import { Alerta as Alert } from '../components';
 // O QR não carrega os itens: ele traz a chave de acesso e uma assinatura. Quem
 // tem a lista é a SEFAZ, e quem consulta é o servidor.
 type Fase = 'lendo' | 'consultando' | 'revisando' | 'salvo';
+
+// No navegador, a câmera só lê QR onde existe o `BarcodeDetector` — e o
+// Safari do iPhone não tem. Lá o caminho é o leitor da própria Câmera do
+// iPhone: ele reconhece o QR e deixa copiar o link, que é colado aqui.
+const semLeitorNoNavegador =
+  Platform.OS === 'web' && !('BarcodeDetector' in globalThis);
 
 /** '2025-09-04' -> '04/09/2025' */
 const dataBR = (iso: string | null) =>
@@ -119,6 +125,10 @@ export function LeitorNotaScreen() {
       setErro(e instanceof Error ? e.message : 'Não consegui guardar a compra.');
       setFase('revisando');
     }
+  }
+
+  if (semLeitorNoNavegador && fase === 'lendo') {
+    return <LeituraPorLink onLer={aoLer} />;
   }
 
   if (!permissao) {
@@ -234,6 +244,43 @@ export function LeitorNotaScreen() {
         </Txt>
       </View>
     </View>
+  );
+}
+
+/** Sem leitor de QR no navegador: cola o link que a Câmera do iPhone leu. */
+function LeituraPorLink({ onLer }: { onLer: (conteudo: string) => void }) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const [link, setLink] = useState('');
+
+  return (
+    <Screen>
+      <Card>
+        <Txt variant="heading">Cole o link do QR</Txt>
+        <Txt variant="callout" color={colors.onSurfaceVariant} style={styles.explicacao}>
+          Este navegador não lê QR pela câmera. Abra a Câmera do iPhone, aponte
+          para o QR do cupom, toque e segure no link que aparece e escolha
+          "Copiar". Depois cole aqui.
+        </Txt>
+        <Input
+          label="Link da nota"
+          placeholder="https://…"
+          value={link}
+          onChangeText={setLink}
+          autoCapitalize="none"
+          autoCorrect={false}
+          onSubmitEditing={() => link.trim() && onLer(link.trim())}
+          returnKeyType="go"
+        />
+        <View style={{ height: spacing.lg }} />
+        <Button
+          label="Consultar nota"
+          icon="search"
+          full
+          onPress={() => link.trim() && onLer(link.trim())}
+        />
+      </Card>
+    </Screen>
   );
 }
 

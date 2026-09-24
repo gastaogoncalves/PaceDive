@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { guardarFoto, apagarFoto } from '../data/avatar';
 import { useFotoDePerfil } from '../data/useFoto';
+import { reduzirFoto } from '../lib/reduzirFoto';
 import { Txt } from './Txt';
 import { Card } from './Card';
 import { SectionLabel } from './SectionLabel';
@@ -48,7 +49,12 @@ export function PersonalizarPerfil({ settings, onMudar }: Props) {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert('Galeria bloqueada', 'Libere o acesso às fotos nas configurações do Android.');
+        Alert.alert(
+          'Galeria bloqueada',
+          Platform.OS === 'web'
+            ? 'Libere o acesso às fotos nas configurações do navegador.'
+            : 'Libere o acesso às fotos nas configurações do Android.',
+        );
         return;
       }
       const r = await ImagePicker.launchImageLibraryAsync({
@@ -61,9 +67,11 @@ export function PersonalizarPerfil({ settings, onMudar }: Props) {
         quality: 0.4,
         base64: true,
       });
-      if (r.canceled || !r.assets[0]?.base64) return;
+      if (r.canceled || !r.assets[0]) return;
+      const base64 = await reduzirFoto(r.assets[0]);
+      if (!base64) return;
 
-      await guardarFoto(r.assets[0].base64);
+      await guardarFoto(base64);
       // Avisa a tela: o marcador muda e o gancho relê o cache, que acabou de
       // ser reescrito com a foto nova.
       onMudar({ avatarUri: `servidor:${Date.now()}` });

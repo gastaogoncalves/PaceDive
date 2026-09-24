@@ -28,6 +28,10 @@ export function porQuePediuSenha(): string | null {
 export function esquecerMotivo(): void {
   motivoDaPerda = null;
 }
+/** Deixa um recado pra tela de login, quando o problema acontece antes dela. */
+export function avisarNoLogin(motivo: string): void {
+  motivoDaPerda = motivo;
+}
 
 export async function carregarSessao(): Promise<{ token: string; profile: Profile } | null> {
   motivoDaPerda = null;

@@ -14,6 +14,7 @@
     "db:seed:financas": "tsx scripts/seedFinancas.ts",
     "test:classificador": "tsx src/lib/__tests__/classificador.test.ts",
     "test:colunas": "tsx src/lib/__tests__/colunas.test.ts",
+    "test:acesso": "tsx src/lib/__tests__/acesso.test.ts",
     "test:recorrencia": "tsx ../mobile/src/lib/__tests__/recorrencia.test.ts",
     "test:treino": "tsx ../mobile/src/lib/__tests__/comandoTreino.test.ts",
     "test:tonal": "tsx ../mobile/src/lib/__tests__/tonal.test.ts",
@@ -21,6 +22,7 @@
     "test:nfce": "tsx ../mobile/src/lib/__tests__/nfce.test.ts",
     "test:nfce-parser": "tsx src/lib/__tests__/nfceParser.test.ts",
     "ota": "tsx scripts/publicarOta.ts",
+    "web": "tsx scripts/publicarWeb.ts",
     "apk": "tsx scripts/publicarApk.ts"
   },
   "dependencies": {

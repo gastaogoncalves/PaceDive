@@ -19,6 +19,7 @@ import {
   NotaFiscal,
 } from './types';
 import { tokenAtual } from './session';
+import { API_KEY, API_URL, apiIsConfigured } from './endereco';
 import {
   mockEvents,
   mockExpenses,
@@ -30,11 +31,9 @@ import {
 
 // Sem EXPO_PUBLIC_API_URL definida, tudo cai num store em memória com dados de
 // exemplo — dá pra mexer nas telas sem banco. Com a variável preenchida, as
-// mesmas funções falam com a API publicada no Vercel.
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
-const API_KEY = process.env.EXPO_PUBLIC_API_KEY;
-
-export const apiIsConfigured = Boolean(API_URL);
+// mesmas funções falam com a API publicada no Vercel. Na web o endereço é o
+// próprio site, e a chave do app não viaja (veja `endereco.web.ts`).
+export { apiIsConfigured };
 
 // Quem se registrar aqui é chamado quando o servidor recusa a sessão.
 //
@@ -130,6 +129,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
+      // O recado que o servidor escreveu pra gente ler, quando há um.
+      let recado: string | null = null;
+      try {
+        const erro = (JSON.parse(body) as { error?: unknown }).error;
+        if (typeof erro === 'string' && erro) recado = erro[0].toUpperCase() + erro.slice(1) + '.';
+      } catch {
+        // corpo sem JSON: fica sem recado
+      }
 
       if (res.status === 401) {
         // Só derruba a sessão se ESTA requisição tiver levado um token. 401 de
@@ -139,8 +146,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
           aoPerderSessao?.();
           throw new Error('Sua sessão expirou. Entre de novo.');
         }
-        throw new Error('Faça login para continuar.');
+        // Sem token, o 401 é do login em si (senha errada) ou de sessão ainda
+        // não restaurada — o recado do servidor diz qual.
+        throw new Error(recado ?? 'Faça login para continuar.');
       }
+
+      // Recusa com motivo (ex.: conta Google não ligada a perfil nenhum).
+      if (res.status === 403 && recado) throw new Error(recado);
 
       if (res.status === 429) {
         throw new Error('Muitas tentativas. Espere um pouco e tente de novo.');
