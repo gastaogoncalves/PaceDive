@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { workoutExercises } from '@/db/schema';
-import { amount, BadRequest, numericId, oneOf, readJson, route, str, WORKOUT_DAYS } from '@/lib/http';
+import { amount, BadRequest, numericId, readJson, route, str } from '@/lib/http';
 import { currentProfileId } from '@/lib/profile';
 
 type Ctx = { params: Promise<{ id: string }> };

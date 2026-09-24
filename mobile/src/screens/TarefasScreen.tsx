@@ -416,7 +416,7 @@ const criarEstilos = (colors: Paleta) =>
   dot: { width: 8, height: 8, borderRadius: 4 },
   trash: { padding: spacing.xs },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant, marginLeft: 54 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  backdrop: { flex: 1, backgroundColor: colors.scrim },
   sheet: {
     maxHeight: '88%',
     backgroundColor: colors.surfaceHighest,

@@ -456,7 +456,7 @@ const criarEstilos = (colors: Paleta) =>
   cargaAcoes: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.xs },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.8)',
+    backgroundColor: colors.scrimForte,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.xl,

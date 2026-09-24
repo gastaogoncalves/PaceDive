@@ -3,6 +3,7 @@ import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
+import { comAlfa } from '../theme/tonal';
 
 // Água subindo — líquido de verdade, não partículas.
 //
@@ -118,11 +119,13 @@ export function FundoAnimado() {
       <Onda cor={colors.violet} opacidade={0.1} alturaBase={H * 0.34} duracaoDeslize={17000} duracaoNivel={11000} atraso={1800} />
 
       {/* véu: segura o contraste do texto por cima de tudo */}
+      {/* Da cor do próprio fundo do tema: eram tons fixos da paleta roxa
+          antiga, e deixavam o login levemente lilás. */}
       <LinearGradient
         colors={
-          colors.esquema === 'light'
-            ? ['rgba(251,249,254,0.62)', 'rgba(251,249,254,0.82)', 'rgba(251,249,254,0.95)']
-            : ['rgba(19,17,24,0.72)', 'rgba(19,17,24,0.86)', 'rgba(19,17,24,0.96)']
+          (colors.esquema === 'light' ? [0.62, 0.82, 0.95] : [0.72, 0.86, 0.96]).map((a) =>
+            comAlfa(colors.surface, a),
+          ) as [string, string, string]
         }
         locations={[0, 0.5, 1]}
         style={StyleSheet.absoluteFill}

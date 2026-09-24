@@ -3,8 +3,7 @@ import { asc, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { events } from '@/db/schema';
 import { currentProfileId } from '@/lib/profile';
-import { EVENT_REPEATS,
-  EVENT_TYPES, isoDate, oneOf, readJson, route, str } from '@/lib/http';
+import { EVENT_REPEATS, isoDate, oneOf, readJson, route, str } from '@/lib/http';
 
 // GET /api/events — em ordem cronológica (a tela mostra "a seguir" primeiro)
 export const GET = route(async (req) => {

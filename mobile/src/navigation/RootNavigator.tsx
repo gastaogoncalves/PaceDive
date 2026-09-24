@@ -172,7 +172,7 @@ function Abas() {
             paddingBottom: Math.max(insets.bottom, 8),
             paddingTop: 6,
           },
-          tabBarLabelStyle: { ...type.caption, fontSize: 11 },
+          tabBarLabelStyle: type.tabLabel,
           // Trocar de aba volta a aba pro início. Sem isso a pilha fica salva
           // e você reabre "Rotina" no Banco de exercícios em vez da Rotina.
           //

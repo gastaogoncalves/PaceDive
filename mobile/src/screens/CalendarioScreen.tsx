@@ -477,7 +477,7 @@ const criarEstilos = (colors: Paleta) =>
   rail: { width: 3, alignSelf: 'stretch', borderRadius: 2, minHeight: 36 },
   texts: { flex: 1, gap: 2 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant, marginLeft: spacing.lg },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  backdrop: { flex: 1, backgroundColor: colors.scrim },
   sheet: {
     // Nunca a tela inteira: o que fica atrás precisa continuar visível pra
     // folha parecer folha, e não outra tela.

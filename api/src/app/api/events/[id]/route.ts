@@ -5,7 +5,6 @@ import { events } from '@/db/schema';
 import {
   BadRequest,
   EVENT_REPEATS,
-  EVENT_TYPES,
   isoDate,
   numericId,
   oneOf,

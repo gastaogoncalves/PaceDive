@@ -19,9 +19,10 @@ const path = require('path');
 
 const DENSIDADES = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
 
-// O fundo escuro do app. Não é branco de propósito: a abertura tem que
-// parecer a primeira tela, não um piscar antes dela.
-const FUNDO = '#111218';
+// O fundo do tema claro, que é o padrão do app (inclusive no login): a
+// abertura tem que parecer a primeira tela, não um piscar antes dela. Era o
+// fundo escuro, de quando o app abria no tema escuro.
+const FUNDO = '#F9F9FB';
 
 const withArteDeAbertura = (config) =>
   withDangerousMod(config, [

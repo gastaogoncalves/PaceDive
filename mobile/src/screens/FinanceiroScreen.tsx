@@ -853,7 +853,7 @@ const criarEstilos = (colors: Paleta) =>
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  backdrop: { flex: 1, backgroundColor: colors.scrim },
   sheet: {
     backgroundColor: colors.surfaceHighest,
     borderTopLeftRadius: radius.xxl,

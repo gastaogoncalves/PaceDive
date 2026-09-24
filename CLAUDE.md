@@ -67,8 +67,13 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
 - `primary` é acento (≥ 3:1); `primaryText` é o laranja pra texto (≥ 4.5:1).
   Texto sobre laranja é **branco** no tema claro (preso por teste). Títulos de
   tela usam o laranja.
-- Gráficos: entrada verde, saída vermelha; todo gasto é vermelho.
-- Cores de categoria (`colors.ts`) marcam categoria, nunca viram botão.
+- Gráficos: entrada verde, saída vermelha; todo gasto é vermelho (barras de
+  gasto, dívida, preço que subiu). Preço que desceu é verde.
+- Cores de categoria (`colors.ts`) marcam categoria, nunca viram botão. São
+  fixas em `paletas.ts` (azul, verde, petróleo #2A9D8F, violeta, rosa) — o
+  dourado que existia ali foi trocado pelo petróleo por ler como âmbar.
+- Véus e fundos escurecidos vêm do tema (`colors.scrim`, `comAlfa`), nunca
+  de `rgba` solto.
 - Todo texto passa por `<Txt variant>`; alvo de toque mínimo 48; contraste
   WCAG 2.2 conferido em teste (`tonal.test`) — ao mexer num tom, rode os testes.
 - Logo: `mobile/assets/marca.png` (vetorizada pelo dono). Ícone do launcher com
@@ -105,8 +110,8 @@ Comandos rodam de dentro de `api/`:
   assinatura: keystore `mobile/credentials/pacedive-release.keystore`, alias
   `pacedive`, SHA-1 `8F:0E:9B:89:…:2B:CE` (mesma chave de sempre; o arquivo
   e o alias eram `rotina`. Cópia do original em `~/.claude/backups/pacedive`).
-- `vercel --prod` local **não funciona mais** (Root Directory mudou) — deploy é
-  push.
+- Deploy é só pelo push na `main`: `vercel --prod` local falha, porque o Root
+  Directory do projeto é `api/`.
 - Mudou schema: `npm run db:push` (precisa de `DATABASE_URL`, só local).
 
 ## Versão web (iPhone)
@@ -141,14 +146,21 @@ Comandos rodam de dentro de `api/`:
 - **Na nuvem (Claude Code web)**: pode editar, testar e publicar OTA (com as 3
   variáveis no ambiente). Não pode gerar APK (sem Android SDK) nem acessar o
   banco (`DATABASE_URL` não vai pro ambiente da nuvem).
-- Commits terminam com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Commits terminam com a linha `Co-Authored-By` que o Claude Code indicar na
+  sessão (ela acompanha o modelo em uso).
 
 ## Testes
 
-De dentro de `api/`: `npm run test:tonal`, `test:escala`, `test:recorrencia`,
-`test:treino`, `test:colunas`, `test:classificador`, `test:nfce`,
-`test:nfce-parser`, `test:acesso` (porta da API, sem banco). Voz: `npx tsx ../mobile/src/lib/__tests__/comandoVoz.test.ts`.
-Tipos: `npx tsc --noEmit` em `mobile/` e em `api/`.
+De dentro de `api/`, antes de todo commit:
+
+- `npm test` — todos os testes sem banco (API e app), com resumo no fim.
+- `npm run typecheck` — tipos da API e do app.
+- `npm run lint` — ESLint da API (ignora `public/`, que é gerado).
+
+O GitHub roda os três a cada push (`.github/workflows/conferir.yml`); X
+vermelho no commit = algo quebrou. Com banco (só local, `DATABASE_URL`):
+`npx tsx src/lib/__tests__/seguranca.test.ts` e `idor.test.ts` (API local de
+pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 
 ## O que falta
 

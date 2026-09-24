@@ -44,7 +44,8 @@ const falhas: string[] = [];
 for (const [nome, esperado] of CASOS) {
   const r = classificar(nome);
   const acertou = r.categoria === esperado;
-  acertou ? ok++ : erro++;
+  if (acertou) ok++;
+  else erro++;
   if (!acertou) falhas.push(`  ${nome}\n     esperado=${esperado}  obtido=${r.categoria}`);
   const marca = acertou ? 'OK  ' : 'ERRO';
   const cat = r.categoria ? CATEGORIA_LABEL[r.categoria] : '(nao sei)';

@@ -319,11 +319,11 @@ const ICONE_INSIGHT: Record<InsightPreco['tipo'], keyof typeof Ionicons.glyphMap
   mais_barato: 'trending-down',
 };
 
-// As mesmas cores do gráfico do Financeiro, já validadas pra daltonismo:
-// verde/vermelho seria a escolha óbvia e é justamente a que some.
+// A regra do app: gasto que sobe é vermelho, o que desce é verde — igual ao
+// Financeiro. Quem não distingue as duas cores ainda lê a seta do ícone.
 const COR_INSIGHT = (colors: Paleta): Record<InsightPreco['tipo'], string> => ({
-  mais_caro: colors.orange,
-  mais_barato: colors.violet,
+  mais_caro: colors.danger,
+  mais_barato: colors.success,
 });
 
 const criarEstilos = (colors: Paleta) =>

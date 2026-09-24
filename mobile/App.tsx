@@ -15,7 +15,7 @@ import { LoginScreen } from './src/screens/LoginScreen';
 import { TrancaScreen } from './src/screens/TrancaScreen';
 import { ConviteBiometria, Dialogos } from './src/components';
 import { AuthProvider, useAuth } from './src/data/AuthContext';
-import { TemaProvider, TransicaoDeTema, useCores } from './src/theme';
+import { PALETA_CLARA, TemaProvider, TransicaoDeTema, useCores } from './src/theme';
 
 
 export default function App() {
@@ -30,8 +30,10 @@ export default function App() {
   });
 
   // Se a fonte falhar, segue com a do sistema em vez de travar o app numa tela vazia.
+  // Antes das fontes, ainda não há tema carregado: vale o padrão, que é o
+  // claro. Um fundo escuro aqui piscava a cada abertura.
   if (!fontsLoaded && !fontError) {
-    return <View style={{ flex: 1, backgroundColor: '#131118' }} />;
+    return <View style={{ flex: 1, backgroundColor: PALETA_CLARA.surface }} />;
   }
 
   return (

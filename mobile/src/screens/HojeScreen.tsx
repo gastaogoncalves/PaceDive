@@ -2,6 +2,7 @@ import React, { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { RootTabParamList } from '../navigation/types';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AvatarPerfil,
@@ -43,7 +44,7 @@ import {
   weekdayIndex,
 } from '../lib/date';
 
-type Props = BottomTabScreenProps<any>;
+type Props = BottomTabScreenProps<RootTabParamList, 'Home'>;
 
 interface Dashboard {
   tasks: Task[];

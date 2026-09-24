@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 import { and, desc, eq, gte } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { workoutLogs } from '@/db/schema';
-import { isoDate, readJson, route, str, WORKOUT_DAYS } from '@/lib/http';
-import { oneOf } from '@/lib/http';
+import { isoDate, readJson, route, str } from '@/lib/http';
 import { currentProfileId } from '@/lib/profile';
 
 // GET /api/workout/logs?desde=AAAA-MM-DD — treinos registrados

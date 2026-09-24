@@ -51,6 +51,16 @@ export const POST = route(async (req) => {
   // A mesma nota lida duas vezes não pode virar dois históricos — o preço
   // apareceria comparado consigo mesmo.
   const [jaExiste] = await db.select().from(purchases).where(eq(purchases.chave, chave));
+
+  // A chave é única no banco INTEIRO, não por perfil. Então a nota pode já
+  // estar gravada por outra pessoa — e aí ela não pode voltar aqui, com os
+  // itens e a loja de quem a leu primeiro.
+  if (jaExiste && jaExiste.profileId !== profileId) {
+    return NextResponse.json(
+      { error: 'esta nota fiscal já foi registrada por outro perfil' },
+      { status: 409 },
+    );
+  }
   if (jaExiste) {
     const gravados = await db
       .select()

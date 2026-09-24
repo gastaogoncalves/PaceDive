@@ -89,7 +89,7 @@ export function GraficoScreen({ route }: Props) {
       colors.green,
       colors.pink,
       colors.violet,
-      colors.warning,
+      colors.teal,
       colors.danger,
       colors.onSurfaceMuted,
     ],
@@ -240,6 +240,8 @@ export function GraficoScreen({ route }: Props) {
                 pontos={pontosDia}
                 largura={largura}
                 altura={230}
+                // Cada coluna é gasto do dia, e gasto é vermelho no app todo.
+                cor={colors.danger}
                 selecionado={diaTocado}
                 onSelecionar={(i) => setDiaTocado(diaTocado === i ? null : i)}
               />

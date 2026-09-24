@@ -11,6 +11,10 @@
  * Rodar com a API local de pé:  npx tsx src/lib/__tests__/seguranca.test.ts
  */
 
+// As respostas aqui são JSON de forma livre, inspecionado campo a campo pra
+// ver o que VAZOU — tipar isso esconderia justamente o que o teste procura.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import '../env';
 import { eq, inArray, like, or } from 'drizzle-orm';
 import { getDb } from '../../db/client';

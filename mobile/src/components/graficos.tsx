@@ -24,6 +24,7 @@ import {
   escala,
   moedaCurta,
   EIXO_LARGURA,
+  FONTE_BALAO,
   FONTE_EIXO,
   RODAPE,
   TOPO,
@@ -183,7 +184,7 @@ function Bolha({
       <SvgText
         x={cx}
         y={topo + 15}
-        fontSize={11}
+        fontSize={FONTE_BALAO}
         fontFamily={fontFamily.bodyBold}
         fill={colors.surface}
         textAnchor="middle"

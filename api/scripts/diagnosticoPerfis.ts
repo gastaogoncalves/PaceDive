@@ -1,6 +1,11 @@
-import '../env';
+// Diagnóstico (só leitura): quais perfis existem e de quem são os dados de
+// cada tabela. Serve pra conferir o banco depois de mexer em login/perfis.
+//
+// Rodar: npx tsx scripts/diagnosticoPerfis.ts   (precisa de DATABASE_URL)
+
+import '../src/lib/env';
 import { sql } from 'drizzle-orm';
-import { getDb } from '../../db/client';
+import { getDb } from '../src/db/client';
 async function main() {
   const db = getDb();
   const { rows } = await db.execute(sql`
@@ -14,7 +19,7 @@ async function main() {
   for (const t of ['tasks','expenses','incomes','investments','assets','notes','events','habits','workout_exercises','purchases','shopping_items','wishes','workout_logs','settings']) {
     const col = t === 'settings' ? 'id' : 'profile_id';
     const { rows: r } = await db.execute(sql.raw(`SELECT ${col} AS perfil, count(*)::int AS n FROM ${t} GROUP BY ${col} ORDER BY ${col}`));
-    if (r.length) console.log(`  ${t.padEnd(18)} ${r.map((x: any) => `perfil ${x.perfil}: ${x.n}`).join(' | ')}`);
+    if (r.length) console.log(`  ${t.padEnd(18)} ${r.map((x: Record<string, unknown>) => `perfil ${x.perfil}: ${x.n}`).join(' | ')}`);
   }
 }
 main();

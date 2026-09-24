@@ -10,6 +10,8 @@ export const EIXO_LARGURA = 40; // faixa dos números do eixo Y
 export const TOPO = 34; // espaço da bolha de valor
 export const RODAPE = 24; // espaço dos rótulos de baixo
 export const FONTE_EIXO = 10;
+/** O número dentro do balão que aparece ao tocar num ponto. */
+export const FONTE_BALAO = 11;
 
 /**
  * Escala com valores "redondos" no eixo.

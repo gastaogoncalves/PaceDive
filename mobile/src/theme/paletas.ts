@@ -33,15 +33,23 @@ export interface Paleta {
   warning: string;
   danger: string;
   blue: string;
-  orange: string;
+  teal: string;
   violet: string;
   green: string;
   pink: string;
   /** Conteúdo desenhado sobre uma cor de identidade (ícone dentro do chip). */
   onIdentity: string;
+  /** Fundo escurecido atrás de diálogos e folhas. */
+  scrim: string;
+  /** Escurecido quase opaco, pra quando o conteúdo por cima é o foco (a animação do exercício). */
+  scrimForte: string;
   /** 'dark' | 'light' — pra StatusBar e componentes nativos. */
   esquema: 'dark' | 'light';
 }
+
+// Preto translúcido nos dois temas: escurecer o fundo é o que diz "isto está
+// por cima", e um véu claro no tema claro não separaria nada.
+const VEUS = { scrim: 'rgba(0,0,0,0.55)', scrimForte: 'rgba(0,0,0,0.8)' } as const;
 
 // As cores de identidade NÃO são derivadas da semente, e isso é de propósito.
 //
@@ -66,7 +74,7 @@ const IDENTIDADE_ESCURA = {
   warning: '#E8CD5E',
   danger: '#E63946',
   blue: '#5B8DEF',
-  orange: '#E8CD5E',
+  teal: '#2A9D8F',
   violet: '#A98CE8',
   green: '#2DC653',
   pink: '#F16FA0',
@@ -76,18 +84,15 @@ const IDENTIDADE_ESCURA = {
 
 const IDENTIDADE_CLARA = {
   success: '#15803D',
-  // O âmbar aparece em dois papéis com pisos diferentes, e por isso os dois
-  // valores divergem aqui. `warning` vira TEXTO (o banner de aviso), então
-  // precisa de 4,5:1 e fica escuro. `orange` só preenche fundo de ícone, cujo
-  // piso é 3:1 — e no escuro obrigatório do texto ele virava aquele oliva
-  // apagado. Mais claro, volta a parecer dourado.
+  // `warning` vira TEXTO (o banner de aviso), então precisa de 4,5:1 — e
+  // amarelo nenhum chega lá sem escurecer.
   warning: '#8A6D0B',
   danger: '#C1121F',
   blue: '#2C4BC4',
-  // O âmbar ficou só pra 'entrega' — prazo, que é parente de aviso. A academia
-  // saiu dele: qualquer amarelo que alcance contraste vira mostarda, e mostarda
-  // sobre cartão branco lê como terracota.
-  orange: '#B8860B',
+  // O verde-petróleo da paleta do dono, igual nos dois temas: ele já passa
+  // de 3:1 sobre o fundo claro e com ícone branco por cima. Entrou no lugar
+  // de um dourado que, no claro, lia como âmbar — tom que o dono rejeitou.
+  teal: '#2A9D8F',
   violet: '#6B48B8',
   green: '#15803D',
   pink: '#B03060',
@@ -106,6 +111,7 @@ export function construirPaleta(semente: string, esquema: 'dark' | 'light'): Pal
   return {
     ...construirFamilia(semente, esquema),
     ...(esquema === 'dark' ? IDENTIDADE_ESCURA : IDENTIDADE_CLARA),
+    ...VEUS,
     esquema,
   };
 }

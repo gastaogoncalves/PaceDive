@@ -67,6 +67,13 @@ export function paraHex({ h, s, l }: Hsl): string {
   return `#${oito(r)}${oito(g)}${oito(b)}`.toUpperCase();
 }
 
+/** A mesma cor com transparência, no formato que o React Native entende. */
+export function comAlfa(hex: string, alfa: number): string {
+  const n = hex.replace('#', '');
+  const canal = (i: number) => parseInt(n.slice(i, i + 2), 16);
+  return `rgba(${canal(0)},${canal(2)},${canal(4)},${alfa})`;
+}
+
 /** Luminância relativa da WCAG 2.2 — não é o L do HSL. */
 export function luminancia(hex: string): number {
   const n = hex.replace('#', '');

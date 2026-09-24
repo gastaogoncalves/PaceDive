@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { asc, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { workoutExercises } from '@/db/schema';
-import { amount, BadRequest, oneOf, readJson, route, str, WORKOUT_DAYS } from '@/lib/http';
+import { amount, BadRequest, readJson, route, str } from '@/lib/http';
 import { currentProfileId } from '@/lib/profile';
 
 // GET /api/workout — todos os exercícios do treino, na ordem de execução

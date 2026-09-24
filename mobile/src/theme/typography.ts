@@ -21,6 +21,8 @@ export const type = {
   bodyMedium: { fontFamily: fontFamily.bodyMedium, fontSize: 15, lineHeight: 22 },
   callout: { fontFamily: fontFamily.body, fontSize: 13, lineHeight: 19 },
   caption: { fontFamily: fontFamily.bodyMedium, fontSize: 12, lineHeight: 16 },
+  // Legenda embaixo do ícone da barra de abas
+  tabLabel: { fontFamily: fontFamily.bodyMedium, fontSize: 11, lineHeight: 14 },
   // Rótulo de seção em caixa alta
   overline: {
     fontFamily: fontFamily.bodyBold,

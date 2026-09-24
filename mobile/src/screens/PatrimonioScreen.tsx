@@ -31,7 +31,7 @@ import { Alerta as Alert } from '../components';
 
 const COR_POR_TIPO = (colors: Paleta): Record<AssetKind, string> => ({
   imovel: colors.blue,
-  veiculo: colors.orange,
+  veiculo: colors.teal,
   outro: colors.violet,
 });
 
@@ -138,7 +138,7 @@ export function PatrimonioScreen() {
                             </Txt>
                           )}
                           {a.debt !== null && a.debt > 0 && (
-                            <Txt variant="caption" color={colors.warning}>
+                            <Txt variant="caption" color={colors.danger}>
                               devendo {money(a.debt)} · líquido {money(a.value - a.debt)}
                             </Txt>
                           )}
@@ -305,7 +305,7 @@ const criarEstilos = (colors: Paleta) =>
   linha: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
   info: { flex: 1, gap: 2 },
   valorCol: { alignItems: 'flex-end', gap: spacing.sm },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  backdrop: { flex: 1, backgroundColor: colors.scrim },
   sheet: {
     backgroundColor: colors.surfaceHighest,
     borderTopLeftRadius: radius.xxl,

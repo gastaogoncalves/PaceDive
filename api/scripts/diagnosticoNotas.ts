@@ -1,8 +1,13 @@
-import '../env';
+// Diagnóstico (só leitura): lista as notas fiscais gravadas e reagrupa os
+// itens da última com o código atual de `entenderProduto`.
+//
+// Rodar: npx tsx scripts/diagnosticoNotas.ts   (precisa de DATABASE_URL)
+
+import '../src/lib/env';
 import { desc, eq } from 'drizzle-orm';
-import { getDb } from '../../db/client';
-import { purchaseItems, purchases } from '../../db/schema';
-import { entenderProduto } from '../produto';
+import { getDb } from '../src/db/client';
+import { purchaseItems, purchases } from '../src/db/schema';
+import { entenderProduto } from '../src/lib/produto';
 
 async function main() {
   const db = getDb();

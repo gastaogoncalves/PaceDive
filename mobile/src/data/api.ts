@@ -151,8 +151,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
         throw new Error(recado ?? 'Faça login para continuar.');
       }
 
-      // Recusa com motivo (ex.: conta Google não ligada a perfil nenhum).
-      if (res.status === 403 && recado) throw new Error(recado);
+      // Recusa com motivo (conta Google não ligada, nota de outro perfil).
+      if ((res.status === 403 || res.status === 409) && recado) throw new Error(recado);
 
       if (res.status === 429) {
         throw new Error('Muitas tentativas. Espere um pouco e tente de novo.');

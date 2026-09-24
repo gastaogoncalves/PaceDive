@@ -392,7 +392,7 @@ const criarEstilos = (colors: Paleta) =>
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.outlineVariant,
   },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  backdrop: { flex: 1, backgroundColor: colors.scrim },
   sheet: {
     backgroundColor: colors.surfaceHighest,
     borderTopLeftRadius: radius.xxl,

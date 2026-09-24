@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { and, desc, eq, gte, lte } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { expenses } from '@/db/schema';
 import { amount, EXPENSE_TYPES, oneOf, readJson, route, str } from '@/lib/http';

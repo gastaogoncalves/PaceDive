@@ -35,7 +35,7 @@ for (const hex of ['#AE8FEC', '#F2701C', '#131118', '#FFFFFF', '#000000', '#5FC9
 // laranja e o laranja de categoria continuou onde estava.
 console.log('\n--- categoria não se confunde com ação ---');
 {
-  const IDENTIDADES = ['blue', 'orange', 'violet', 'green', 'pink', 'warning', 'danger'] as const;
+  const IDENTIDADES = ['blue', 'teal', 'violet', 'green', 'pink', 'warning', 'danger'] as const;
 
   for (const esquema of ['dark', 'light'] as const) {
     const p = construirPaleta(COR_DO_APP, esquema);

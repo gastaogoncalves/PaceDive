@@ -127,6 +127,17 @@ async function main() {
     const minhasCompras = await chamar('/api/purchases', 'GET', token);
     ok('histórico de compras não vaza', minhasCompras.texto.trim() === '[]', minhasCompras.texto.slice(0, 60));
 
+    // E reler a MESMA nota de outro perfil não devolve a compra dele.
+    const [notaAlheia] = await db.select().from(purchases).where(eq(purchases.profileId, DONO)).limit(1);
+    if (notaAlheia) {
+      const relida = await chamar('/api/purchases', 'POST', token, {
+        chave: notaAlheia.chave,
+        itens: [{ descricao: 'X', quantidade: 1, unidade: 'UN', valorUnitario: 1, valorTotal: 1 }],
+      });
+      ok(`nota já lida por outro perfil: ${relida.status}`, relida.status === 409);
+      ok('e a resposta não traz a compra dele', !relida.texto.includes(notaAlheia.chave));
+    }
+
     console.log('\n--- nenhuma resposta pode conter hash de senha ---');
     for (const rota of ['/api/profiles', '/api/settings', '/api/tasks', '/api/expenses']) {
       const r = await chamar(rota, 'GET', token);

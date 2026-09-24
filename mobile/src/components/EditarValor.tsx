@@ -144,7 +144,7 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   flex: { flex: 1 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  backdrop: { flex: 1, backgroundColor: colors.scrim },
   sheet: {
     backgroundColor: colors.surfaceHighest,
     borderTopLeftRadius: radius.xxl,

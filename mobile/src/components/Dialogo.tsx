@@ -153,7 +153,7 @@ const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
     fundo: {
       flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.6)',
+      backgroundColor: colors.scrim,
       alignItems: 'center',
       justifyContent: 'center',
       padding: spacing.xl,

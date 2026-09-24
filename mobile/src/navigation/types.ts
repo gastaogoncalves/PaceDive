@@ -49,8 +49,9 @@ export type RootStackParamList = {
 
 export type RootTabParamList = {
   Home: undefined;
-  Tarefas: NavigatorScreenParams<TarefasStackParamList>;
-  Rotina: NavigatorScreenParams<RotinaStackParamList>;
-  Financeiro: NavigatorScreenParams<FinanceiroStackParamList>;
+  // `| undefined`: tocar na aba (ou `navigate('Tarefas')`) abre a raiz dela.
+  Tarefas: NavigatorScreenParams<TarefasStackParamList> | undefined;
+  Rotina: NavigatorScreenParams<RotinaStackParamList> | undefined;
+  Financeiro: NavigatorScreenParams<FinanceiroStackParamList> | undefined;
   Notas: undefined;
 };
