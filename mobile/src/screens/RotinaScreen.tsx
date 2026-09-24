@@ -112,7 +112,7 @@ export function RotinaScreen({ navigation }: Props) {
           accessibilityRole="button"
           accessibilityLabel="Abrir treino da academia"
         >
-          <IconBadge icon="barbell-outline" color={colors.orange} size={38} />
+          <IconBadge icon="barbell-outline" color={colors.pink} size={38} />
           <View style={styles.flex}>
             <Txt variant="bodyMedium">Treino</Txt>
             <Txt variant="caption" color={colors.onSurfaceMuted}>

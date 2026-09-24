@@ -84,6 +84,9 @@ const IDENTIDADE_CLARA = {
   warning: '#8A6D0B',
   danger: '#C1121F',
   blue: '#2C4BC4',
+  // O âmbar ficou só pra 'entrega' — prazo, que é parente de aviso. A academia
+  // saiu dele: qualquer amarelo que alcance contraste vira mostarda, e mostarda
+  // sobre cartão branco lê como terracota.
   orange: '#B8860B',
   violet: '#6B48B8',
   green: '#15803D',

@@ -26,3 +26,5 @@ export { ConviteBiometria } from './ConviteBiometria';
 export { Alerta, Dialogos, dialogo } from './Dialogo';
 export type { AcaoDialogo } from './Dialogo';
 export { ComandoDeTreino } from './ComandoDeTreino';
+export { Calendario } from './Calendario';
+export { SeletorDeHora } from './SeletorDeHora';

@@ -42,7 +42,7 @@ const DAY_COLOR = (colors: Paleta): Record<WorkoutDay, string> => ({
   push: colors.blue,
   pull: colors.violet,
   legs: colors.green,
-  livre: colors.orange,
+  livre: colors.pink,
 });
 
 export function TreinoScreen({ navigation }: Props) {

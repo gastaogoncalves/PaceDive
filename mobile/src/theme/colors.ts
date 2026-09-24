@@ -19,7 +19,7 @@ export const catColor = (colors: Paleta): Record<string, string> => ({
   trabalho: colors.blue,
   faculdade: colors.violet,
   pessoal: colors.green,
-  academia: colors.orange,
+  academia: colors.pink,
 });
 
 export const eventColor = (colors: Paleta): Record<string, string> => ({

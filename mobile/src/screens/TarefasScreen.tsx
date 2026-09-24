@@ -29,7 +29,7 @@ import { catColor, radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, isOverdue, todayISO } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
-import { Alerta as Alert } from '../components';
+import { Alerta as Alert, Calendario } from '../components';
 
 type Filter = 'abertas' | 'hoje' | 'atrasadas' | 'todas';
 
@@ -275,6 +275,13 @@ function TaskSheet({ task, visible, onClose, onSave }: SheetProps) {
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fechar" />
       <View style={[styles.sheet, { paddingBottom: teclado + spacing.xxl }]}>
         <View style={styles.grabber} />
+        {/* Rola: a folha cresceu com a grade do calendário dentro, e o que não
+            cabe numa folha que não rola simplesmente some. */}
+        <ScrollView
+          contentContainerStyle={styles.conteudo}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
         <Txt variant="title">{task ? 'Editar tarefa' : 'Nova tarefa'}</Txt>
 
         <Input
@@ -315,12 +322,18 @@ function TaskSheet({ task, visible, onClose, onSave }: SheetProps) {
               );
             })}
           </View>
+          {/* Mesma grade do calendário: os atalhos cobrem o comum, e ela cobre
+              a data específica, que antes não tinha como escolher. */}
+          <Calendario selecionado={dueDate} onSelecionar={setDueDate} />
+
           {dueDate && (
             <Txt variant="caption" color={colors.onSurfaceMuted}>
               Vence {humanDate(dueDate).toLowerCase()}
             </Txt>
           )}
         </View>
+
+        </ScrollView>
 
         <View style={styles.actions}>
           <Button label="Cancelar" variant="secondary" onPress={onClose} style={styles.flex} />
@@ -357,6 +370,7 @@ const criarEstilos = (colors: Paleta) =>
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant, marginLeft: 54 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: {
+    maxHeight: '88%',
     backgroundColor: colors.surfaceHighest,
     borderTopLeftRadius: radius.xxl,
     borderTopRightRadius: radius.xxl,
@@ -372,6 +386,7 @@ const criarEstilos = (colors: Paleta) =>
     alignSelf: 'center',
     marginBottom: spacing.xs,
   },
+  conteudo: { gap: spacing.lg, paddingBottom: spacing.md },
   field: { gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   actions: { flexDirection: 'row', gap: spacing.md },
