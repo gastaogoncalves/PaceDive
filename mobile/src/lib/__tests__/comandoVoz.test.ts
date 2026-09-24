@@ -99,4 +99,72 @@ for (const [frase, esperado] of REAIS) {
 }
 console.log(`frases reais: ${rok}/${REAIS.length}`);
 
-process.exit(falhas.length === 0 && qok === QTD.length && rok === REAIS.length ? 0 : 1);
+// --- fala livre: o contexto vem ANTES do verbo ---
+//
+// As cinco primeiras são frases reais que voltavam "não entendi": os gatilhos
+// só valiam no começo da frase, e fala de verdade põe contexto antes ("hoje
+// eu gastei", "minha avó me deu"). O resto antecipa o mesmo padrão.
+console.log('\n--- fala livre ---');
+const hoje = new Date();
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const HOJE = iso(hoje);
+const ONTEM = iso(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1));
+const AMANHA = iso(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1));
+
+type Esperado = { tipo: 'gasto' | 'entrada'; desc: string; valor: number; fixo?: boolean; date?: string | null };
+const LIVRE: [string, Esperado][] = [
+  ['hoje eu gastei r$ 8 comprando pão no supermercado', { tipo: 'gasto', desc: 'Pão no supermercado', valor: 8, date: HOJE }],
+  ['Amanhã vou gastar r$ 15 em passagem', { tipo: 'gasto', desc: 'Passagem', valor: 15, date: AMANHA }],
+  ['tem um gasto fixo de r$ 40 todo mês para comprar leite para o meu filho', { tipo: 'gasto', desc: 'Leite para o meu filho', valor: 40, fixo: true }],
+  ['Minha avó me deu r$ 40', { tipo: 'entrada', desc: 'Minha avó', valor: 40 }],
+  ['meu sapato quebrou ficou em r$ 30 o conserto', { tipo: 'gasto', desc: 'Conserto de sapato', valor: 30 }],
+  ['ontem paguei 50 reais de luz', { tipo: 'gasto', desc: 'Luz', valor: 50, date: ONTEM }],
+  ['o almoço saiu 35 reais', { tipo: 'gasto', desc: 'Almoço', valor: 35 }],
+  ['a conta de luz veio 180 reais', { tipo: 'gasto', desc: 'Conta de luz', valor: 180 }],
+  ['meu pai me mandou 100 reais', { tipo: 'entrada', desc: 'Meu pai', valor: 100 }],
+  ['vendi minha bicicleta por 500', { tipo: 'entrada', desc: 'Minha bicicleta', valor: 500 }],
+  ['recebi um reembolso de 60 do trabalho', { tipo: 'entrada', desc: 'Reembolso do trabalho', valor: 60 }],
+  ['gastei 12 reais de gasolina hoje', { tipo: 'gasto', desc: 'Gasolina', valor: 12, date: HOJE }],
+  ['o corte de cabelo custou 45', { tipo: 'gasto', desc: 'Corte de cabelo', valor: 45 }],
+  ['a academia é 120 por mês', { tipo: 'gasto', desc: 'Academia', valor: 120, fixo: true }],
+  ['coloquei 50 de gasolina', { tipo: 'gasto', desc: 'Gasolina', valor: 50 }],
+  ['deu 23 o lanche', { tipo: 'gasto', desc: 'Lanche', valor: 23 }],
+];
+let lok = 0;
+for (const [frase, e] of LIVRE) {
+  const r = interpretar(frase);
+  const bate =
+    !!r &&
+    r.tipo === e.tipo &&
+    'desc' in r && r.desc === e.desc &&
+    'valor' in r && r.valor === e.valor &&
+    (e.fixo === undefined || ('fixo' in r && r.fixo === e.fixo)) &&
+    (e.date === undefined || ('date' in r && r.date === e.date));
+  if (bate) lok++;
+  console.log(`${bate ? 'OK  ' : 'ERRO'} ${frase.padEnd(58)} -> ${JSON.stringify(r)}`);
+}
+console.log(`fala livre: ${lok}/${LIVRE.length}`);
+
+// Frases com NÚMERO que não são dinheiro. A leitura livre exige sinal de
+// dinheiro justamente pra estas continuarem sendo o que são.
+console.log('\n--- número que não é dinheiro ---');
+const NAO_DINHEIRO: [string, string | null][] = [
+  ['reunião amanhã às 14', 'evento'],
+  ['treino de perna 3 séries', null],
+  ['tenho 3 provas semana que vem', null],
+  ['nova tarefa comprar 2 pacotes de arroz', 'tarefa'],
+];
+let nok = 0;
+for (const [frase, tipo] of NAO_DINHEIRO) {
+  const r = interpretar(frase);
+  const bate = (r?.tipo ?? null) === tipo;
+  if (bate) nok++;
+  console.log(`${bate ? 'OK  ' : 'ERRO'} ${frase.padEnd(40)} -> ${r ? r.tipo : 'nada'} (esperado ${tipo ?? 'nada'})`);
+}
+console.log(`não-dinheiro: ${nok}/${NAO_DINHEIRO.length}`);
+
+process.exit(
+  falhas.length === 0 && qok === QTD.length && rok === REAIS.length && lok === LIVRE.length && nok === NAO_DINHEIRO.length
+    ? 0
+    : 1,
+);

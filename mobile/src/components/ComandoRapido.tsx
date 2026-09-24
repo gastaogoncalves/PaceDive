@@ -61,20 +61,21 @@ export function ComandoRapido({ onCriado }: Props) {
               parcelas: i.parcelas.total,
               atual: i.parcelas.atual,
               periodo: i.parcelas.periodo,
-              primeiraData: todayISO(),
+              primeiraData: i.date ?? todayISO(),
             });
           } else {
             await createExpense({
               desc: i.desc,
               amount: i.valor,
               type: i.fixo ? 'fixo' : 'variavel',
-              date: todayISO(),
+              // A data que a frase disse ("ontem", "amanhã"); sem ela, hoje.
+              date: i.date ?? todayISO(),
               recurring: i.fixo,
             });
           }
           break;
         case 'entrada':
-          await createIncome({ desc: i.desc, amount: i.valor, date: todayISO(), recurring: false });
+          await createIncome({ desc: i.desc, amount: i.valor, date: i.date ?? todayISO(), recurring: false });
           break;
         case 'nota':
           await createNote({ title: i.titulo, category: 'pessoal', content: '' });

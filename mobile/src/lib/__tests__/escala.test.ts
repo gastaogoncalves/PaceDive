@@ -6,7 +6,7 @@
 // o eixo apareceu, ele precisava de marcas que uma pessoa lê (100, 200, 300),
 // não as que saem da divisão (137, 274, 411).
 
-import { caminhoSuave, escala, curto } from '../escala';
+import { caminhoSuave, escala, curto, fatiaNoPonto } from '../escala';
 
 let falhas = 0;
 
@@ -103,6 +103,27 @@ console.log('\n--- a curva não passa do ponto ---');
     }
     void x0;
     ok(fora === 0, `[${valores.join(', ')}] não sai do intervalo entre os pontos`, `${fora} amostras fora`);
+  }
+}
+
+console.log('\n--- o toque na rosca acerta a fatia certa ---');
+{
+  // Rosca de 180px: centro 90, raio 77, espessura 26 -> anel de 64 a 90.
+  // Três fatias: 50% (topo até as 6h, lado direito), 25%, 25%.
+  const c = 90, r = 77, esp = 26;
+  const valores = [50, 25, 25];
+  const casos: [string, number, number, number | null][] = [
+    ['no buraco do meio: NENHUMA (era o toque fantasma)', c, c, null],
+    ['perto do meio, ainda no buraco', c + 20, c, null],
+    ['fora da rosca', c + 200, c, null],
+    ['às 3h, no anel: primeira fatia (0-50%)', c + r, c, 0],
+    // 9h cravado é a DIVISA entre a 2ª e a 3ª (75%) — ambíguo. 9h30 = 80%.
+    ['às 9h30, no anel: terceira fatia (75-100%)', c - 73, c - 24, 2],
+    ['às 6h e pouco, no anel: segunda fatia (50-75%)', c - 10, c + r, 1],
+  ];
+  for (const [nome, x, y, esperado] of casos) {
+    const obtido = fatiaNoPonto(x, y, c, r, esp, valores);
+    ok(obtido === esperado, nome, `-> ${obtido}`);
   }
 }
 

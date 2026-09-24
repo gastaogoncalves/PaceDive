@@ -158,3 +158,41 @@ export function colunaArredondada(x: number, y: number, w: number, h: number, ba
     'Z',
   ].join(' ');
 }
+
+/**
+ * Qual fatia de uma rosca está sob um ponto — ou `null` se nenhuma.
+ *
+ * Pura e separada do componente porque foi aqui que moraram os "toques
+ * fantasmas": o desenho decidia o toque pela área de cada círculo, e tocar no
+ * buraco do meio acertava sempre a última fatia desenhada. A regra agora é
+ * geométrica e testável: o ponto tem que estar no ANEL, e o ângulo a partir do
+ * topo, no sentido horário, escolhe a fatia.
+ */
+export function fatiaNoPonto(
+  x: number,
+  y: number,
+  centro: number,
+  raio: number,
+  espessura: number,
+  valores: number[],
+  folga = 8,
+): number | null {
+  const total = valores.reduce((s, v) => s + v, 0);
+  if (total <= 0) return null;
+
+  const distancia = Math.hypot(x - centro, y - centro);
+  if (distancia < raio - espessura / 2 - folga || distancia > raio + espessura / 2 + folga) {
+    return null;
+  }
+
+  // Do topo, no sentido horário, em fração de volta (0 a 1).
+  let volta = (Math.atan2(y - centro, x - centro) + Math.PI / 2) / (2 * Math.PI);
+  if (volta < 0) volta += 1;
+
+  let soma = 0;
+  for (let i = 0; i < valores.length; i++) {
+    soma += valores[i] / total;
+    if (volta <= soma) return i;
+  }
+  return valores.length - 1;
+}

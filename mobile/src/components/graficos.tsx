@@ -19,6 +19,7 @@ import type { Paleta } from '../theme/paletas';
 import {
   caminhoSuave,
   colunaArredondada,
+  fatiaNoPonto,
   curto,
   escala,
   moedaCurta,
@@ -758,11 +759,36 @@ export function Rosca({
 
   let acumulado = 0;
 
+  /**
+   * Qual fatia o dedo tocou — calculado, e não perguntado ao desenho.
+   *
+   * Cada fatia é um CÍRCULO inteiro com só um trecho do traço pintado, e o
+   * Android decide o toque pela área do círculo, não pelo traço visível.
+   * Resultado: tocar no meio da rosca (que não é fatia nenhuma) acertava o
+   * último círculo desenhado — o Transporte, sempre. Eram os toques fantasmas.
+   *
+   * Aqui vale a geometria: o dedo tem que estar dentro do ANEL (nem no buraco
+   * do meio, nem fora), e o ângulo a partir do topo diz a fatia.
+   */
+  const tocar = (x: number, y: number) => {
+    if (!onSelecionar) return;
+    const i = fatiaNoPonto(x, y, c, r, espessura + ENGROSSA, fatias.map((f) => f.valor));
+    if (i !== null) onSelecionar(i);
+  };
+
   return (
-    <View style={{ width: lado, height: lado }}>
-      <Svg width={lado} height={lado}>
-        {/* trilho: mostra o todo mesmo quando uma fatia domina */}
-        <Circle cx={c} cy={c} r={r} stroke={colors.surfaceHighest} strokeWidth={espessura} fill="none" />
+    <View
+      style={{ width: lado, height: lado }}
+      onStartShouldSetResponder={() => !!onSelecionar}
+      onResponderRelease={(e) => tocar(e.nativeEvent.locationX, e.nativeEvent.locationY)}
+    >
+      <Svg width={lado} height={lado} pointerEvents="none">
+        {/* Trilho cinza só quando NÃO há dado nenhum — aí ele é o desenho do
+            vazio. Com dado, ele aparecia no buraco que a fatia escolhida
+            deixa ao sair, como uma sombra do lugar de onde ela veio. */}
+        {total === 0 && (
+          <Circle cx={c} cy={c} r={r} stroke={colors.surfaceHighest} strokeWidth={espessura} fill="none" />
+        )}
 
         {total > 0 &&
           fatias.map((f, i) => {
@@ -797,7 +823,6 @@ export function Rosca({
                   // -90° põe o início no topo; sem isso a leitura começa na
                   // direita, que não é como ninguém lê um relógio.
                   transform={`rotate(-90 ${c} ${c})`}
-                  onPress={onSelecionar ? () => onSelecionar(i) : undefined}
                 />
               </G>
             );

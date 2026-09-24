@@ -24,8 +24,10 @@ export type Intencao =
       valor: number;
       fixo: boolean;
       parcelas?: Parcelamento;
+      /** "hoje", "ontem", "amanhã" ditos na frase. Nulo = hoje. */
+      date?: string | null;
     }
-  | { tipo: 'entrada'; desc: string; valor: number }
+  | { tipo: 'entrada'; desc: string; valor: number; date?: string | null }
   | { tipo: 'nota'; titulo: string }
   | { tipo: 'evento'; titulo: string; date: string; time: string | null };
 
@@ -155,7 +157,7 @@ function extrairHora(texto: string): { time: string | null; resto: string } {
  *   2. o seguido de "reais"/"conto"          ("50 reais...")
  *   3. o último da frase                     (o preço costuma fechar a fala)
  */
-function extrairValor(texto: string): { valor: number | null; resto: string } {
+function extrairValor(texto: string, marca = ' '): { valor: number | null; resto: string } {
   const NUM = /(^|\s|r\$\s?|por\s|a\s)(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(reais|real|conto|pila)?/g;
 
   const achados = [...texto.matchAll(NUM)].map((m) => ({
@@ -182,7 +184,7 @@ function extrairValor(texto: string): { valor: number | null; resto: string } {
   const valor = parseFloat(bruto);
   if (!Number.isFinite(valor) || valor <= 0) return { valor: null, resto: texto };
 
-  return { valor, resto: texto.replace(escolhido.texto, ' ') };
+  return { valor, resto: texto.replace(escolhido.texto, marca) };
 }
 
 // A categoria é só uma DICA: a palavra CONTINUA no título. Antes eu removia,
@@ -342,6 +344,140 @@ const GATILHOS: { tipo: Intencao['tipo']; re: RegExp }[] = [
   { tipo: 'tarefa', re: /^(adicionar tarefa|nova tarefa|tarefa|adicionar|lembrar de|lembrar|preciso de|preciso|tenho que)\b/ },
 ];
 
+// ------------------------------------------------------ dinheiro em fala livre
+//
+// Os gatilhos acima só valem no COMEÇO da frase ("gastei…", "recebi…"). Fala
+// de verdade raramente começa assim: põe o contexto antes — "hoje eu gastei",
+// "amanhã vou gastar", "tem um gasto fixo", "minha avó me deu", "meu sapato
+// quebrou, ficou em 30 o conserto". Cinco frases reais, e as cinco voltavam
+// "não entendi".
+//
+// Quando nenhum gatilho casa, esta leitura procura o dinheiro na frase
+// inteira. Ela só assume que é dinheiro com um sinal claro — "r$", "reais",
+// "por mês", ou um verbo de gasto ou de ganho junto com um número —, pra não
+// transformar "reunião às 14" ou "treino de 3 séries" num lançamento.
+
+const SINAL_DE_MOEDA = /(r\$|\breais\b|\breal\b|\bcontos?\b|\bpila\b|\bpor mes\b|\bao mes\b)/;
+
+const VERBO_DE_GANHO =
+  /\b(recebi|recebo|vou receber|ganhei|ganho|vou ganhar|me deu|me deram|me pagou|me pagaram|me mandou|me mandaram|me transferiu|me passou|me devolveu|caiu|entrou|rendeu|vendi|vendo|vendemos|reembolso)\b/g;
+
+// "deu" é gasto ("deu 23 o lanche"), mas "me deu" é ganho. Por isso os verbos
+// de gasto são procurados DEPOIS de tirar os de ganho da frase — senão "minha
+// avó me deu 40" viraria gasto pelo "deu".
+const VERBO_DE_GASTO =
+  /\b(gastei|gasto|gastar|gastando|paguei|pago|pagar|pagando|comprei|compro|comprar|comprando|custou|custa|custar|ficou em|saiu por|saiu|deu|coloquei|abasteci|conserto|despesa)\b/;
+
+const FIXO = /\b(fixo|fixa|todo mes|todos os meses|mensal|mensalidade|assinatura|por mes|ao mes)\b/;
+
+// O que é contexto e não é o nome do lançamento. A ordem importa: as
+// expressões de várias palavras saem antes das de uma, senão "me deu" perderia
+// o "me" e sobraria um "deu" solto.
+const RUIDO = [
+  'todos os meses', 'todo mes', 'por mes', 'ao mes', 'vou receber', 'vou ganhar',
+  'vou gastar', 'vou pagar', 'vou comprar', 'me deram', 'me pagaram', 'me mandaram',
+  'me deu', 'me pagou', 'me mandou', 'me transferiu', 'me passou', 'me devolveu',
+  'ficou em', 'saiu por', 'tem um', 'tem uma', 'tenho um', 'tenho uma', 'teve um',
+  'teve uma', 'foi de', 'deu problema',
+  'hoje', 'ontem', 'anteontem', 'amanha', 'agora', 'eu', 'vou', 'vai', 'ia',
+  'gastei', 'gasto', 'gastar', 'gastando', 'paguei', 'pago', 'pagar', 'pagando',
+  'comprei', 'compro', 'comprar', 'comprando', 'custou', 'custa', 'custar', 'ficou',
+  'saiu', 'deu', 'veio', 'vieram', 'coloquei', 'abasteci',
+  'recebi', 'recebo', 'receber', 'ganhei', 'ganho', 'ganhar', 'caiu', 'entrou',
+  'rendeu', 'vendi', 'vendo', 'vendemos',
+  'fixo', 'fixa', 'mensal', 'mensalidade', 'despesa',
+  // o porquê, não o quê: "o sapato QUEBROU" explica, não nomeia
+  'quebrou', 'quebrei', 'estragou', 'furou',
+  'r$', 'reais', 'real', 'contos', 'conto', 'pila',
+];
+
+/** Tira o ruído por palavra inteira — sem expressão regular montada em texto. */
+function semRuido(trecho: string): string {
+  let t = ` ${trecho.replace(/\s+/g, ' ').trim()} `;
+  let antes = '';
+  while (t !== antes) {
+    antes = t;
+    for (const r of RUIDO) t = t.split(` ${r} `).join(' ');
+    // "a academia é 120": o "é" (já sem acento) sobra no fim do trecho que
+    // vem antes do valor. Só no FIM, porque no meio ele pode ser "arroz e
+    // feijão".
+    if (t.endsWith(' e ')) t = t.slice(0, -2);
+  }
+  return arrumar(t);
+}
+
+// Serviço genérico: sozinho não diz nada ("conserto"), então ganha o objeto
+// que veio antes na frase — "meu sapato quebrou, ficou em 30 o conserto" vira
+// "Conserto de sapato".
+const SERVICOS = new Set([
+  'conserto', 'consulta', 'manutencao', 'reparo', 'corte', 'lavagem', 'frete',
+  'taxa', 'revisao', 'troca', 'instalacao', 'reforma', 'limpeza',
+]);
+
+const POSSESSIVO = /^(meu|minha|meus|minhas|o|a|os|as)\s+/;
+
+/** "hoje", "ontem", "anteontem", "amanhã" ditos em qualquer lugar da frase. */
+function dataDita(texto: string): string | null {
+  if (/\banteontem\b/.test(texto)) return addDays(todayISO(), -2);
+  if (/\bontem\b/.test(texto)) return addDays(todayISO(), -1);
+  if (/\bamanha\b/.test(texto)) return addDays(todayISO(), 1);
+  if (/\bhoje\b/.test(texto)) return todayISO();
+  return null;
+}
+
+/**
+ * O nome do lançamento, a partir do que sobrou em volta do valor.
+ *
+ * A preposição colada no valor sai junto com ele: em "reembolso de 60 do
+ * trabalho", o "de" é do "60", e deixá-lo produzia "Reembolso de do trabalho".
+ */
+function nomeEmVolta(resto: string, marca: string, falado: string): string {
+  const semPreposicao = resto.replace(/\b(de|em|por|a|no|na)\s*§/, marca);
+  const [antesBruto, depoisBruto = ''] = semPreposicao.split(marca);
+  const antes = semRuido(antesBruto);
+  const depois = semRuido(depoisBruto);
+
+  // Comparação em minúsculas: `arrumar` devolve com a primeira letra
+  // maiúscula, e "Conserto" não casava com a lista — o nome saía só
+  // "Conserto", sem o sapato.
+  let nome: string;
+  if (depois && SERVICOS.has(depois.toLowerCase()) && antes) {
+    nome = `${depois.toLowerCase()} de ${antes.toLowerCase().replace(POSSESSIVO, '')}`;
+  } else if (antes && depois) {
+    // Os dois lados têm conteúdo ("reembolso … do trabalho"): juntos dizem
+    // mais que qualquer um sozinho. Junta o texto CRU e limpa depois — limpar
+    // cada lado antes arrancaria o "do" da frente do segundo, e sairia
+    // "Reembolso trabalho".
+    nome = semRuido(`${antesBruto} ${depoisBruto}`).toLowerCase();
+  } else {
+    nome = depois || antes;
+  }
+  return nome ? comoFoiDito(nome, falado) : '';
+}
+
+function interpretarDinheiro(texto: string, falado: string): Intencao | null {
+  const ganho = new RegExp(VERBO_DE_GANHO.source).test(texto);
+  const semGanho = texto.replace(VERBO_DE_GANHO, ' ');
+  const gasto = VERBO_DE_GASTO.test(semGanho);
+  const temNumero = /\d/.test(texto);
+
+  // Sem sinal claro de dinheiro, não é dinheiro. É o que protege "reunião às
+  // 14" e "treino de 3 séries" de virarem lançamento.
+  if (!temNumero || !(SINAL_DE_MOEDA.test(texto) || ganho || gasto)) return null;
+
+  const MARCA = '§';
+  const { valor, resto } = extrairValor(texto, MARCA);
+  if (valor === null) return null;
+
+  const desc = nomeEmVolta(resto, MARCA, falado);
+  const date = dataDita(texto);
+
+  if (ganho && !gasto) {
+    return { tipo: 'entrada', desc: desc || 'Entrada', valor, date };
+  }
+  return { tipo: 'gasto', desc: desc || 'Gasto', valor, fixo: FIXO.test(texto), date };
+}
+
 /**
  * Interpreta a frase falada. `null` = não entendi — a tela cai no modo
  * manual em vez de criar algo errado.
@@ -351,7 +487,10 @@ export function interpretar(falado: string): Intencao | null {
   if (!texto) return null;
 
   const gatilho = GATILHOS.find((g) => g.re.test(texto));
-  if (!gatilho) return null;
+  // Nenhum gatilho no começo: tenta achar dinheiro na frase inteira antes de
+  // desistir. Vem DEPOIS dos gatilhos de propósito — tudo que já era entendido
+  // continua sendo entendido do mesmo jeito.
+  if (!gatilho) return interpretarDinheiro(texto, falado);
 
   const semGatilho = texto.replace(gatilho.re, ' ').trim();
 
@@ -372,7 +511,11 @@ export function interpretar(falado: string): Intencao | null {
       if (valor === null) return null; // gasto sem valor não é gasto
       const fixo = /\b(fixo|todo mes|mensal|assinatura)\b/.test(resto);
 
-      const limpo = arrumar(resto.replace(/\b(fixo|todo mes|mensal)\b/g, ''));
+      // A data dita ("hoje", "ontem"…) vira a data do gasto e sai do nome —
+      // "gastei 12 de gasolina hoje" dava um gasto chamado "Gasolina hoje".
+      const limpo = arrumar(
+        resto.replace(/\b(fixo|todo mes|mensal|hoje|ontem|anteontem|amanha)\b/g, ''),
+      );
       // "dois guarda-chuvas" vira "2x Guarda-chuva", em vez de repetir a frase
       const { qtd, resto: semQtd } = extrairQuantidade(limpo.toLowerCase());
       const nome = arrumar(qtd ? semQtd.split(' ').map(singular).join(' ') : limpo);
@@ -382,19 +525,25 @@ export function interpretar(falado: string): Intencao | null {
         desc: nome ? (qtd ? `${qtd}x ${nome}` : comoFoiDito(nome, falado)) : 'Gasto',
         valor,
         fixo,
+        date: dataDita(texto),
         ...(parcelas ? { parcelas } : {}),
       };
     }
     case 'entrada': {
-      const { valor, resto } = extrairValor(semGatilho);
+      const { valor, resto } = extrairValor(semGatilho, '§');
       if (valor === null) return null;
-      const desc = arrumar(resto);
-      return { tipo: 'entrada', desc: desc ? comoFoiDito(desc, falado) : 'Entrada', valor };
+      const desc = nomeEmVolta(resto, '§', falado);
+      return { tipo: 'entrada', desc: desc || 'Entrada', valor, date: dataDita(texto) };
     }
     case 'evento': {
       const { date, resto } = extrairData(semGatilho);
       const { time, resto: semHora } = extrairHora(resto);
-      const titulo = arrumar(semHora);
+      // Quando o gatilho é um SUBSTANTIVO ("reunião", "compromisso"), ele é o
+      // próprio título. "Reunião amanhã às 14" tirava o gatilho, a data e a
+      // hora, não sobrava nada — e virava "não entendi" uma frase perfeita.
+      const dito = (texto.match(gatilho.re)?.[0] ?? '').trim();
+      const substantivo = ['reuniao', 'compromisso', 'evento'].includes(dito);
+      const titulo = arrumar(semHora) || (substantivo ? arrumar(dito) : '');
       if (!titulo) return null;
       return { tipo: 'evento', titulo: comoFoiDito(titulo, falado), date: date ?? todayISO(), time };
     }
@@ -412,6 +561,14 @@ export function interpretar(falado: string): Intencao | null {
 }
 
 /** Frase de confirmação pra mostrar antes de gravar. */
+/** A data na confirmação, só quando NÃO é hoje — hoje é o esperado. */
+function quando(date: string | null | undefined): string {
+  if (!date || date === todayISO()) return '';
+  if (date === addDays(todayISO(), -1)) return ' · ontem';
+  if (date === addDays(todayISO(), 1)) return ' · amanhã';
+  return ` · ${date.split('-').reverse().slice(0, 2).join('/')}`;
+}
+
 export function descrever(i: Intencao): string {
   switch (i.tipo) {
     case 'tarefa':
@@ -428,10 +585,10 @@ export function descrever(i: Intencao): string {
           ` (R$ ${(i.valor * quantas).toFixed(2)} no total)`
         );
       }
-      return `Gasto de R$ ${i.valor.toFixed(2)} — ${i.desc}${i.fixo ? ' (todo mês)' : ''}`;
+      return `Gasto de R$ ${i.valor.toFixed(2)} — ${i.desc}${i.fixo ? ' (todo mês)' : ''}${quando(i.date)}`;
     }
     case 'entrada':
-      return `Entrada de R$ ${i.valor.toFixed(2)} — ${i.desc}`;
+      return `Entrada de R$ ${i.valor.toFixed(2)} — ${i.desc}${quando(i.date)}`;
     case 'nota':
       return `Nota "${i.titulo}"`;
     case 'evento': {
