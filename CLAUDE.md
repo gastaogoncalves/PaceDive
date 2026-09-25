@@ -42,7 +42,9 @@ e forma:
   Sem chave, a API só aceita as rotas de entrada (`ROTAS_DE_ENTRADA` em
   `api/src/lib/auth.ts`) ou pedido com sessão válida, conferida na porta.
   Por cima, login por perfil (sessão com token) e trava por biometria no APK.
-  Login com Google pelo site só entra em conta **já ligada** a um perfil.
+  Login com Google pelo site: conta nova vira **perfil novo** (cadastro aberto,
+  pedido do dono — a namorada usa iPhone), nunca adota perfil existente;
+  teto de 3 cadastros por dia. Adoção de perfil pelo Google só pelo APK.
 - **Bottom tabs**: Tarefas · Rotina · Home · Financeiro · Notas. O calendário
   vive dentro de Tarefas; Mercado/Compras/nota fiscal dentro de Financeiro.
   Cada aba volta pra raiz ao sair dela (`popToTopOnBlur` — `unmountOnBlur` não

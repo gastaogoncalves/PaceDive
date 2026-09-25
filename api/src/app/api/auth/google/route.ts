@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { eq, gt, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { profiles, profileSessions } from '@/db/schema';
 import { BadRequest, readJson, route, str } from '@/lib/http';
@@ -69,23 +69,42 @@ export const POST = route(async (req) => {
   // trocar, então casar por ele deixaria você de fora do próprio perfil.
   let [perfil] = await db.select().from(profiles).where(eq(profiles.googleSub, info.sub));
 
-  // Pelo SITE, só entra conta Google que já é dona de um perfil.
+  // Pelo SITE, conta Google nova vira perfil NOVO — nunca adota um existente.
   //
   // O site não carrega a chave do app, então este endereço fica aberto a
-  // qualquer pessoa com uma conta Google — e as regras de adoção logo abaixo
-  // foram escritas pra um app que só você tem. A regra 1, em especial,
-  // entregaria o SEU perfil ao primeiro desconhecido que clicasse no botão,
-  // se a sua conta ainda não estivesse ligada. Então: ligar conta e criar
-  // perfil, só pelo APK; pelo navegador, a conta já precisa estar ligada.
+  // qualquer pessoa com uma conta Google. As regras de adoção logo abaixo
+  // foram escritas pra um app que só o dono tem: a regra 1, em especial,
+  // entregaria o perfil dele ao primeiro desconhecido que clicasse no botão,
+  // se a conta dele ainda não estivesse ligada. Pelo navegador, então, quem
+  // não tem perfil ganha um perfil vazio só seu — os dados de cada perfil já
+  // são isolados (idor.test) — e a adoção fica restrita ao APK.
+  //
+  // Um teto de cadastros por dia segura o outro risco de um cadastro aberto:
+  // alguém criando perfis em série no banco do dono.
   if (!perfil && !veioDoAplicativo(req)) {
-    return NextResponse.json(
-      {
-        error:
-          'essa conta Google não está ligada a nenhum perfil — entre com a senha ' +
-          'ou use a conta que você usa no app do Android',
-      },
-      { status: 403 },
-    );
+    const umDiaAtras = new Date(Date.now() - 24 * 3600 * 1000);
+    const [{ recentes }] = await db
+      .select({ recentes: sql<number>`count(*)::int` })
+      .from(profiles)
+      .where(gt(profiles.createdAt, umDiaAtras));
+    if (recentes >= CADASTROS_POR_DIA) {
+      return NextResponse.json(
+        { error: 'muitos cadastros novos hoje — tente de novo amanhã' },
+        { status: 429 },
+      );
+    }
+
+    const nome = primeiroNome(info);
+    const [nomeOcupado] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.name, nome));
+    [perfil] = await db
+      .insert(profiles)
+      .values({
+        name: nomeOcupado ? `${nome} ${info.sub.slice(-4)}` : nome,
+        passwordHash: await randomPassword(),
+        googleSub: info.sub,
+        email: info.email ?? null,
+      })
+      .returning();
   }
 
   // Primeira entrada pelo Google: adota um perfil existente em vez de criar
@@ -94,7 +113,7 @@ export const POST = route(async (req) => {
   // Google devolveu "Gastão", o perfil se chamava "Gat", não casou por nome, e
   // a pessoa entrou num perfil vazio com todos os dados dela do lado.
   if (!perfil) {
-    const nome = (info.name?.split(' ')[0] ?? info.email?.split('@')[0] ?? 'Você').slice(0, 48);
+    const nome = primeiroNome(info);
 
     // Regra 1: existe UM ÚNICO perfil no banco e ele não tem dono do Google.
     // Num app de uma pessoa só, esse perfil é dela — e comparar nomes falha
@@ -141,3 +160,11 @@ export const POST = route(async (req) => {
 
   return NextResponse.json({ token, profile: { id: perfil.id, name: perfil.name } });
 });
+
+/** Cadastros novos pelo site em 24 h, somando todo mundo. */
+const CADASTROS_POR_DIA = 3;
+
+/** "Maria Clara Souza" -> "Maria"; sem nome, o começo do e-mail. */
+function primeiroNome(info: { name?: string; email?: string }): string {
+  return (info.name?.split(' ')[0] || info.email?.split('@')[0] || 'Você').slice(0, 43);
+}
