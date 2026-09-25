@@ -20,6 +20,8 @@ export type TarefasStackParamList = {
 export type RotinaStackParamList = {
   RotinaHome: undefined;
   Treino: undefined;
+  /** Quanto tempo leva ir a um lugar ou fazer alguma coisa. */
+  Contador: undefined;
   BancoExercicios: { day: import('../data/types').WorkoutDay };
 };
 

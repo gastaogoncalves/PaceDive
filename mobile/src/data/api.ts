@@ -20,6 +20,7 @@ import {
 } from './types';
 import { tokenAtual } from './session';
 import { API_KEY, API_URL, apiIsConfigured } from './endereco';
+import type { Registro } from '../lib/contador';
 import {
   mockEvents,
   mockExpenses,
@@ -151,8 +152,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
         throw new Error(recado ?? 'Faça login para continuar.');
       }
 
-      // Recusa com motivo (conta Google não ligada, nota de outro perfil).
-      if ((res.status === 403 || res.status === 409) && recado) throw new Error(recado);
+      // Recusa com motivo (conta Google não ligada, nota de outro perfil,
+      // função cuja tabela ainda não existe no banco).
+      if ([403, 409, 503].includes(res.status) && recado) throw new Error(recado);
 
       if (res.status === 429) {
         throw new Error('Muitas tentativas. Espere um pouco e tente de novo.');
@@ -190,6 +192,7 @@ const local = {
   shopping: [] as ShoppingItem[],
   wishes: [] as Wish[],
   workoutLogs: [] as WorkoutLog[],
+  timings: [] as Registro[],
 };
 
 const nextId = (rows: { id: number }[]) => Math.max(0, ...rows.map((r) => r.id)) + 1;
@@ -997,4 +1000,30 @@ export async function getCategorias(mes?: string): Promise<DetalheCategorias> {
   if (!apiIsConfigured) return { categorias: [], dias: [], total: 0 };
   const q = mes ? `?mes=${mes}` : '';
   return request<DetalheCategorias>(`/api/financeiro/categorias${q}`);
+}
+
+// -------------------------------------------------------------------- contador
+// Medições do contador da Rotina. O resumo (média, melhor) sai de
+// `resumir` em lib/contador.ts — o servidor só guarda e devolve.
+
+export async function getTimings(): Promise<Registro[]> {
+  if (!apiIsConfigured) return [...local.timings];
+  return request<Registro[]>('/api/timings');
+}
+
+export async function createTiming(input: Omit<Registro, 'id'>): Promise<Registro> {
+  if (!apiIsConfigured) {
+    const novo: Registro = { ...input, id: nextId(local.timings) };
+    local.timings = [novo, ...local.timings];
+    return novo;
+  }
+  return request<Registro>('/api/timings', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function deleteTiming(id: number): Promise<void> {
+  if (!apiIsConfigured) {
+    local.timings = local.timings.filter((t) => t.id !== id);
+    return;
+  }
+  await request(`/api/timings/${id}`, { method: 'DELETE' });
 }

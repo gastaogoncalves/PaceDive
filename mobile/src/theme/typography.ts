@@ -34,4 +34,12 @@ export const type = {
   // Números alinhados (valores, contadores) — evita o texto "dançar" ao atualizar
   numeric: { fontFamily: fontFamily.bodyBold, fontSize: 15, fontVariant: ['tabular-nums'] },
   numericLarge: { fontFamily: fontFamily.headingBold, fontSize: 26, fontVariant: ['tabular-nums'] },
+  // O relógio do contador: grande pra ler de longe, com dígitos de largura
+  // fixa pra não tremer a cada segundo
+  cronometro: {
+    fontFamily: fontFamily.headingBold,
+    fontSize: 56,
+    lineHeight: 64,
+    fontVariant: ['tabular-nums'],
+  },
 } satisfies Record<string, TextStyle>;

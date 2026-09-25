@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import {
   Banner,
@@ -18,6 +19,8 @@ import {
 import { useResource } from '../data/useResource';
 import { apiIsConfigured, createHabit, deleteHabit, getHabits, updateHabit } from '../data/api';
 import type { Habit } from '../data/types';
+import { lerCronometro } from '../data/cronometroSalvo';
+import type { Cronometro } from '../lib/contador';
 import { radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { WEEKDAYS_FULL, WEEKDAYS_SHORT, todayISO, weekdayIndex } from '../lib/date';
@@ -29,6 +32,15 @@ type Props = NativeStackScreenProps<RotinaStackParamList, 'RotinaHome'>;
 export function RotinaScreen({ navigation }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+
+  // Um contador ligado aparece aqui mesmo com a tela dele fechada — é fácil
+  // esquecer que ele está rodando. Relido a cada volta pra esta aba.
+  const [contando, setContando] = useState<Cronometro | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      lerCronometro().then((c) => setContando(c && c.rodandoDesde !== null ? c : null));
+    }, []),
+  );
   const { data: habits, loading, refreshing, error, clearError, reload, mutate } = useResource(
     getHabits,
     [] as Habit[],
@@ -117,6 +129,24 @@ export function RotinaScreen({ navigation }: Props) {
             <Txt variant="bodyMedium">Treino</Txt>
             <Txt variant="caption" color={colors.onSurfaceMuted}>
               Push · Pull · Legs, com animação de cada exercício
+            </Txt>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
+        </Pressable>
+        <View style={styles.divisor} />
+        <Pressable
+          style={({ pressed }) => [styles.treinoRow, pressed && { backgroundColor: colors.surfaceHigh }]}
+          onPress={() => navigation.navigate('Contador')}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir contador de tempo"
+        >
+          <IconBadge icon="stopwatch-outline" color={colors.teal} size={38} />
+          <View style={styles.flex}>
+            <Txt variant="bodyMedium">Contador</Txt>
+            <Txt variant="caption" color={contando ? colors.primaryText : colors.onSurfaceMuted}>
+              {contando
+                ? `Contando agora${contando.rotulo ? `: ${contando.rotulo}` : ''}`
+                : 'Quanto tempo leva ir a um lugar ou fazer algo'}
             </Txt>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
@@ -222,6 +252,7 @@ const criarEstilos = (colors: Paleta) =>
   dayOn: { backgroundColor: colors.primary },
   dayHoje: { borderWidth: 1.5, borderColor: colors.primary },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+  divisor: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant },
   treinoRow: {
     flexDirection: 'row',
     alignItems: 'center',

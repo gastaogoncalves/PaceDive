@@ -68,7 +68,10 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   Texto sobre laranja é **branco** no tema claro (preso por teste). Títulos de
   tela usam o laranja.
 - Gráficos: entrada verde, saída vermelha; todo gasto é vermelho (barras de
-  gasto, dívida, preço que subiu). Preço que desceu é verde.
+  gasto, dívida, preço que subiu). Preço que desceu é verde. Barra de gasto
+  usa `colors.gasto` (#E63946, o vermelho vivo do dono); o `danger` do tema
+  claro é mais escuro (#C1121F) porque vira texto — o dono não gostou dele
+  na barra.
 - Cores de categoria (`colors.ts`) marcam categoria, nunca viram botão. São
   fixas em `paletas.ts` (azul, verde, petróleo #2A9D8F, violeta, rosa) — o
   dourado que existia ali foi trocado pelo petróleo por ler como âmbar.
@@ -92,6 +95,15 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   atual (corrida que apagava o login).
 - Avatar fica no banco (`settings.avatarData`), sobrevive a reinstalar.
 - `api/src/lib/http.ts` — valida antes do banco; erro 22001 vira 400.
+
+## Contador (aba Rotina)
+
+Mede quanto tempo leva ir a um lugar ou fazer algo. Lógica pura em
+`lib/contador.ts` (marcas de tempo, não tique: fechar o app não para a
+contagem), testada em `contador.test`. O cronômetro rodando fica no aparelho
+(`data/cronometroSalvo.ts`, via cofre); a medição salva vai pra tabela
+`timings` (`/api/timings`). Tabela nova exige `npm run db:push` — sem ela a
+API responde 503 com esse recado (código 42P01 tratado em `http.ts`).
 
 ## Publicar
 

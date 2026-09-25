@@ -39,6 +39,8 @@ export interface Paleta {
   pink: string;
   /** Conteúdo desenhado sobre uma cor de identidade (ícone dentro do chip). */
   onIdentity: string;
+  /** Preenchimento de gasto nos gráficos: o vermelho da paleta do dono, igual nos dois temas. */
+  gasto: string;
   /** Fundo escurecido atrás de diálogos e folhas. */
   scrim: string;
   /** Escurecido quase opaco, pra quando o conteúdo por cima é o foco (a animação do exercício). */
@@ -50,6 +52,11 @@ export interface Paleta {
 // Preto translúcido nos dois temas: escurecer o fundo é o que diz "isto está
 // por cima", e um véu claro no tema claro não separaria nada.
 const VEUS = { scrim: 'rgba(0,0,0,0.55)', scrimForte: 'rgba(0,0,0,0.8)' } as const;
+
+// O `danger` do tema claro é escurecido (#C1121F) porque também vira TEXTO e
+// precisa de 4,5:1. Barra de gráfico é forma, cujo piso é 3:1 — e ali o
+// vermelho da paleta, #E63946, passa nos dois temas e é o vivo que o dono quer.
+const GASTO = { gasto: '#E63946' } as const;
 
 // As cores de identidade NÃO são derivadas da semente, e isso é de propósito.
 //
@@ -112,6 +119,7 @@ export function construirPaleta(semente: string, esquema: 'dark' | 'light'): Pal
     ...construirFamilia(semente, esquema),
     ...(esquema === 'dark' ? IDENTIDADE_ESCURA : IDENTIDADE_CLARA),
     ...VEUS,
+    ...GASTO,
     esquema,
   };
 }

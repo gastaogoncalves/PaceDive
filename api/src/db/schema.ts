@@ -317,3 +317,14 @@ export const loginAttempts = pgTable('login_attempts', {
   lockedUntil: timestamp('locked_until'),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
+
+// Contador da Rotina: quanto tempo levou ir a um lugar ou fazer alguma coisa.
+// Uma linha por medição; o resumo (média, melhor) é calculado no app.
+export const timings = pgTable('timings', {
+  id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull(),
+  label: varchar('label', { length: 60 }).notNull(),
+  startedAt: timestamp('started_at').notNull(),
+  seconds: integer('seconds').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});

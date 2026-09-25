@@ -10,6 +10,7 @@ import { HojeScreen } from '../screens/HojeScreen';
 import { TarefasScreen } from '../screens/TarefasScreen';
 import { MercadoScreen } from '../screens/MercadoScreen';
 import { RotinaScreen } from '../screens/RotinaScreen';
+import { ContadorScreen } from '../screens/ContadorScreen';
 import { TreinoScreen } from '../screens/TreinoScreen';
 import { BancoExerciciosScreen } from '../screens/BancoExerciciosScreen';
 import { FinanceiroScreen } from '../screens/FinanceiroScreen';
@@ -91,6 +92,7 @@ function RotinaNavigator() {
     <RotinaStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
       <RotinaStack.Screen name="RotinaHome" component={RotinaScreen} options={{ title: 'Rotina' }} />
       <RotinaStack.Screen name="Treino" component={TreinoScreen} options={{ title: 'Treino' }} />
+      <RotinaStack.Screen name="Contador" component={ContadorScreen} options={{ title: 'Contador' }} />
       <RotinaStack.Screen
         name="BancoExercicios"
         component={BancoExerciciosScreen}

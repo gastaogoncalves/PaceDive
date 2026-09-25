@@ -18,7 +18,7 @@ import { eq } from 'drizzle-orm';
 import { getDb } from '../../db/client';
 import {
   assets, events, expenses, habits, incomes, investments, loginAttempts, notes,
-  profiles, profileSessions, purchases, shoppingItems, tasks, wishes, workoutExercises,
+  profiles, profileSessions, purchases, shoppingItems, tasks, timings, wishes, workoutExercises,
 } from '../../db/schema';
 import { hashPassword, hashToken, newSessionToken } from '../password';
 import { expiraEm } from '../profile';
@@ -81,6 +81,7 @@ async function main() {
       { nome: 'exercício',     tabela: workoutExercises, rota: 'workout',       patch: { name: 'INVADIDO' } },
       { nome: 'item de compra',tabela: shoppingItems,    rota: 'shopping',      patch: { name: 'INVADIDO' } },
       { nome: 'desejo',        tabela: wishes,           rota: 'wishes',        patch: { title: 'INVADIDO' } },
+      { nome: 'tempo',         tabela: timings,          rota: 'timings',       patch: { label: 'INVADIDO' } },
     ];
 
     for (const alvo of alvos) {

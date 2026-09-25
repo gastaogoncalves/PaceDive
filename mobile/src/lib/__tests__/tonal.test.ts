@@ -55,6 +55,19 @@ console.log('\n--- categoria não se confunde com ação ---');
   }
 }
 
+// ------------------------------------------------- barra de gasto aparece
+//
+// `gasto` é forma (barra de gráfico), não texto: o piso é 3:1, sobre o fundo e
+// sobre o cartão onde o gráfico mora, nos dois temas.
+console.log('\n--- barra de gasto visível ---');
+for (const esquema of ['dark', 'light'] as const) {
+  const p = construirPaleta(COR_DO_APP, esquema);
+  for (const fundo of ['surface', 'surfaceContainer'] as const) {
+    const razao = contraste(p.gasto, p[fundo]);
+    ok(razao >= 3, `${esquema}: gasto sobre ${fundo}`, `${razao.toFixed(2)}:1`);
+  }
+}
+
 // ------------------------------------------- qualquer semente continua legível
 console.log('\n--- qualquer cor do mundo passa em WCAG ---');
 

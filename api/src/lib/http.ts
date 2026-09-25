@@ -47,6 +47,18 @@ export function route<C>(handler: Handler<C>): Handler<C> {
       // a pessoa merece saber qual. A mensagem é escrita aqui, e não repassada
       // do banco, pelo mesmo motivo do bloco abaixo.
       const codigo = codigoDoPostgres(e);
+
+      // 42P01 = tabela inexistente: o código já usa uma tabela nova que o
+      // banco ainda não tem. Não é bug nem dado ruim — falta o `db:push`, que
+      // só roda na máquina com DATABASE_URL. Dizer isso poupa uma caçada.
+      if (codigo === '42P01') {
+        console.error('[api] tabela ainda não criada no banco', e);
+        return NextResponse.json(
+          { error: 'essa função ainda não está pronta no servidor (falta rodar npm run db:push)' },
+          { status: 503 },
+        );
+      }
+
       if (codigo === '22001') {
         console.error('[api] valor maior que a coluna', e);
         return NextResponse.json(
