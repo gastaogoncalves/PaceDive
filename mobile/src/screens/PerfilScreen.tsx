@@ -2,6 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
+import {
+  estimarSegundos,
+  formatarBytes,
+  formatarEspera,
+  tamanhoDoDownload,
+} from '../lib/atualizacao';
+import { medirVelocidade } from '../data/velocidade';
 import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 import {
   Banner,
@@ -221,7 +228,8 @@ A trava não foi ativada.`);
         return;
       }
 
-      Alert.alert('Atualização disponível', 'Baixar agora? O app reinicia ao terminar.', [
+      const detalhe = await descreverAtualizacao(r.manifest);
+      Alert.alert('Atualização disponível', `${detalhe}Baixar agora? O app reinicia ao terminar.`, [
         { text: 'Agora não', style: 'cancel' },
         {
           text: 'Atualizar',
@@ -407,6 +415,46 @@ A trava não foi ativada.`);
 
     </Screen>
   );
+}
+
+/**
+ * "Versão 2.23.0 · Tamanho: 3,2 MB · cerca de 4 s na sua internet", pra
+ * decidir se baixa agora ou no Wi-Fi.
+ *
+ * O tamanho conta só os arquivos que o app ainda não tem (lib/atualizacao.ts).
+ * A velocidade é medida na hora, com um pedaço do próprio pacote. Qualquer
+ * parte que falhar some da frase em vez de travar a atualização: servidor
+ * antigo sem tamanhos, rede que não respondeu à medição.
+ */
+async function descreverAtualizacao(novo: unknown): Promise<string> {
+  const m = novo as {
+    launchAsset?: { hash: string; url: string };
+    assets?: { hash: string }[];
+    extra?: { pacedive?: { versao?: string; bytes?: Record<string, number> } };
+  };
+  const extra = m.extra?.pacedive;
+  const versao = extra?.versao ? `Versão ${extra.versao}\n` : '';
+  if (!extra?.bytes || !m.launchAsset) return versao ? `${versao}\n` : '';
+
+  // Só um manifesto de update OTA tem `launchAsset` com hash comparável; o
+  // da versão do APK não, e aí o tamanho vira teto ("até X").
+  const atual = Updates.manifest as { launchAsset?: { hash?: string }; assets?: { hash?: string }[] };
+  const jaTenho = atual.launchAsset?.hash
+    ? [atual.launchAsset.hash, ...(atual.assets ?? []).map((a) => a.hash)].filter(
+        (h): h is string => typeof h === 'string',
+      )
+    : [];
+
+  const t = tamanhoDoDownload(
+    { launchAsset: m.launchAsset, assets: m.assets ?? [], bytes: extra.bytes },
+    jaTenho,
+  );
+  if (t.bytes <= 0) return versao ? `${versao}\n` : '';
+
+  const medicao = await medirVelocidade(m.launchAsset.url);
+  const tamanho = `${t.exato ? '' : 'até '}${formatarBytes(t.bytes)}`;
+  const espera = medicao ? `, ${formatarEspera(estimarSegundos(t.bytes, medicao))} na sua internet` : '';
+  return `${versao}Tamanho: ${tamanho}${espera}.\n\n`;
 }
 
 const criarEstilos = (colors: Paleta) =>

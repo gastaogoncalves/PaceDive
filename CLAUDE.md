@@ -105,6 +105,14 @@ contagem), testada em `contador.test`. O cronômetro rodando fica no aparelho
 `timings` (`/api/timings`). Tabela nova exige `npm run db:push` — sem ela a
 API responde 503 com esse recado (código 42P01 tratado em `http.ts`).
 
+## Buscar atualização (Perfil)
+
+O manifesto OTA leva `extra.pacedive = { versao, bytes: {hash: tamanho} }`
+(`api/src/app/api/updates/manifest`). O app soma só os arquivos que ainda não
+tem (`lib/atualizacao.ts`) e mede a internet baixando 256 KB do próprio
+bundle com `Range` (`data/velocidade.ts`) pra estimar a espera. Se a versão
+rodando é a do APK (sem hashes comparáveis), mostra "até X".
+
 ## Publicar
 
 A versão fica em `mobile/app.json` (`version`); `runtimeVersion` é `"3"`.

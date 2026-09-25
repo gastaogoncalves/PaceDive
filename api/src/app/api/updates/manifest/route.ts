@@ -72,6 +72,11 @@ export async function GET(req: NextRequest) {
 
   const urlDe = (rel: string) => `${BASE_URL}/updates/${runtime}/${rel.replace(/\\/g, '/')}`;
 
+  // Tamanho de cada arquivo, por hash. O app compara com o que já tem
+  // instalado e mostra só o que vai de fato baixar — fontes e imagens que não
+  // mudaram não descem de novo.
+  const bytes: Record<string, number> = {};
+
   const bundleBuf = await readFile(path.join(raiz, daPlataforma.bundle));
   const launchAsset = {
     hash: hashBase64Url(bundleBuf),
@@ -79,13 +84,16 @@ export async function GET(req: NextRequest) {
     contentType: 'application/javascript',
     url: urlDe(daPlataforma.bundle),
   };
+  bytes[launchAsset.hash] = bundleBuf.length;
 
   const assets = await Promise.all(
     daPlataforma.assets.map(async (a) => {
       const rel = a.path.replace(/\\/g, '/');
       const buf = await readFile(path.join(raiz, rel));
+      const hash = hashBase64Url(buf);
+      bytes[hash] = buf.length;
       return {
-        hash: hashBase64Url(buf),
+        hash,
         key: path.basename(rel),
         contentType: tipoDe(a.ext),
         fileExtension: `.${a.ext}`,
@@ -94,11 +102,12 @@ export async function GET(req: NextRequest) {
     }),
   );
 
+  const publicado = await carimbo(raiz);
   const manifest = {
     // id precisa ser estável pro mesmo bundle: derivar do hash evita o app
     // achar que há update novo a cada requisição e ficar reinstalando.
     id: uuidDoHash(launchAsset.hash),
-    createdAt: (await carimbo(raiz)).createdAt,
+    createdAt: publicado.createdAt,
     runtimeVersion: runtime,
     launchAsset,
     assets,
@@ -106,7 +115,11 @@ export async function GET(req: NextRequest) {
     // `expoClient` é a config do app que o expo-constants expõe como
     // `Constants.expoConfig`. Sem ela, o app continua lendo a config gravada no
     // APK e mostra a versão antiga mesmo depois de atualizar.
-    extra: { expoClient: (await carimbo(raiz)).expoClient },
+    extra: {
+      expoClient: publicado.expoClient,
+      // Lido pelo botão "Buscar atualização" (lib/atualizacao.ts no app).
+      pacedive: { versao: publicado.versao, bytes },
+    },
   };
 
   const boundary = 'rotina-update-boundary';
@@ -147,10 +160,11 @@ export async function GET(req: NextRequest) {
 interface Carimbo {
   createdAt: string;
   expoClient: Record<string, unknown> | undefined;
+  versao: string | undefined;
 }
 
 async function carimbo(raiz: string): Promise<Carimbo> {
-  let lido: { createdAt?: unknown; expoClient?: Record<string, unknown> } = {};
+  let lido: { createdAt?: unknown; expoClient?: Record<string, unknown>; versao?: unknown } = {};
   try {
     lido = JSON.parse(await readFile(path.join(raiz, 'publicado.json'), 'utf8'));
   } catch {
@@ -162,7 +176,11 @@ async function carimbo(raiz: string): Promise<Carimbo> {
       ? lido.createdAt
       : await dataDoArquivo(raiz);
 
-  return { createdAt, expoClient: lido.expoClient };
+  return {
+    createdAt,
+    expoClient: lido.expoClient,
+    versao: typeof lido.versao === 'string' ? lido.versao : undefined,
+  };
 }
 
 async function dataDoArquivo(raiz: string): Promise<string> {
