@@ -33,7 +33,8 @@ import {
   updateTask,
 } from '../data/api';
 import type { AppEvent, Expense, Habit, Settings, Task, WorkoutDay, WorkoutLog } from '../data/types';
-import { catColor, eventColor, radius, spacing, useCores } from '../theme';
+import { catColor, radius, spacing, useCores } from '../theme';
+import { corNaTela } from '../lib/coresDeEvento';
 import type { Paleta } from '../theme/paletas';
 import {
   humanDate,
@@ -206,7 +207,7 @@ export function HojeScreen({ navigation }: Props) {
           <View style={styles.list}>
             {nextEvents.map((e) => (
               <View key={e.id} style={styles.eventRow}>
-                <View style={[styles.rail, { backgroundColor: eventColor(colors)[e.type] }]} />
+                <View style={[styles.rail, { backgroundColor: corNaTela(e, colors) }]} />
                 <View style={styles.taskText}>
                   <Txt variant="bodyMedium" numberOfLines={1}>
                     {e.title}

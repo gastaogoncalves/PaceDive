@@ -93,6 +93,11 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   só aparece com borda: por isso todo dia tem borda transparente de 1.5.
 - `data/api.ts` — o 401 só derruba a sessão se a requisição saiu com o token
   atual (corrida que apagava o login).
+- Cor de compromisso (`lib/coresDeEvento.ts`): o banco guarda hex do tema do
+  dia em que foi marcado; a tela traduz pro nome da cor e desenha no tema de
+  agora (`corNaTela`). Tipo que já tem cor não pergunta de novo (`corDoTipo`,
+  o mais recente vence). Âmbar saiu da lista; os antigos aparecem petróleo.
+  Tocar num compromisso edita (numa série, edita a série).
 - Avatar fica no banco (`settings.avatarData`), sobrevive a reinstalar.
 - `api/src/lib/http.ts` — valida antes do banco; erro 22001 vira 400.
 

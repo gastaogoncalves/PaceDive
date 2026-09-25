@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -27,12 +27,13 @@ import {
   CORES_DE_EVENTO,
   type CorDeEvento,
 } from '../data/types';
-import { eventColor, radius, spacing, useCores, touch } from '../theme';
+import { radius, spacing, useCores, touch } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, longDate, todayISO, WEEKDAYS_FULL, weekdayIndex } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert, Calendario, SeletorDeHora } from '../components';
 import { expandir, rotuloDeRepeticao } from '../lib/recorrencia';
+import { corDoTipo, corNaTela, corPadraoDoTipo, mesmoTipo, nomeDaCor } from '../lib/coresDeEvento';
 
 export function CalendarioScreen() {
   const colors = useCores();
@@ -42,6 +43,9 @@ export function CalendarioScreen() {
     [] as AppEvent[],
   );
   const [criando, setCriando] = useState(false);
+  // O compromisso aberto pra editar. Numa série, é o ORIGINAL (a data de
+  // início), não a ocorrência tocada: editar muda a série inteira.
+  const [editando, setEditando] = useState<AppEvent | null>(null);
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const hoje = todayISO();
 
@@ -69,7 +73,7 @@ export function CalendarioScreen() {
   const coresPorDia = useMemo(() => {
     const mapa: Record<string, string[]> = {};
     for (const e of expandir(events, addDays(hoje, -60), addDays(hoje, 120))) {
-      const cor = e.color ?? eventColor(colors)[e.type] ?? colors.onSurfaceMuted;
+      const cor = corNaTela(e, colors);
       const atual = mapa[e.date] ?? [];
       if (!atual.includes(cor)) mapa[e.date] = [...atual, cor];
     }
@@ -94,28 +98,48 @@ export function CalendarioScreen() {
     [mutate],
   );
 
+  // Repinta os outros compromissos do mesmo tipo.
+  //
+  // Um por um, e não numa rota nova: são poucos compromissos por tipo num app
+  // pessoal, e uma rota de atualização em massa é superfície a mais pra
+  // manter e proteger por causa de um laço de três itens.
+  const repintar = useCallback(
+    async (tipo: string, cor: string, exceto: number) => {
+      const mesmos = events.filter((e) => e.id !== exceto && mesmoTipo(e.type, tipo) && e.color !== cor);
+      if (mesmos.length === 0) return;
+      await Promise.allSettled(mesmos.map((e) => updateEvent(e.id, { color: cor })));
+      reload();
+    },
+    [events, reload],
+  );
+
   const save = useCallback(
     async (draft: Omit<AppEvent, 'id'>, corPraTodos: boolean) => {
+      const alvo = editando;
       setCriando(false);
+      setEditando(null);
       try {
-        const created = await createEvent(draft);
-        mutate((prev) => [...prev, created], async () => {});
-
-        // Repinta os que já existiam daquele tipo.
-        //
-        // Um por um, e não numa rota nova: são poucos compromissos por tipo num
-        // app pessoal, e uma rota de atualização em massa é superfície a mais
-        // pra manter e proteger por causa de um laço de três itens.
-        if (corPraTodos && draft.color) {
-          const mesmos = events.filter((e) => e.type === draft.type && e.color !== draft.color);
-          await Promise.allSettled(mesmos.map((e) => updateEvent(e.id, { color: draft.color })));
-          if (mesmos.length > 0) reload();
+        let id: number;
+        if (alvo) {
+          id = alvo.id;
+          await mutate(
+            (prev) => prev.map((e) => (e.id === alvo.id ? { ...e, ...draft } : e)),
+            () => updateEvent(alvo.id, draft),
+          );
+        } else {
+          const created = await createEvent(draft);
+          id = created.id;
+          mutate((prev) => [...prev, created], async () => {});
         }
+        if (corPraTodos && draft.color) await repintar(draft.type, draft.color, id);
       } catch (e) {
-        Alert.alert('Não consegui criar', e instanceof Error ? e.message : 'Tente de novo.');
+        Alert.alert(
+          alvo ? 'Não consegui salvar' : 'Não consegui criar',
+          e instanceof Error ? e.message : 'Tente de novo.',
+        );
       }
     },
-    [mutate, events, reload],
+    [mutate, editando, repintar],
   );
 
   if (loading) return <Screen><Loading /></Screen>;
@@ -169,10 +193,15 @@ export function CalendarioScreen() {
                       <View
                         style={[
                           styles.rail,
-                          { backgroundColor: e.color ?? eventColor(colors)[e.type] ?? colors.onSurfaceMuted },
+                          { backgroundColor: corNaTela(e, colors) },
                         ]}
                       />
-                      <View style={styles.texts}>
+                      <Pressable
+                        style={styles.texts}
+                        onPress={() => setEditando(events.find((x) => x.id === e.id) ?? e)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Editar ${e.title}`}
+                      >
                         <Txt variant="bodyMedium" numberOfLines={2}>
                           {e.title}
                         </Txt>
@@ -181,7 +210,8 @@ export function CalendarioScreen() {
                           {e.time ? ` · ${e.time}` : ''}
                           {e.repeat && e.repeat !== 'nenhum' ? ` · ${REPEAT_LABEL[e.repeat].toLowerCase()}` : ''}
                         </Txt>
-                      </View>
+                      </Pressable>
+                      <Ionicons name="create-outline" size={16} color={colors.onSurfaceMuted} />
                       <Pressable
                         onPress={() => remove(e)}
                         hitSlop={12}
@@ -223,27 +253,42 @@ export function CalendarioScreen() {
         )}
       </Screen>
 
-      <EventSheet visible={criando} onClose={() => setCriando(false)} onSave={save} />
+      <EventSheet
+        visible={criando || editando !== null}
+        editando={editando}
+        eventos={events}
+        onClose={() => {
+          setCriando(false);
+          setEditando(null);
+        }}
+        onSave={save}
+      />
     </>
   );
 }
 
 
-const NOME_DA_COR: Record<string, string> = {
+const NOME_DA_COR: Record<CorDeEvento, string> = {
   blue: 'Azul',
+  teal: 'Petróleo',
   violet: 'Violeta',
   pink: 'Rosa',
   green: 'Verde',
-  warning: 'Âmbar',
   danger: 'Vermelho',
 };
 
 function EventSheet({
   visible,
+  editando,
+  eventos,
   onClose,
   onSave,
 }: {
   visible: boolean;
+  /** Com um compromisso, a folha abre preenchida e salva por cima dele. */
+  editando: AppEvent | null;
+  /** Os já marcados: é deles que sai a cor que o tipo já usa. */
+  eventos: AppEvent[];
   onClose: () => void;
   onSave: (draft: Omit<AppEvent, 'id'>, corPraTodos: boolean) => void;
 }) {
@@ -260,6 +305,10 @@ function EventSheet({
   const [cor, setCor] = useState<CorDeEvento>('blue');
   // Vale pra série toda daquele tipo, e não só pra este compromisso.
   const [corPraTodos, setCorPraTodos] = useState(false);
+  // A lista de cores só abre quando o tipo ainda não tem cor, ou quando você
+  // pede pra trocar. Antes ela abria sempre, e cada "Reunião" nova perguntava
+  // de novo a cor que as outras reuniões já tinham.
+  const [escolhendoCor, setEscolhendoCor] = useState(true);
   const [date, setDate] = useState(todayISO());
   const [time, setTime] = useState('');
   const [repeat, setRepeat] = useState<EventRepeat>('nenhum');
@@ -268,20 +317,58 @@ function EventSheet({
   const ehMensal = REPETICOES_MENSAIS.includes(repeat);
   const tipoFinal = ehOutro ? outroTipo.trim() : type;
 
+  // A cor que este tipo já usa nos outros compromissos (fora o editado).
+  const corLembrada = tipoFinal ? corDoTipo(eventos, tipoFinal, editando?.id) : null;
+
   const reset = () => {
     setTitle('');
     setType('');
     setOutroTipo('');
     setCor('blue');
     setCorPraTodos(false);
+    setEscolhendoCor(true);
     setDate(todayISO());
     setTime('');
     setRepeat('nenhum');
   };
 
+  // Abrir pra editar preenche a folha com o compromisso.
+  useEffect(() => {
+    if (!visible || !editando) return;
+    setTitle(editando.title);
+    if ((EVENT_TYPES as string[]).includes(editando.type)) {
+      setType(editando.type);
+      setOutroTipo('');
+    } else {
+      setType('');
+      setOutroTipo(editando.type);
+    }
+    setCor(nomeDaCor(editando.color) ?? corPadraoDoTipo(editando.type));
+    setEscolhendoCor(false);
+    setCorPraTodos(false);
+    setDate(editando.date);
+    setTime(editando.time ?? '');
+    setRepeat(editando.repeat ?? 'nenhum');
+  }, [visible, editando]);
+
+  // Escolheu o tipo: a cor vem junto. Se o tipo já tem cor, ela é usada sem
+  // perguntar; se não tem, a lista abre com a cor padrão do tipo marcada.
+  function aplicarCorDoTipo(tipo: string) {
+    if (!tipo.trim()) return;
+    const lembrada = corDoTipo(eventos, tipo, editando?.id);
+    setCor(lembrada ?? corPadraoDoTipo(tipo));
+    setEscolhendoCor(!lembrada);
+    setCorPraTodos(false);
+  }
+
+  const fechar = () => {
+    reset();
+    onClose();
+  };
+
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fechar" />
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={fechar}>
+      <Pressable style={styles.backdrop} onPress={fechar} accessibilityLabel="Fechar" />
       <View style={[styles.sheet, { paddingBottom: teclado + spacing.xxl }]}>
         <View style={styles.grabber} />
         {/* O conteúdo rola.
@@ -296,9 +383,15 @@ function EventSheet({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-        <Txt variant="title">Novo compromisso</Txt>
+        <Txt variant="title">{editando ? 'Editar compromisso' : 'Novo compromisso'}</Txt>
 
-        <Input label="O quê?" placeholder="Ex.: Reunião semanal" value={title} onChangeText={setTitle} autoFocus />
+        <Input
+          label="O quê?"
+          placeholder="Ex.: Reunião semanal"
+          value={title}
+          onChangeText={setTitle}
+          autoFocus={!editando}
+        />
 
         <View style={styles.field}>
           <Txt variant="caption" color={colors.onSurfaceVariant}>
@@ -316,6 +409,7 @@ function EventSheet({
                 onPress={() => {
                   setType(t);
                   setOutroTipo('');
+                  aplicarCorDoTipo(t);
                 }}
               />
             ))}
@@ -333,7 +427,10 @@ function EventSheet({
             <Input
               placeholder="Ex.: dentista, aniversário, viagem"
               value={outroTipo.trim()}
-              onChangeText={setOutroTipo}
+              onChangeText={(t) => {
+                setOutroTipo(t);
+                aplicarCorDoTipo(t);
+              }}
               autoFocus
             />
           )}
@@ -345,44 +442,73 @@ function EventSheet({
               Cor de "{EVENT_LABEL[tipoFinal] ?? tipoFinal}"
             </Txt>
 
-            {/* Em lista, e não numa fileira de bolinhas.
-                
-                Bolinha sem nome obriga a adivinhar qual é qual, e numa fileira
-                que rola as últimas ficam fora da tela. Em lista cada cor tem
-                nome, o alvo de toque é a linha inteira e nada some na borda. */}
-            {CORES_DE_EVENTO.map((nome) => (
+            {!escolhendoCor ? (
+              // O tipo já tem cor: mostra qual e segue, com a troca a um toque.
               <Pressable
-                key={nome}
-                onPress={() => setCor(nome)}
+                onPress={() => setEscolhendoCor(true)}
                 accessibilityRole="button"
-                accessibilityState={{ selected: cor === nome }}
-                style={[styles.linhaCor, cor === nome && styles.linhaCorAtiva]}
+                accessibilityLabel="Trocar a cor"
+                style={styles.linhaCor}
               >
-                <View style={[styles.amostra, { backgroundColor: colors[nome] }]} />
-                <Txt variant="bodyMedium" style={styles.flex}>
-                  {NOME_DA_COR[nome]}
+                <View style={[styles.amostra, { backgroundColor: colors[cor] }]} />
+                <View style={styles.flex}>
+                  <Txt variant="bodyMedium">{NOME_DA_COR[cor]}</Txt>
+                  {corLembrada === cor && (
+                    <Txt variant="caption" color={colors.onSurfaceMuted}>
+                      A mesma dos outros "{EVENT_LABEL[tipoFinal] ?? tipoFinal}"
+                    </Txt>
+                  )}
+                </View>
+                <Txt variant="caption" color={colors.primaryText}>
+                  Trocar
                 </Txt>
-                {cor === nome && <Ionicons name="checkmark" size={18} color={colors.primary} />}
               </Pressable>
-            ))}
+            ) : (
+              <>
+                {/* Em lista, e não numa fileira de bolinhas: bolinha sem nome
+                    obriga a adivinhar qual é qual, e numa fileira que rola as
+                    últimas ficam fora da tela. */}
+                {CORES_DE_EVENTO.map((nome) => (
+                  <Pressable
+                    key={nome}
+                    onPress={() => {
+                      setCor(nome);
+                      // Trocar a cor de um tipo que já tinha outra é, quase
+                      // sempre, querer trocar de todos: já vem marcado.
+                      if (corLembrada && nome !== corLembrada) setCorPraTodos(true);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: cor === nome }}
+                    style={[styles.linhaCor, cor === nome && styles.linhaCorAtiva]}
+                  >
+                    <View style={[styles.amostra, { backgroundColor: colors[nome] }]} />
+                    <Txt variant="bodyMedium" style={styles.flex}>
+                      {NOME_DA_COR[nome]}
+                    </Txt>
+                    {cor === nome && <Ionicons name="checkmark" size={18} color={colors.primary} />}
+                  </Pressable>
+                ))}
+              </>
+            )}
 
-            {/* Pintar um por um seria refazer a escolha a cada compromisso do
-                mesmo assunto. Isto resolve o passado junto com o presente. */}
-            <Pressable
-              onPress={() => setCorPraTodos((v) => !v)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: corPraTodos }}
-              style={styles.linhaCor}
-            >
-              <Ionicons
-                name={corPraTodos ? 'checkbox' : 'square-outline'}
-                size={20}
-                color={corPraTodos ? colors.primary : colors.onSurfaceMuted}
-              />
-              <Txt variant="bodyMedium" style={styles.flex}>
-                Usar em todos os "{EVENT_LABEL[tipoFinal] ?? tipoFinal}"
-              </Txt>
-            </Pressable>
+            {/* Só faz sentido quando há outros do mesmo tipo com outra cor. */}
+            {corLembrada !== null && corLembrada !== cor && (
+              <Pressable
+                onPress={() => setCorPraTodos((v) => !v)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: corPraTodos }}
+                style={styles.linhaCor}
+              >
+                <Ionicons
+                  name={corPraTodos ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color={corPraTodos ? colors.primary : colors.onSurfaceMuted}
+                />
+                <Txt variant="bodyMedium" style={styles.flex}>
+                  Usar em todos os "{EVENT_LABEL[tipoFinal] ?? tipoFinal}"
+                </Txt>
+              </Pressable>
+            )}
           </View>
         )}
 
@@ -443,9 +569,9 @@ function EventSheet({
         </ScrollView>
 
         <View style={styles.actions}>
-          <Button label="Cancelar" variant="secondary" onPress={onClose} style={styles.flex} />
+          <Button label="Cancelar" variant="secondary" onPress={fechar} style={styles.flex} />
           <Button
-            label="Criar"
+            label={editando ? 'Salvar' : 'Criar'}
             disabled={!title.trim() || !tipoFinal}
             onPress={() => {
               onSave(

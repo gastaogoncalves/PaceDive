@@ -72,7 +72,7 @@ export const EVENT_TYPES: EventType[] = ['reuniao', 'prova', 'entrega', 'faculda
  * São chaves da paleta, não valores: assim cada uma já vem na versão certa do
  * tema em uso, em vez de um hex escolhido no claro que some no escuro.
  */
-export const CORES_DE_EVENTO = ['blue', 'violet', 'pink', 'green', 'warning', 'danger'] as const;
+export const CORES_DE_EVENTO = ['blue', 'teal', 'violet', 'pink', 'green', 'danger'] as const;
 export type CorDeEvento = (typeof CORES_DE_EVENTO)[number];
 
 export const EVENT_LABEL: Record<EventType, string> = {

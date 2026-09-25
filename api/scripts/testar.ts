@@ -33,6 +33,7 @@ const TESTES = [
   path.join(MOBILE, 'src/lib/__tests__/parcelas.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/contador.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/atualizacao.test.ts'),
+  path.join(MOBILE, 'src/lib/__tests__/coresDeEvento.test.ts'),
 ];
 
 const falharam: string[] = [];
