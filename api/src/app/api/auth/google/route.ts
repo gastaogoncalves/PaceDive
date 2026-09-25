@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
-import { eq, gt, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { profiles, profileSessions } from '@/db/schema';
 import { BadRequest, readJson, route, str } from '@/lib/http';
 import { hashToken, newSessionToken, randomPassword } from '@/lib/password';
 import { expiraEm } from '@/lib/profile';
 import { veioDoAplicativo } from '@/lib/auth';
+import { barrarSeLotado } from '@/lib/cadastro';
 
 /**
  * POST /api/auth/google — body: { idToken } -> { token, profile }
@@ -79,20 +80,11 @@ export const POST = route(async (req) => {
   // não tem perfil ganha um perfil vazio só seu — os dados de cada perfil já
   // são isolados (idor.test) — e a adoção fica restrita ao APK.
   //
-  // Um teto de cadastros por dia segura o outro risco de um cadastro aberto:
-  // alguém criando perfis em série no banco do dono.
+  // O teto de cadastros por dia (lib/cadastro.ts) segura o outro risco de um
+  // cadastro aberto: alguém criando perfis em série no banco do dono.
   if (!perfil && !veioDoAplicativo(req)) {
-    const umDiaAtras = new Date(Date.now() - 24 * 3600 * 1000);
-    const [{ recentes }] = await db
-      .select({ recentes: sql<number>`count(*)::int` })
-      .from(profiles)
-      .where(gt(profiles.createdAt, umDiaAtras));
-    if (recentes >= CADASTROS_POR_DIA) {
-      return NextResponse.json(
-        { error: 'muitos cadastros novos hoje — tente de novo amanhã' },
-        { status: 429 },
-      );
-    }
+    const lotado = await barrarSeLotado();
+    if (lotado) return lotado;
 
     const nome = primeiroNome(info);
     const [nomeOcupado] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.name, nome));
@@ -160,9 +152,6 @@ export const POST = route(async (req) => {
 
   return NextResponse.json({ token, profile: { id: perfil.id, name: perfil.name } });
 });
-
-/** Cadastros novos pelo site em 24 h, somando todo mundo. */
-const CADASTROS_POR_DIA = 3;
 
 /** "Maria Clara Souza" -> "Maria"; sem nome, o começo do e-mail. */
 function primeiroNome(info: { name?: string; email?: string }): string {

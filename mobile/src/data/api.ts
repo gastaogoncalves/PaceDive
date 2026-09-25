@@ -156,8 +156,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       // função cuja tabela ainda não existe no banco).
       if ([403, 409, 503].includes(res.status) && recado) throw new Error(recado);
 
+      // O servidor diz o motivo (senha errada demais, cadastros do dia
+      // esgotados) e quanto esperar; a frase genérica fica de reserva.
       if (res.status === 429) {
-        throw new Error('Muitas tentativas. Espere um pouco e tente de novo.');
+        throw new Error(recado ?? 'Muitas tentativas. Espere um pouco e tente de novo.');
       }
 
       throw new Error(`Erro ${res.status} da API${body ? `: ${body.slice(0, 120)}` : ''}`);

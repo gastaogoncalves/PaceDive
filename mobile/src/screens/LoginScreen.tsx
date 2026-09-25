@@ -83,6 +83,15 @@ export function LoginScreen() {
 
   const primeiroAcesso = !existePerfil;
 
+  // Entrar e criar são a mesma tela: muda o botão e a frase. Antes o modo
+  // "criar" só existia enquanto o banco não tinha perfil nenhum, então quem
+  // chegava depois do primeiro não tinha como se registrar.
+  const alternarModo = () => {
+    setCriando((v) => !v);
+    setSenha('');
+    setErro(null);
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
       <FundoAnimado />
@@ -103,7 +112,7 @@ export function LoginScreen() {
               PaceDive
             </Txt>
             <Txt variant="callout" color={colors.onSurfaceVariant} center>
-              {primeiroAcesso ? 'Crie seu perfil pra começar' : 'Entre pra continuar'}
+              {criando ? 'Crie seu perfil pra começar' : 'Entre pra continuar'}
             </Txt>
           </View>
 
@@ -155,6 +164,16 @@ export function LoginScreen() {
               full
               onPress={enviar}
             />
+
+            {/* No primeiro acesso não há o que entrar: só o criar faz sentido. */}
+            {!primeiroAcesso && (
+              <Button
+                label={criando ? 'Já tenho perfil — entrar' : 'Não tem perfil? Criar um'}
+                variant="ghost"
+                full
+                onPress={alternarModo}
+              />
+            )}
 
             {/* Só aparece quando o app foi compilado com o client ID: botão
                 que erra sempre é pior que botão que não existe. */}

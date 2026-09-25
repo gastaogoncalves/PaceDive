@@ -5,6 +5,7 @@ import { profiles } from '@/db/schema';
 import { BadRequest, readJson, route, str } from '@/lib/http';
 import { hashPassword, validarSenha } from '@/lib/password';
 import { currentProfileId } from '@/lib/profile';
+import { barrarSeLotado } from '@/lib/cadastro';
 
 // GET /api/profiles — só id e nome. O hash da senha NUNCA sai daqui.
 //
@@ -34,13 +35,22 @@ export const GET = route(async (req) => {
 
 // POST /api/profiles — body: { name, password }
 //
-// O PRIMEIRO perfil é livre: sem ele não há como entrar, e exigir sessão
-// pra criar a primeira sessão seria um nó. Do segundo em diante exige estar
-// logado — senão qualquer um com a chave do aplicativo abre perfis no banco
-// à vontade, e a conta do banco é sua.
+// Cadastro aberto (pedido do dono: quem usa o site pelo iPhone precisa
+// conseguir se registrar). Quem já está logado cria à vontade; quem não está
+// passa pelo teto de cadastros por dia (lib/cadastro.ts), que segura alguém
+// abrindo perfis em série no banco do dono.
 export const POST = route(async (req) => {
-  const [primeiro] = await getDb().select({ id: profiles.id }).from(profiles).limit(1);
-  if (primeiro) await currentProfileId(req);
+  let logado = false;
+  try {
+    await currentProfileId(req);
+    logado = true;
+  } catch {
+    // sem sessão: é um cadastro novo, e passa pelo teto abaixo
+  }
+  if (!logado) {
+    const lotado = await barrarSeLotado();
+    if (lotado) return lotado;
+  }
 
   const body = await readJson(req);
   const name = str(body, 'name')!;

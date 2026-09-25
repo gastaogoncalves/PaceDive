@@ -99,16 +99,21 @@ async function main() {
     const tokenFalso = await chamar('/api/tasks', { token: 'a'.repeat(43) });
     ok('token forjado responde 401', tokenFalso.status === 401, `veio ${tokenFalso.status}`);
 
-    console.log('\n--- criar perfil sem estar logado é recusado ---');
+    console.log('\n--- cadastro aberto, mas com teto por dia ---');
+    // O cadastro é aberto (quem usa o site precisa se registrar); o que o
+    // segura é o teto de cadastros por dia. Aqui vale 201 (criou) ou 429
+    // (teto do dia já cheio) — nunca outra coisa.
     const semLogin = await chamar('/api/profiles', {
       metodo: 'POST',
+      semChave: true,
       corpo: { name: INTRUSO, password: SENHA_INTRUSO },
     });
     ok(
-      'já havendo um perfil, criar outro exige sessão',
-      semLogin.status === 401,
+      'cadastro sem login: cria ou barra pelo teto',
+      semLogin.status === 201 || semLogin.status === 429,
       `veio ${semLogin.status}`,
     );
+    const criadoPelaApi = semLogin.status === 201;
 
     console.log('\n--- a lista de perfis não é pública ---');
     // A rota responde 200 por compatibilidade com o APK antigo, que trava se
@@ -131,14 +136,15 @@ async function main() {
       JSON.stringify(existe.corpo),
     );
 
-    console.log('\n--- cria o intruso DIRETO no banco e entra pela API ---');
-    // Pela API não dá mais, e é justamente a regra testada acima. O que este
-    // teste quer medir é o isolamento DEPOIS de entrar, então o perfil nasce
-    // direto na tabela e o login acontece pelo caminho normal.
-    const [inserido] = await db
-      .insert(profiles)
-      .values({ name: INTRUSO, passwordHash: await hashPassword(SENHA_INTRUSO) })
-      .returning();
+    console.log('\n--- o intruso tem perfil e entra pela API ---');
+    // Se o teto do dia barrou o cadastro acima, o perfil nasce direto na
+    // tabela: o que este teste mede é o isolamento DEPOIS de entrar.
+    const [inserido] = criadoPelaApi
+      ? await db.select().from(profiles).where(eq(profiles.name, INTRUSO))
+      : await db
+          .insert(profiles)
+          .values({ name: INTRUSO, passwordHash: await hashPassword(SENHA_INTRUSO) })
+          .returning();
     idIntruso = inserido.id;
     ok('perfil de teste criado', Boolean(idIntruso));
 
