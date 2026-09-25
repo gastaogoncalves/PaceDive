@@ -17,7 +17,7 @@ import {
   Txt,
 } from '../components';
 import { useResource } from '../data/useResource';
-import { apiIsConfigured, createHabit, deleteHabit, getHabits, updateHabit } from '../data/api';
+import { apiIsConfigured, createHabit, deleteHabit, getHabits, getTimings, updateHabit } from '../data/api';
 import type { Habit } from '../data/types';
 import { lerCronometro } from '../data/cronometroSalvo';
 import type { Cronometro } from '../lib/contador';
@@ -36,9 +36,18 @@ export function RotinaScreen({ navigation }: Props) {
   // Um contador ligado aparece aqui mesmo com a tela dele fechada — é fácil
   // esquecer que ele está rodando. Relido a cada volta pra esta aba.
   const [contando, setContando] = useState<Cronometro | null>(null);
+
+  // O contador só aparece quando o servidor já tem onde guardar os tempos (a
+  // tabela `timings`, criada pelo `npm run db:push`). Sem ela, a entrada fica
+  // escondida em vez de levar a uma tela que não consegue salvar — e aparece
+  // sozinha no dia em que a tabela existir, sem publicar nada de novo.
+  const [contadorPronto, setContadorPronto] = useState(false);
   useFocusEffect(
     useCallback(() => {
       lerCronometro().then((c) => setContando(c && c.rodandoDesde !== null ? c : null));
+      getTimings()
+        .then(() => setContadorPronto(true))
+        .catch(() => setContadorPronto(false));
     }, []),
   );
   const { data: habits, loading, refreshing, error, clearError, reload, mutate } = useResource(
@@ -133,24 +142,26 @@ export function RotinaScreen({ navigation }: Props) {
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
         </Pressable>
-        <View style={styles.divisor} />
-        <Pressable
-          style={({ pressed }) => [styles.treinoRow, pressed && { backgroundColor: colors.surfaceHigh }]}
-          onPress={() => navigation.navigate('Contador')}
-          accessibilityRole="button"
-          accessibilityLabel="Abrir contador de tempo"
-        >
-          <IconBadge icon="stopwatch-outline" color={colors.teal} size={38} />
-          <View style={styles.flex}>
-            <Txt variant="bodyMedium">Contador</Txt>
-            <Txt variant="caption" color={contando ? colors.primaryText : colors.onSurfaceMuted}>
-              {contando
-                ? `Contando agora${contando.rotulo ? `: ${contando.rotulo}` : ''}`
-                : 'Quanto tempo leva ir a um lugar ou fazer algo'}
-            </Txt>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
-        </Pressable>
+        {(contadorPronto || contando) && <View style={styles.divisor} />}
+        {(contadorPronto || contando) && (
+          <Pressable
+            style={({ pressed }) => [styles.treinoRow, pressed && { backgroundColor: colors.surfaceHigh }]}
+            onPress={() => navigation.navigate('Contador')}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir contador de tempo"
+          >
+            <IconBadge icon="stopwatch-outline" color={colors.teal} size={38} />
+            <View style={styles.flex}>
+              <Txt variant="bodyMedium">Contador</Txt>
+              <Txt variant="caption" color={contando ? colors.primaryText : colors.onSurfaceMuted}>
+                {contando
+                  ? `Contando agora${contando.rotulo ? `: ${contando.rotulo}` : ''}`
+                  : 'Quanto tempo leva ir a um lugar ou fazer algo'}
+              </Txt>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
+          </Pressable>
+        )}
       </Card>
 
       <SectionLabel>Semana</SectionLabel>

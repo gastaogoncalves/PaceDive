@@ -103,7 +103,8 @@ Mede quanto tempo leva ir a um lugar ou fazer algo. Lógica pura em
 contagem), testada em `contador.test`. O cronômetro rodando fica no aparelho
 (`data/cronometroSalvo.ts`, via cofre); a medição salva vai pra tabela
 `timings` (`/api/timings`). Tabela nova exige `npm run db:push` — sem ela a
-API responde 503 com esse recado (código 42P01 tratado em `http.ts`).
+API responde 503 com esse recado (código 42P01 tratado em `http.ts`), e a
+Rotina esconde a entrada do Contador.
 
 ## Buscar atualização (Perfil)
 
@@ -184,6 +185,10 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 
 ## O que falta
 
+0. **PENDENTE DO DONO: `npm run db:push` (de `api/`, no PC)** — cria a tabela
+   `timings`. Até lá a entrada do Contador fica escondida na Rotina (ela só
+   aparece quando `/api/timings` responde); depois aparece sozinha, sem
+   publicar nada. Publicado na 2.23.0 sem a tabela, a pedido dele.
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.
 2. **Notificações locais** (`expo-notifications`).
 3. **Cache offline** (AsyncStorage).
