@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View, ScrollView } from 'react-native';
+import { LayoutAnimation, Modal, Platform, Pressable, ScrollView, StyleSheet, UIManager, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -41,11 +41,23 @@ import {
 } from '../data/types';
 import { radius, spacing, useCores, touch } from '../theme';
 import type { Paleta } from '../theme/paletas';
-import { addDays, humanDate, longDate, todayISO, WEEKDAYS_FULL, weekdayIndex } from '../lib/date';
+import { addDays, humanDate, longDate, monthLabel, todayISO, WEEKDAYS_FULL, weekdayIndex } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert, Calendario, EscolherLocal, SeletorDeHora } from '../components';
 import { expandir, rotuloDeRepeticao } from '../lib/recorrencia';
 import { corDoTipo, corNaTela, corPadraoDoTipo, mesmoTipo, nomeDaCor } from '../lib/coresDeEvento';
+
+// LayoutAnimation no Android precisa ser ligado explicitamente.
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+/** "Outubro", ou "Janeiro de 2027" quando o mês é de outro ano. */
+function nomeDoMes(mes: string, hoje: string): string {
+  const nome = monthLabel(`${mes}-01`);
+  const titulo = nome.charAt(0).toUpperCase() + nome.slice(1);
+  return mes.slice(0, 4) === hoje.slice(0, 4) ? titulo : `${titulo} de ${mes.slice(0, 4)}`;
+}
 
 export function CalendarioScreen() {
   const colors = useCores();
@@ -93,6 +105,13 @@ export function CalendarioScreen() {
     };
   }, [mostrarFeriados, local?.ibge, hoje]);
 
+  // Meses abertos na agenda. Sem entrada = o padrão (só o primeiro aberto).
+  const [abertos, setAbertos] = useState<Record<string, boolean>>({});
+  const alternarMes = (mes: string, aberto: boolean) => {
+    LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
+    setAbertos((a) => ({ ...a, [mes]: !aberto }));
+  };
+
   const feriadoDoDia = useMemo(() => new Map(feriados.map((f) => [f.date, f])), [feriados]);
 
   async function alternarFeriados() {
@@ -110,7 +129,7 @@ export function CalendarioScreen() {
   }
 
   // Agrupa por data e joga o passado pro fim, colapsado numa seção só.
-  const { futuros, passados } = useMemo(() => {
+  const { futuros, meses, passados } = useMemo(() => {
     // Expande a recorrência antes de listar: "toda semana" tem que aparecer
     // toda semana. A janela vai de hoje a um ano — o bastante pro calendário e
     // pra lista, e com fim, porque repetição sem fim não tem lista.
@@ -131,7 +150,12 @@ export function CalendarioScreen() {
     }
     for (const e of futuros) porData.set(e.date, [...(porData.get(e.date) ?? []), e]);
     const datas = [...porData.entries()].sort(([a], [b]) => a.localeCompare(b));
-    return { futuros: datas, passados };
+    // Os dias do mesmo mês ficam juntos num bloco que abre e fecha, como as
+    // categorias do Financeiro: a agenda de um ano inteiro vira uma lista
+    // curta de meses em vez de dezenas de datas soltas.
+    const porMes = new Map<string, [string, AppEvent[]][]>();
+    for (const d of datas) porMes.set(d[0].slice(0, 7), [...(porMes.get(d[0].slice(0, 7)) ?? []), d]);
+    return { futuros: datas, meses: [...porMes.entries()], passados };
   }, [events, hoje, diaAberto, feriados]);
 
   // As cores de cada dia, pro sublinhado do calendário.
@@ -281,72 +305,102 @@ export function CalendarioScreen() {
             />
           </Card>
         ) : (
-          futuros.map(([data, itens]) => (
-            <View key={data} style={styles.group}>
-              <SectionLabel>{humanDate(data)}</SectionLabel>
-              <Card padded={false}>
-                {feriadoDoDia.get(data) && (
-                  <View style={styles.row}>
-                    <View
-                      style={[
-                        styles.rail,
-                        {
-                          backgroundColor:
-                            feriadoDoDia.get(data)!.tipo === 'facultativo' ? colors.outline : colors.primary,
-                        },
-                      ]}
-                    />
-                    <View style={styles.texts}>
-                      <Txt variant="bodyMedium" numberOfLines={2}>
-                        {feriadoDoDia.get(data)!.nome}
-                      </Txt>
-                      <Txt variant="caption" color={colors.onSurfaceMuted}>
-                        {TIPO_DE_FERIADO_LABEL[feriadoDoDia.get(data)!.tipo]}
-                      </Txt>
-                    </View>
-                    <Ionicons name="flag-outline" size={16} color={colors.onSurfaceMuted} />
+          meses.map(([mes, dias], indice) => {
+            // O primeiro mês da lista já vem aberto (é o que se quer ver ao
+            // entrar); os seguintes ficam fechados até você tocar neles.
+            const aberto = abertos[mes] ?? (indice === 0 || diaAberto !== null);
+            const nEventos = dias.reduce((n, [, itens]) => n + itens.length, 0);
+            const nFeriados = dias.filter(([data]) => feriadoDoDia.has(data)).length;
+            const resumo = [
+              nEventos > 0 && `${nEventos} ${nEventos === 1 ? 'compromisso' : 'compromissos'}`,
+              nFeriados > 0 && `${nFeriados} ${nFeriados === 1 ? 'feriado' : 'feriados'}`,
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <Card key={mes} padded={false}>
+                <Pressable
+                  onPress={() => alternarMes(mes, aberto)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: aberto }}
+                  style={styles.cabecalhoMes}
+                >
+                  <View style={styles.flex}>
+                    <Txt variant="subheading">{nomeDoMes(mes, hoje)}</Txt>
+                    <Txt variant="caption" color={colors.onSurfaceMuted}>
+                      {resumo}
+                    </Txt>
                   </View>
-                )}
-                {itens.map((e, i) => (
-                  <View key={e.id}>
-                    {(i > 0 || feriadoDoDia.has(data)) && <View style={styles.divider} />}
-                    <View style={styles.row}>
-                      <View
-                        style={[
-                          styles.rail,
-                          { backgroundColor: corNaTela(e, colors) },
-                        ]}
-                      />
-                      <Pressable
-                        style={styles.texts}
-                        onPress={() => setEditando(events.find((x) => x.id === e.id) ?? e)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Editar ${e.title}`}
-                      >
-                        <Txt variant="bodyMedium" numberOfLines={2}>
-                          {e.title}
+                  <Ionicons
+                    name={aberto ? 'chevron-up' : 'chevron-down'}
+                    size={18}
+                    color={colors.onSurfaceMuted}
+                  />
+                </Pressable>
+
+                {aberto &&
+                  dias.map(([data, itens]) => {
+                    const feriado = feriadoDoDia.get(data);
+                    return (
+                      <View key={data}>
+                        <View style={styles.divider} />
+                        <Txt variant="caption" color={colors.onSurfaceVariant} style={styles.rotuloDia}>
+                          {humanDate(data)} · {WEEKDAYS_FULL[weekdayIndex(data)]}
                         </Txt>
-                        <Txt variant="caption" color={colors.onSurfaceMuted}>
-                          {EVENT_LABEL[e.type] ?? e.type}
-                          {e.time ? ` · ${e.time}` : ''}
-                          {e.repeat && e.repeat !== 'nenhum' ? ` · ${REPEAT_LABEL[e.repeat].toLowerCase()}` : ''}
-                        </Txt>
-                      </Pressable>
-                      <Ionicons name="create-outline" size={16} color={colors.onSurfaceMuted} />
-                      <Pressable
-                        onPress={() => remove(e)}
-                        hitSlop={12}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Excluir ${e.title}`}
-                      >
-                        <Ionicons name="trash-outline" size={18} color={colors.onSurfaceMuted} />
-                      </Pressable>
-                    </View>
-                  </View>
-                ))}
+                        {feriado && (
+                          <View style={styles.row}>
+                            <View
+                              style={[
+                                styles.rail,
+                                { backgroundColor: feriado.tipo === 'facultativo' ? colors.outline : colors.primary },
+                              ]}
+                            />
+                            <View style={styles.texts}>
+                              <Txt variant="bodyMedium" numberOfLines={2}>
+                                {feriado.nome}
+                              </Txt>
+                              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                                {TIPO_DE_FERIADO_LABEL[feriado.tipo]}
+                              </Txt>
+                            </View>
+                            <Ionicons name="flag-outline" size={16} color={colors.onSurfaceMuted} />
+                          </View>
+                        )}
+                        {itens.map((e) => (
+                          <View key={e.id} style={styles.row}>
+                            <View style={[styles.rail, { backgroundColor: corNaTela(e, colors) }]} />
+                            <Pressable
+                              style={styles.texts}
+                              onPress={() => setEditando(events.find((x) => x.id === e.id) ?? e)}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Editar ${e.title}`}
+                            >
+                              <Txt variant="bodyMedium" numberOfLines={2}>
+                                {e.title}
+                              </Txt>
+                              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                                {EVENT_LABEL[e.type] ?? e.type}
+                                {e.time ? ` · ${e.time}` : ''}
+                                {e.repeat && e.repeat !== 'nenhum' ? ` · ${REPEAT_LABEL[e.repeat].toLowerCase()}` : ''}
+                              </Txt>
+                            </Pressable>
+                            <Ionicons name="create-outline" size={16} color={colors.onSurfaceMuted} />
+                            <Pressable
+                              onPress={() => remove(e)}
+                              hitSlop={12}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Excluir ${e.title}`}
+                            >
+                              <Ionicons name="trash-outline" size={18} color={colors.onSurfaceMuted} />
+                            </Pressable>
+                          </View>
+                        ))}
+                      </View>
+                    );
+                  })}
               </Card>
-            </View>
-          ))
+            );
+          })
         )}
 
         {passados.length > 0 && (
@@ -730,6 +784,15 @@ const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   flex: { flex: 1 },
   group: { gap: spacing.sm },
+  cabecalhoMes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: touch.min,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  rotuloDia: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   flagFeriados: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -27,8 +27,8 @@ interface Props {
    */
   marcados?: Record<string, string[]>;
   /**
-   * Dias de feriado: caixa cinza com borda pontilhada — laranja no feriado,
-   * cinza no ponto facultativo. Fica no próprio dia, e não no sublinhado,
+   * Dias de feriado: borda pontilhada, sem fundo — laranja no feriado, cinza
+   * no ponto facultativo. (Com fundo cinza o dono achou pesado.) Fica no próprio dia, e não no sublinhado,
    * porque feriado não é compromisso: é o dia inteiro que muda.
    */
   feriados?: Record<string, 'feriado' | 'facultativo'>;
@@ -163,8 +163,7 @@ export function Calendario({ marcados = {}, feriados = {}, selecionado, onSeleci
                     styles.dia,
                     feriado === 'feriado' && styles.diaFeriado,
                     feriado === 'facultativo' && styles.diaFacultativo,
-                    // Hoje ganha do feriado: a borda cheia diz "hoje", e o
-                    // fundo cinza continua dizendo "feriado".
+                    // Hoje ganha do feriado: a borda cheia diz "hoje".
                     ehHoje && !escolhido && styles.diaHoje,
                     escolhido && styles.diaEscolhido,
                   ]}
@@ -234,8 +233,8 @@ const criarEstilos = (colors: Paleta) =>
       justifyContent: 'center',
     },
     diaHoje: { borderColor: colors.primary, borderStyle: 'solid' },
-    diaFeriado: { backgroundColor: colors.surfaceHigh, borderColor: colors.primary, borderStyle: 'dashed' },
-    diaFacultativo: { backgroundColor: colors.surfaceHigh, borderColor: colors.outline, borderStyle: 'dashed' },
+    diaFeriado: { borderColor: colors.primary, borderStyle: 'dashed' },
+    diaFacultativo: { borderColor: colors.outline, borderStyle: 'dashed' },
     diaEscolhido: { backgroundColor: colors.primary, borderColor: colors.primary, borderStyle: 'solid' },
     sublinhado: {
       flexDirection: 'row',

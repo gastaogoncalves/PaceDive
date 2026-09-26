@@ -131,12 +131,14 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
   github.com/joaopbini/feriados-brasil (MIT). Vira regra (data fixa ou
   distância da Páscoa), então vale pra qualquer ano; acerta 99,6% das datas
   reais de 2024–2025. Atualizar quando a base publicar um ano novo.
-- Grade: o dia do feriado vira caixa cinza (`surfaceHigh`) com borda
-  pontilhada laranja (pedido do dono); facultativo, pontilhada cinza. O
+- Grade: o dia do feriado ganha borda pontilhada laranja, **sem fundo**
+  (com fundo cinza o dono achou feio); facultativo, pontilhada cinza. O
   sublinhado fica só pros compromissos.
-  Agenda mostra os feriados dos próximos 60 dias.
-- Nome do perfil: edita tocando nele (topo do Perfil, lápis fino
-  `pencil-outline`); o campo "Nome de exibição" em Ajustes saiu, a pedido
+- Agenda agrupada por mês: cada mês é um card que abre/fecha (como as
+  categorias do Financeiro), com "N compromissos · N feriados"; o primeiro
+  vem aberto. Mostra os feriados dos próximos 60 dias.
+- Nome do perfil: edita tocando nele (topo do Perfil, lápis cheio
+  `pencil` — o fino ficou apagado); o campo "Nome de exibição" em Ajustes saiu, a pedido
   do dono.
 
 ## Buscar atualização (Perfil)

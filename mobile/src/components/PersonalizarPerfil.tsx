@@ -125,9 +125,9 @@ export function PersonalizarPerfil({ settings, onMudar, onTocarNome }: Props) {
               <Txt variant="heading" color={corNome} numberOfLines={1} style={styles.encolhe}>
                 {settings.displayName || 'Você'}
               </Txt>
-              {/* Lápis fino, sem a moldura do "create-outline": o nome é o
-                  destaque, o ícone só avisa que dá pra tocar. */}
-              <Ionicons name="pencil-outline" size={15} color={colors.onSurfaceMuted} />
+              {/* Lápis cheio, sem a moldura do "create-outline" (o de traço
+                  fino ficou apagado demais pro dono). */}
+              <Ionicons name="pencil" size={16} color={colors.onSurfaceVariant} />
             </View>
             <Txt variant="caption" color={colors.onSurfaceMuted}>
               Toque no nome ou na foto pra trocar
