@@ -111,8 +111,8 @@ Mede quanto tempo leva ir a um lugar ou fazer algo. Lógica pura em
 `lib/contador.ts` (marcas de tempo, não tique: fechar o app não para a
 contagem), testada em `contador.test`. O cronômetro rodando fica no aparelho
 (`data/cronometroSalvo.ts`, via cofre); a medição salva vai pra tabela
-`timings` (`/api/timings`). Tabela nova exige `npm run db:push` — sem ela a
-API responde 503 com esse recado (código 42P01 tratado em `http.ts`), e a
+`timings` (`/api/timings`, criada pelo dono no SQL Editor do Neon). Se uma
+tabela faltar, a API responde 503 (código 42P01 tratado em `http.ts`) e a
 Rotina esconde a entrada do Contador.
 
 ## Buscar atualização (Perfil)
@@ -142,7 +142,15 @@ Comandos rodam de dentro de `api/`:
   e o alias eram `rotina`. Cópia do original em `~/.claude/backups/pacedive`).
 - Deploy é só pelo push na `main`: `vercel --prod` local falha, porque o Root
   Directory do projeto é `api/`.
-- Mudou schema: `npm run db:push` (precisa de `DATABASE_URL`, só local).
+- **Mudou schema** (decisão do dono, por segurança): o Claude escreve o SQL
+  só de criação (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`),
+  confere contra o `schema.ts` num Postgres local (depois dele, `drizzle-kit
+  push` tem que dizer "No changes detected") e manda pro dono colar no
+  **SQL Editor do Neon** — funciona pelo celular. `npm run db:push` no PC
+  continua valendo. **Nunca automatizar o push** (build, CI): testado, o
+  `drizzle-kit push` sem terminal apaga coluna com dado sem perguntar, e sai
+  com sucesso. Mudança que apaga/renomeia/troca tipo: explicar e pedir antes.
+- APK fica no PC, de propósito: gerar no GitHub exigiria subir a keystore.
 
 ## Versão web (iPhone)
 
@@ -175,7 +183,8 @@ Comandos rodam de dentro de `api/`:
   é real. Nada destrutivo no Neon sem pedir.
 - **Na nuvem (Claude Code web)**: pode editar, testar e publicar OTA (com as 3
   variáveis no ambiente). Não pode gerar APK (sem Android SDK) nem acessar o
-  banco (`DATABASE_URL` não vai pro ambiente da nuvem).
+  banco (`DATABASE_URL` não vai pro ambiente da nuvem) — schema novo vai
+  como SQL pro dono (veja "Publicar").
 - Commits terminam com a linha `Co-Authored-By` que o Claude Code indicar na
   sessão (ela acompanha o modelo em uso).
 
@@ -194,10 +203,8 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 
 ## O que falta
 
-0. **PENDENTE DO DONO: `npm run db:push` (de `api/`, no PC)** — cria a tabela
-   `timings`. Até lá a entrada do Contador fica escondida na Rotina (ela só
-   aparece quando `/api/timings` responde); depois aparece sozinha, sem
-   publicar nada. Publicado na 2.23.0 sem a tabela, a pedido dele.
+0. **Próximo APK** (`npm run apk`, no PC) — sem pressa: leva o fundo
+   #F9F9FB da abertura e o `userInterfaceStyle: light`, já no `app.json`.
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.
 2. **Notificações locais** (`expo-notifications`).
 3. **Cache offline** (AsyncStorage).
