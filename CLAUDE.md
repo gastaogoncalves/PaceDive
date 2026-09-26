@@ -137,10 +137,13 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
 - Agenda agrupada por mês **no mesmo formato da legenda de categorias do
   Gráfico** (o dono mandou print): um card só, uma linha por mês (nome,
   "N compromissos · N feriados", chevron — **sem bolinha**: a mesma cor em
-  todo mês não dizia nada); aberta ganha fundo `surfaceHigh` e os itens
-  aparecem recuados com fio cinza na lateral, cada um com a bolinha da sua
-  cor. Só o **ano atual**; começa só no mês atual (aberto), e "Ver mais ·
-  <mês>" revela o seguinte, até dezembro. Um mês aberto por vez.
+  todo mês não dizia nada); **sem fundo destacado** no mês aberto (o dono
+  quer as linhas soltas na caixa — só o chevron muda) e os itens aparecem
+  recuados com fio cinza na lateral, cada um com a bolinha da sua cor.
+  Mostra os meses do **ano atual** (do mês atual a dezembro, mesmo vazios;
+  o atual vem aberto). "Ver mais · <ano>" soma o **ano** seguinte inteiro
+  (só os meses com algo, com o ano como rótulo), até 3 anos à frente. Um mês
+  aberto por vez.
 - Nome do perfil: edita tocando nele (topo do Perfil, lápis cheio
   `pencil` — o fino ficou apagado); o campo "Nome de exibição" em Ajustes saiu, a pedido
   do dono.

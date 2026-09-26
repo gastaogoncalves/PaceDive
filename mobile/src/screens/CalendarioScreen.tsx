@@ -82,6 +82,17 @@ export function CalendarioScreen() {
   const [feriados, setFeriados] = useState<Feriado[]>([]);
   const mostrarFeriados = !!local?.feriados;
 
+  // Quantos anos a agenda mostra: começa no atual, e "Ver mais" soma o
+  // seguinte (até 3 à frente). `fimDaAgenda` é o último dia que aparece.
+  const [qtdAnos, setQtdAnos] = useState(1);
+  const anoAtual = Number(hoje.slice(0, 4));
+  const ultimoAno = anoAtual + qtdAnos - 1;
+  const fimDaAgenda = `${ultimoAno}-12-31`;
+  const verMais = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setQtdAnos((n) => n + 1);
+  };
+
   useEffect(() => {
     getLocal()
       .then((l) => {
@@ -97,23 +108,18 @@ export function CalendarioScreen() {
       return;
     }
     let valendo = true;
-    getFeriados(addDays(hoje, -60), addDays(hoje, 365))
+    const ate = fimDaAgenda > addDays(hoje, 365) ? fimDaAgenda : addDays(hoje, 365);
+    getFeriados(addDays(hoje, -60), ate)
       .then((f) => valendo && setFeriados(f))
       .catch(() => valendo && setFeriados([]));
     return () => {
       valendo = false;
     };
-  }, [mostrarFeriados, local?.ibge, hoje]);
+  }, [mostrarFeriados, local?.ibge, hoje, fimDaAgenda]);
 
   // O mês aberto na agenda. `undefined` = o padrão (o mês atual aberto);
   // `null` = você fechou tudo.
   const [mesAberto, setMesAberto] = useState<string | null | undefined>(undefined);
-  // Quantos meses aparecem: começa só no atual, e "Ver mais" soma um.
-  const [qtdMeses, setQtdMeses] = useState(1);
-  const verMais = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setQtdMeses((n) => n + 1);
-  };
   const alternarMes = (mes: string, aberto: boolean) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setMesAberto(aberto ? null : mes);
@@ -140,21 +146,25 @@ export function CalendarioScreen() {
     // Expande a recorrência antes de listar: "toda semana" tem que aparecer
     // toda semana. A janela vai de hoje a um ano — o bastante pro calendário e
     // pra lista, e com fim, porque repetição sem fim não tem lista.
-    const ordenado = expandir(events, addDays(hoje, -365), addDays(hoje, 365));
+    const ordenado = expandir(
+      events,
+      addDays(hoje, -365),
+      fimDaAgenda > addDays(hoje, 365) ? fimDaAgenda : addDays(hoje, 365),
+    );
     // Com um dia escolhido na grade, a lista mostra SÓ aquele dia. Sem
     // escolha, volta a ser a agenda daqui pra frente.
-    // Sem dia escolhido, a agenda vai de hoje até o fim do ano: o ano que
-    // vem fica pra quando ele chegar (pedido do dono).
+    // Sem dia escolhido, a agenda vai de hoje até o fim do último ano
+    // aberto: o atual, e os seguintes só pelo "Ver mais" (pedido do dono).
     const ano = hoje.slice(0, 4);
     const futuros = diaAberto
       ? ordenado.filter((e) => e.date === diaAberto)
-      : ordenado.filter((e) => e.date >= hoje && e.date.slice(0, 4) === ano);
+      : ordenado.filter((e) => e.date >= hoje && e.date <= fimDaAgenda);
     const passados = ordenado.filter((e) => e.date < hoje).reverse();
     const porData = new Map<string, AppEvent[]>();
     // Os feriados entram entre os compromissos, do mesmo jeito: até o fim do
     // ano, cada um no seu mês. Com um dia escolhido, só o dele.
     for (const f of feriados) {
-      const entra = diaAberto ? f.date === diaAberto : f.date >= hoje && f.date.slice(0, 4) === ano;
+      const entra = diaAberto ? f.date === diaAberto : f.date >= hoje && f.date <= fimDaAgenda;
       if (entra) porData.set(f.date, []);
     }
     for (const e of futuros) porData.set(e.date, [...(porData.get(e.date) ?? []), e]);
@@ -163,16 +173,16 @@ export function CalendarioScreen() {
     // categorias do Financeiro: a agenda de um ano inteiro vira uma lista
     // curta de meses em vez de dezenas de datas soltas.
     //
-    // Sem dia escolhido, TODO mês daqui até dezembro entra, mesmo vazio — é
-    // o "Ver mais" que revela um por um, e pular um mês vazio faria parecer
-    // que ele sumiu.
+    // Sem dia escolhido, TODO mês daqui até dezembro entra, mesmo vazio
+    // (pular um mês faria parecer que ele sumiu). Dos anos seguintes, só os
+    // meses que têm alguma coisa.
     const porMes = new Map<string, [string, AppEvent[]][]>();
     if (!diaAberto) {
       for (let m = Number(hoje.slice(5, 7)); m <= 12; m++) porMes.set(`${ano}-${String(m).padStart(2, '0')}`, []);
     }
     for (const d of datas) porMes.set(d[0].slice(0, 7), [...(porMes.get(d[0].slice(0, 7)) ?? []), d]);
     return { futuros: datas, meses: [...porMes.entries()], passados };
-  }, [events, hoje, diaAberto, feriados]);
+  }, [events, hoje, diaAberto, feriados, fimDaAgenda]);
 
   // As cores de cada dia, pro sublinhado do calendário.
   //
@@ -325,8 +335,13 @@ export function CalendarioScreen() {
           // tocar abre os itens logo embaixo, recuados e com um fio na
           // lateral. Um mês aberto por vez — o primeiro, ao entrar.
           <Card>
-            {(diaAberto ? meses : meses.slice(0, qtdMeses)).map(([mes, dias], indice) => {
+            {meses.map(([mes, dias], indice) => {
               const aberto = mesAberto === undefined ? indice === 0 : mesAberto === mes;
+              // Ano novo na lista (só nos que vieram pelo "Ver mais"): um
+              // rótulo com o ano antes do primeiro mês dele.
+              const anoDoMes = Number(mes.slice(0, 4));
+              const comecaAno =
+                !diaAberto && anoDoMes > anoAtual && (indice === 0 || meses[indice - 1][0].slice(0, 4) !== mes.slice(0, 4));
               const nEventos = dias.reduce((n, [, itens]) => n + itens.length, 0);
               const nFeriados = dias.filter(([data]) => feriadoDoDia.has(data)).length;
               const resumo = [
@@ -337,11 +352,16 @@ export function CalendarioScreen() {
                 .join(' · ') || 'Nada marcado';
               return (
                 <View key={mes}>
+                  {comecaAno && (
+                    <Txt variant="caption" color={colors.onSurfaceMuted} style={styles.rotuloAno}>
+                      {anoDoMes}
+                    </Txt>
+                  )}
                   <Pressable
                     onPress={() => alternarMes(mes, aberto)}
                     accessibilityRole="button"
                     accessibilityState={{ expanded: aberto }}
-                    style={[styles.linhaMes, aberto && styles.linhaMesAberta]}
+                    style={styles.linhaMes}
                   >
                     {/* Sem bolinha: no Gráfico ela diz a categoria, mas aqui
                         todo mês teria a mesma — cor que não distingue nada. */}
@@ -430,10 +450,26 @@ export function CalendarioScreen() {
               );
             })}
 
-            {!diaAberto && qtdMeses < meses.length && (
+            {/* Ano aberto pelo "Ver mais" sem nada marcado: diz, em vez de
+                o toque parecer não ter feito nada. */}
+            {!diaAberto &&
+              Array.from({ length: qtdAnos - 1 }, (_, i) => anoAtual + 1 + i)
+                .filter((a) => !meses.some(([m]) => m.startsWith(String(a))))
+                .map((a) => (
+                  <View key={a}>
+                    <Txt variant="caption" color={colors.onSurfaceMuted} style={styles.rotuloAno}>
+                      {a}
+                    </Txt>
+                    <Txt variant="caption" color={colors.onSurfaceMuted} style={styles.linhaMes}>
+                      Nada marcado em {a}.
+                    </Txt>
+                  </View>
+                ))}
+
+            {!diaAberto && qtdAnos < 4 && (
               <Pressable onPress={verMais} accessibilityRole="button" style={styles.verMais}>
                 <Txt variant="bodyMedium" color={colors.primaryText}>
-                  Ver mais · {nomeDoMes(meses[qtdMeses][0], hoje)}
+                  Ver mais · {ultimoAno + 1}
                 </Txt>
                 <Ionicons name="chevron-down" size={16} color={colors.primaryText} />
               </Pressable>
@@ -832,7 +868,7 @@ const criarEstilos = (colors: Paleta) =>
     paddingHorizontal: spacing.sm,
     borderRadius: 10,
   },
-  linhaMesAberta: { backgroundColor: colors.surfaceHigh },
+  rotuloAno: { paddingHorizontal: spacing.sm, paddingTop: spacing.md, letterSpacing: 0.5 },
   verMais: {
     flexDirection: 'row',
     alignItems: 'center',
