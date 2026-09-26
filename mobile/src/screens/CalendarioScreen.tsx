@@ -105,9 +105,15 @@ export function CalendarioScreen() {
     };
   }, [mostrarFeriados, local?.ibge, hoje]);
 
-  // O mês aberto na agenda. `undefined` = o padrão (o primeiro aberto);
+  // O mês aberto na agenda. `undefined` = o padrão (o mês atual aberto);
   // `null` = você fechou tudo.
   const [mesAberto, setMesAberto] = useState<string | null | undefined>(undefined);
+  // Quantos meses aparecem: começa só no atual, e "Ver mais" soma um.
+  const [qtdMeses, setQtdMeses] = useState(1);
+  const verMais = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setQtdMeses((n) => n + 1);
+  };
   const alternarMes = (mes: string, aberto: boolean) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setMesAberto(aberto ? null : mes);
@@ -137,16 +143,18 @@ export function CalendarioScreen() {
     const ordenado = expandir(events, addDays(hoje, -365), addDays(hoje, 365));
     // Com um dia escolhido na grade, a lista mostra SÓ aquele dia. Sem
     // escolha, volta a ser a agenda daqui pra frente.
+    // Sem dia escolhido, a agenda vai de hoje até o fim do ano: o ano que
+    // vem fica pra quando ele chegar (pedido do dono).
+    const ano = hoje.slice(0, 4);
     const futuros = diaAberto
       ? ordenado.filter((e) => e.date === diaAberto)
-      : ordenado.filter((e) => e.date >= hoje);
+      : ordenado.filter((e) => e.date >= hoje && e.date.slice(0, 4) === ano);
     const passados = ordenado.filter((e) => e.date < hoje).reverse();
     const porData = new Map<string, AppEvent[]>();
-    // Na agenda, os feriados dos próximos 60 dias entram entre os
-    // compromissos; os de um ano inteiro encheriam a lista de dias vazios.
-    // Com um dia escolhido, o feriado dele aparece mesmo sem compromisso.
+    // Os feriados entram entre os compromissos, do mesmo jeito: até o fim do
+    // ano, cada um no seu mês. Com um dia escolhido, só o dele.
     for (const f of feriados) {
-      const entra = diaAberto ? f.date === diaAberto : f.date >= hoje && f.date <= addDays(hoje, 60);
+      const entra = diaAberto ? f.date === diaAberto : f.date >= hoje && f.date.slice(0, 4) === ano;
       if (entra) porData.set(f.date, []);
     }
     for (const e of futuros) porData.set(e.date, [...(porData.get(e.date) ?? []), e]);
@@ -154,7 +162,14 @@ export function CalendarioScreen() {
     // Os dias do mesmo mês ficam juntos num bloco que abre e fecha, como as
     // categorias do Financeiro: a agenda de um ano inteiro vira uma lista
     // curta de meses em vez de dezenas de datas soltas.
+    //
+    // Sem dia escolhido, TODO mês daqui até dezembro entra, mesmo vazio — é
+    // o "Ver mais" que revela um por um, e pular um mês vazio faria parecer
+    // que ele sumiu.
     const porMes = new Map<string, [string, AppEvent[]][]>();
+    if (!diaAberto) {
+      for (let m = Number(hoje.slice(5, 7)); m <= 12; m++) porMes.set(`${ano}-${String(m).padStart(2, '0')}`, []);
+    }
     for (const d of datas) porMes.set(d[0].slice(0, 7), [...(porMes.get(d[0].slice(0, 7)) ?? []), d]);
     return { futuros: datas, meses: [...porMes.entries()], passados };
   }, [events, hoje, diaAberto, feriados]);
@@ -310,8 +325,8 @@ export function CalendarioScreen() {
           // tocar abre os itens logo embaixo, recuados e com um fio na
           // lateral. Um mês aberto por vez — o primeiro, ao entrar.
           <Card>
-            {meses.map(([mes, dias], indice) => {
-              const aberto = mesAberto === undefined ? indice === 0 || diaAberto !== null : mesAberto === mes;
+            {(diaAberto ? meses : meses.slice(0, qtdMeses)).map(([mes, dias], indice) => {
+              const aberto = mesAberto === undefined ? indice === 0 : mesAberto === mes;
               const nEventos = dias.reduce((n, [, itens]) => n + itens.length, 0);
               const nFeriados = dias.filter(([data]) => feriadoDoDia.has(data)).length;
               const resumo = [
@@ -319,7 +334,7 @@ export function CalendarioScreen() {
                 nFeriados > 0 && `${nFeriados} ${nFeriados === 1 ? 'feriado' : 'feriados'}`,
               ]
                 .filter(Boolean)
-                .join(' · ');
+                .join(' · ') || 'Nada marcado';
               return (
                 <View key={mes}>
                   <Pressable
@@ -328,7 +343,8 @@ export function CalendarioScreen() {
                     accessibilityState={{ expanded: aberto }}
                     style={[styles.linhaMes, aberto && styles.linhaMesAberta]}
                   >
-                    <View style={[styles.bolinha, { backgroundColor: colors.primary }]} />
+                    {/* Sem bolinha: no Gráfico ela diz a categoria, mas aqui
+                        todo mês teria a mesma — cor que não distingue nada. */}
                     <Txt variant="bodyMedium" style={styles.flex}>
                       {nomeDoMes(mes, hoje)}
                     </Txt>
@@ -339,7 +355,12 @@ export function CalendarioScreen() {
                   </Pressable>
 
                   {aberto && (
-                    <View style={[styles.itensMes, { borderLeftColor: colors.primary }]}>
+                    <View style={[styles.itensMes, { borderLeftColor: colors.outlineVariant }]}>
+                      {dias.length === 0 && (
+                        <Txt variant="caption" color={colors.onSurfaceMuted} style={styles.itemMes}>
+                          Nada marcado neste mês.
+                        </Txt>
+                      )}
                       {dias.flatMap(([data, itens]) => {
                         const dia = `${Number(data.slice(8, 10))}/${Number(data.slice(5, 7))}`;
                         const feriado = feriadoDoDia.get(data);
@@ -408,6 +429,15 @@ export function CalendarioScreen() {
                 </View>
               );
             })}
+
+            {!diaAberto && qtdMeses < meses.length && (
+              <Pressable onPress={verMais} accessibilityRole="button" style={styles.verMais}>
+                <Txt variant="bodyMedium" color={colors.primaryText}>
+                  Ver mais · {nomeDoMes(meses[qtdMeses][0], hoje)}
+                </Txt>
+                <Ionicons name="chevron-down" size={16} color={colors.primaryText} />
+              </Pressable>
+            )}
           </Card>
         )}
 
@@ -803,6 +833,13 @@ const criarEstilos = (colors: Paleta) =>
     borderRadius: 10,
   },
   linhaMesAberta: { backgroundColor: colors.surfaceHigh },
+  verMais: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: touch.min,
+  },
   bolinha: { width: 10, height: 10, borderRadius: 3 },
   itensMes: {
     marginLeft: spacing.lg,
