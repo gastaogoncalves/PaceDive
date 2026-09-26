@@ -134,9 +134,12 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
 - Grade: o dia do feriado ganha borda pontilhada laranja, **sem fundo**
   (com fundo cinza o dono achou feio); facultativo, pontilhada cinza. O
   sublinhado fica só pros compromissos.
-- Agenda agrupada por mês: cada mês é um card que abre/fecha (como as
-  categorias do Financeiro), com "N compromissos · N feriados"; o primeiro
-  vem aberto. Mostra os feriados dos próximos 60 dias.
+- Agenda agrupada por mês **no mesmo formato da legenda de categorias do
+  Gráfico** (o dono mandou print): um card só, uma linha por mês (bolinha,
+  nome, "N compromissos · N feriados", chevron); aberta ganha fundo
+  `surfaceHigh` e os itens aparecem recuados com fio laranja na lateral.
+  Um mês aberto por vez; o primeiro vem aberto. Mostra os feriados dos
+  próximos 60 dias.
 - Nome do perfil: edita tocando nele (topo do Perfil, lápis cheio
   `pencil` — o fino ficou apagado); o campo "Nome de exibição" em Ajustes saiu, a pedido
   do dono.
