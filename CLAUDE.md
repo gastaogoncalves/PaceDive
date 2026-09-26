@@ -131,10 +131,13 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
   github.com/joaopbini/feriados-brasil (MIT). Vira regra (data fixa ou
   distância da Páscoa), então vale pra qualquer ano; acerta 99,6% das datas
   reais de 2024–2025. Atualizar quando a base publicar um ano novo.
-- Grade: feriado = laranja (`primary`), facultativo = cinza (`outline`).
+- Grade: o dia do feriado vira caixa cinza (`surfaceHigh`) com borda
+  pontilhada laranja (pedido do dono); facultativo, pontilhada cinza. O
+  sublinhado fica só pros compromissos.
   Agenda mostra os feriados dos próximos 60 dias.
-- Nome do perfil: edita tocando nele (topo do Perfil); o campo "Nome de
-  exibição" em Ajustes saiu, a pedido do dono.
+- Nome do perfil: edita tocando nele (topo do Perfil, lápis fino
+  `pencil-outline`); o campo "Nome de exibição" em Ajustes saiu, a pedido
+  do dono.
 
 ## Buscar atualização (Perfil)
 
@@ -224,9 +227,6 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 
 ## O que falta
 
-0. **PENDENTE DO DONO: SQL da tabela `locations`** no SQL Editor do Neon
-   (feriados/local — publicado na 2.26.0 sem a tabela; aparece sozinho
-   depois). Tirar este item quando ele confirmar.
 0. **Próximo APK** (`npm run apk`, no PC) — sem pressa: leva o fundo
    #F9F9FB da abertura e o `userInterfaceStyle: light`, já no `app.json`.
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.

@@ -26,6 +26,12 @@ interface Props {
    * o mês sem abrir dia por dia.
    */
   marcados?: Record<string, string[]>;
+  /**
+   * Dias de feriado: caixa cinza com borda pontilhada — laranja no feriado,
+   * cinza no ponto facultativo. Fica no próprio dia, e não no sublinhado,
+   * porque feriado não é compromisso: é o dia inteiro que muda.
+   */
+  feriados?: Record<string, 'feriado' | 'facultativo'>;
   selecionado?: string | null;
   onSelecionar?: (iso: string) => void;
   /**
@@ -59,7 +65,7 @@ const MESES = [
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
 
-export function Calendario({ marcados = {}, selecionado, onSelecionar, semanas }: Props) {
+export function Calendario({ marcados = {}, feriados = {}, selecionado, onSelecionar, semanas }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const hoje = todayISO();
@@ -129,6 +135,7 @@ export function Calendario({ marcados = {}, selecionado, onSelecionar, semanas }
           {linha.map((dia) => {
             const ehHoje = dia === hoje;
             const escolhido = dia === selecionado;
+            const feriado = feriados[dia];
 
             // No modo mês, o que é do mês vizinho não aparece.
             //
@@ -154,6 +161,10 @@ export function Calendario({ marcados = {}, selecionado, onSelecionar, semanas }
                 <View
                   style={[
                     styles.dia,
+                    feriado === 'feriado' && styles.diaFeriado,
+                    feriado === 'facultativo' && styles.diaFacultativo,
+                    // Hoje ganha do feriado: a borda cheia diz "hoje", e o
+                    // fundo cinza continua dizendo "feriado".
                     ehHoje && !escolhido && styles.diaHoje,
                     escolhido && styles.diaEscolhido,
                   ]}
@@ -222,8 +233,10 @@ const criarEstilos = (colors: Paleta) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    diaHoje: { borderColor: colors.primary },
-    diaEscolhido: { backgroundColor: colors.primary, borderColor: colors.primary },
+    diaHoje: { borderColor: colors.primary, borderStyle: 'solid' },
+    diaFeriado: { backgroundColor: colors.surfaceHigh, borderColor: colors.primary, borderStyle: 'dashed' },
+    diaFacultativo: { backgroundColor: colors.surfaceHigh, borderColor: colors.outline, borderStyle: 'dashed' },
+    diaEscolhido: { backgroundColor: colors.primary, borderColor: colors.primary, borderStyle: 'solid' },
     sublinhado: {
       flexDirection: 'row',
       gap: 2,

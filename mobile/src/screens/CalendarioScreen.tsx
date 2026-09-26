@@ -145,14 +145,16 @@ export function CalendarioScreen() {
       const atual = mapa[e.date] ?? [];
       if (!atual.includes(cor)) mapa[e.date] = [...atual, cor];
     }
-    // Feriado: o laranja da marca, antes das cores dos compromissos.
-    // Facultativo fica cinza — é folga pra alguns, dia normal pra outros.
-    for (const f of feriados) {
-      const cor = f.tipo === 'facultativo' ? colors.outline : colors.primary;
-      mapa[f.date] = [cor, ...(mapa[f.date] ?? []).filter((c) => c !== cor)];
-    }
     return mapa;
-  }, [events, colors, hoje, feriados]);
+  }, [events, colors, hoje]);
+
+  // Feriado marca o dia inteiro na grade (caixa cinza, borda pontilhada), e
+  // não o sublinhado — esse fica só pros compromissos.
+  const diasDeFeriado = useMemo(() => {
+    const mapa: Record<string, 'feriado' | 'facultativo'> = {};
+    for (const f of feriados) mapa[f.date] = f.tipo === 'facultativo' ? 'facultativo' : 'feriado';
+    return mapa;
+  }, [feriados]);
 
   const remove = useCallback(
     (ev: AppEvent) => {
@@ -234,6 +236,7 @@ export function CalendarioScreen() {
           <Calendario
             semanas={2}
             marcados={coresPorDia}
+            feriados={diasDeFeriado}
             selecionado={diaAberto}
             onSelecionar={(dia) => setDiaAberto(diaAberto === dia ? null : dia)}
           />
