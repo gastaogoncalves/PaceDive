@@ -8,6 +8,9 @@ import {
   Note,
   Profile,
   Settings,
+  Local,
+  Cidade,
+  Feriado,
   ShoppingItem,
   Wish,
   WishOption,
@@ -195,6 +198,7 @@ const local = {
   wishes: [] as Wish[],
   workoutLogs: [] as WorkoutLog[],
   timings: [] as Registro[],
+  local: null as Local | null,
 };
 
 const nextId = (rows: { id: number }[]) => Math.max(0, ...rows.map((r) => r.id)) + 1;
@@ -1028,4 +1032,33 @@ export async function deleteTiming(id: number): Promise<void> {
     return;
   }
   await request(`/api/timings/${id}`, { method: 'DELETE' });
+}
+
+// -------------------------------------------------------------------- feriados
+// O local do perfil e os feriados dele. Estaduais e municipais vêm do
+// servidor (a base pesa ~300 KB e não precisa viajar em cada atualização).
+
+export async function getLocal(): Promise<Local | null> {
+  if (!apiIsConfigured) return local.local;
+  return request<Local | null>('/api/local');
+}
+
+/** Troca a cidade, liga/desliga a flag de feriados, ou os dois. */
+export async function salvarLocal(input: { ibge?: number; feriados?: boolean }): Promise<Local> {
+  if (!apiIsConfigured) {
+    const base = local.local ?? { uf: 'SP', ibge: 0, cidade: 'Exemplo', feriados: true };
+    local.local = { ...base, ...input };
+    return local.local;
+  }
+  return request<Local>('/api/local', { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export async function buscarCidades(texto: string): Promise<Cidade[]> {
+  if (!apiIsConfigured) return [];
+  return request<Cidade[]>(`/api/local/cidades?q=${encodeURIComponent(texto)}`);
+}
+
+export async function getFeriados(de: string, ate: string): Promise<Feriado[]> {
+  if (!apiIsConfigured) return [];
+  return request<Feriado[]>(`/api/feriados?de=${de}&ate=${ate}`);
 }

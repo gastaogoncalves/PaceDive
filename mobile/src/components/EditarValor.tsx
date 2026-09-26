@@ -86,9 +86,11 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
         <View style={styles.grabber} />
         <Txt variant="title">{titulo}</Txt>
 
-        {(campos ?? []).map((c) => (
+        {(campos ?? []).map((c, i) => (
           <Input
             key={c.chave}
+            // Folha de um campo só (o nome, no Perfil): o teclado já abre.
+            autoFocus={i === 0 && (campos ?? []).length === 1}
             label={c.rotulo}
             placeholder={c.placeholder}
             value={valores[c.chave] ?? ''}

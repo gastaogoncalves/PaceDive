@@ -328,3 +328,18 @@ export const timings = pgTable('timings', {
   seconds: integer('seconds').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+// Onde o perfil está, pros feriados do calendário. Uma linha por perfil.
+//
+// Tabela própria, e não colunas em `settings`: as settings são lidas em toda
+// tela, e uma coluna nova ainda não criada no banco derrubaria o app inteiro.
+// Assim, sem a tabela, só os feriados somem (503 tratado em `http.ts`).
+// O nome da cidade não fica aqui: sai do código IBGE, em `lib/feriados.json`.
+export const locations = pgTable('locations', {
+  profileId: integer('profile_id').primaryKey(),
+  uf: varchar('uf', { length: 2 }).notNull(),
+  ibge: integer('ibge').notNull(),
+  // A flag "mostrar feriados" do calendário.
+  holidays: boolean('holidays').notNull().default(true),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});

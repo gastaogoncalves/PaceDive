@@ -115,6 +115,27 @@ contagem), testada em `contador.test`. O cronômetro rodando fica no aparelho
 tabela faltar, a API responde 503 (código 42P01 tratado em `http.ts`) e a
 Rotina esconde a entrada do Contador.
 
+## Feriados (Calendário) e local (Perfil)
+
+Flag "Mostrar feriados" embaixo da grade do calendário; ligar sem local abre
+a folha de escolher cidade (`components/EscolherLocal.tsx`). Local e flag
+ficam na tabela `locations` (uma linha por perfil; `/api/local`), editável
+no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
+
+- Nacionais calculados em `api/src/lib/feriados.ts` (Páscoa + lei; 20/11 só
+  desde 2024), testados contra a base pública de 2010 a 2026. Carnaval,
+  Cinzas e Corpus Christi são "ponto facultativo" — viram feriado onde a
+  cidade decretou. Um feriado por dia, o mais forte vence.
+- Estaduais e municipais: `api/src/lib/feriados.json` (~320 KB, só no
+  servidor), gerado por `scripts/gerarFeriados.ts` a partir de
+  github.com/joaopbini/feriados-brasil (MIT). Vira regra (data fixa ou
+  distância da Páscoa), então vale pra qualquer ano; acerta 99,6% das datas
+  reais de 2024–2025. Atualizar quando a base publicar um ano novo.
+- Grade: feriado = laranja (`primary`), facultativo = cinza (`outline`).
+  Agenda mostra os feriados dos próximos 60 dias.
+- Nome do perfil: edita tocando nele (topo do Perfil); o campo "Nome de
+  exibição" em Ajustes saiu, a pedido do dono.
+
 ## Buscar atualização (Perfil)
 
 O manifesto OTA leva `extra.pacedive = { versao, bytes: {hash: tamanho} }`
@@ -203,6 +224,9 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 
 ## O que falta
 
+0. **PENDENTE DO DONO: SQL da tabela `locations`** no SQL Editor do Neon
+   (feriados/local — publicado na 2.26.0 sem a tabela; aparece sozinho
+   depois). Tirar este item quando ele confirmar.
 0. **Próximo APK** (`npm run apk`, no PC) — sem pressa: leva o fundo
    #F9F9FB da abertura e o `userInterfaceStyle: light`, já no `app.json`.
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.

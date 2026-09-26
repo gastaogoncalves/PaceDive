@@ -14,7 +14,16 @@ import {
   Txt,
 } from '../components';
 import { useResource } from '../data/useResource';
-import { apiIsConfigured, createEvent, deleteEvent, getEvents, updateEvent } from '../data/api';
+import {
+  apiIsConfigured,
+  createEvent,
+  deleteEvent,
+  getEvents,
+  getFeriados,
+  getLocal,
+  salvarLocal,
+  updateEvent,
+} from '../data/api';
 import {
   EVENT_LABEL,
   EVENT_REPEATS,
@@ -26,12 +35,15 @@ import {
   type EventType,
   CORES_DE_EVENTO,
   type CorDeEvento,
+  type Feriado,
+  type Local,
+  TIPO_DE_FERIADO_LABEL,
 } from '../data/types';
 import { radius, spacing, useCores, touch } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, longDate, todayISO, WEEKDAYS_FULL, weekdayIndex } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
-import { Alerta as Alert, Calendario, SeletorDeHora } from '../components';
+import { Alerta as Alert, Calendario, EscolherLocal, SeletorDeHora } from '../components';
 import { expandir, rotuloDeRepeticao } from '../lib/recorrencia';
 import { corDoTipo, corNaTela, corPadraoDoTipo, mesmoTipo, nomeDaCor } from '../lib/coresDeEvento';
 
@@ -49,6 +61,54 @@ export function CalendarioScreen() {
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const hoje = todayISO();
 
+  // Feriados. A flag e a cidade moram no servidor (`/api/local`), então valem
+  // no celular e no site. `indisponivel` = o servidor ainda não tem a tabela:
+  // a flag some em vez de mostrar erro, como o Contador na Rotina.
+  const [local, setLocal] = useState<Local | null>(null);
+  const [estadoLocal, setEstadoLocal] = useState<'carregando' | 'ok' | 'indisponivel'>('carregando');
+  const [pedindoLocal, setPedindoLocal] = useState(false);
+  const [feriados, setFeriados] = useState<Feriado[]>([]);
+  const mostrarFeriados = !!local?.feriados;
+
+  useEffect(() => {
+    getLocal()
+      .then((l) => {
+        setLocal(l);
+        setEstadoLocal('ok');
+      })
+      .catch(() => setEstadoLocal('indisponivel'));
+  }, []);
+
+  useEffect(() => {
+    if (!mostrarFeriados) {
+      setFeriados([]);
+      return;
+    }
+    let valendo = true;
+    getFeriados(addDays(hoje, -60), addDays(hoje, 365))
+      .then((f) => valendo && setFeriados(f))
+      .catch(() => valendo && setFeriados([]));
+    return () => {
+      valendo = false;
+    };
+  }, [mostrarFeriados, local?.ibge, hoje]);
+
+  const feriadoDoDia = useMemo(() => new Map(feriados.map((f) => [f.date, f])), [feriados]);
+
+  async function alternarFeriados() {
+    // Ligar sem cidade: pergunta primeiro. Sem ela, só daria pra mostrar os
+    // nacionais — e os que pegam de surpresa são os da cidade.
+    if (!local) {
+      setPedindoLocal(true);
+      return;
+    }
+    try {
+      setLocal(await salvarLocal({ feriados: !local.feriados }));
+    } catch (e) {
+      Alert.alert('Não consegui mudar', e instanceof Error ? e.message : 'Tente de novo.');
+    }
+  }
+
   // Agrupa por data e joga o passado pro fim, colapsado numa seção só.
   const { futuros, passados } = useMemo(() => {
     // Expande a recorrência antes de listar: "toda semana" tem que aparecer
@@ -62,9 +122,17 @@ export function CalendarioScreen() {
       : ordenado.filter((e) => e.date >= hoje);
     const passados = ordenado.filter((e) => e.date < hoje).reverse();
     const porData = new Map<string, AppEvent[]>();
+    // Na agenda, os feriados dos próximos 60 dias entram entre os
+    // compromissos; os de um ano inteiro encheriam a lista de dias vazios.
+    // Com um dia escolhido, o feriado dele aparece mesmo sem compromisso.
+    for (const f of feriados) {
+      const entra = diaAberto ? f.date === diaAberto : f.date >= hoje && f.date <= addDays(hoje, 60);
+      if (entra) porData.set(f.date, []);
+    }
     for (const e of futuros) porData.set(e.date, [...(porData.get(e.date) ?? []), e]);
-    return { futuros: [...porData.entries()], passados };
-  }, [events, hoje, diaAberto]);
+    const datas = [...porData.entries()].sort(([a], [b]) => a.localeCompare(b));
+    return { futuros: datas, passados };
+  }, [events, hoje, diaAberto, feriados]);
 
   // As cores de cada dia, pro sublinhado do calendário.
   //
@@ -77,8 +145,14 @@ export function CalendarioScreen() {
       const atual = mapa[e.date] ?? [];
       if (!atual.includes(cor)) mapa[e.date] = [...atual, cor];
     }
+    // Feriado: o laranja da marca, antes das cores dos compromissos.
+    // Facultativo fica cinza — é folga pra alguns, dia normal pra outros.
+    for (const f of feriados) {
+      const cor = f.tipo === 'facultativo' ? colors.outline : colors.primary;
+      mapa[f.date] = [cor, ...(mapa[f.date] ?? []).filter((c) => c !== cor)];
+    }
     return mapa;
-  }, [events, colors, hoje]);
+  }, [events, colors, hoje, feriados]);
 
   const remove = useCallback(
     (ev: AppEvent) => {
@@ -163,6 +237,28 @@ export function CalendarioScreen() {
             selecionado={diaAberto}
             onSelecionar={(dia) => setDiaAberto(diaAberto === dia ? null : dia)}
           />
+          {estadoLocal === 'ok' && (
+            <Pressable
+              onPress={alternarFeriados}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: mostrarFeriados }}
+              style={styles.flagFeriados}
+            >
+              <Ionicons
+                name={mostrarFeriados ? 'checkbox' : 'square-outline'}
+                size={20}
+                color={mostrarFeriados ? colors.primary : colors.onSurfaceMuted}
+              />
+              <Txt variant="bodyMedium" style={styles.flex}>
+                Mostrar feriados
+              </Txt>
+              {local && (
+                <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
+                  {local.cidade}, {local.uf}
+                </Txt>
+              )}
+            </Pressable>
+          )}
         </Card>
 
         <Button label="Novo compromisso" icon="add" full onPress={() => setCriando(true)} />
@@ -186,9 +282,31 @@ export function CalendarioScreen() {
             <View key={data} style={styles.group}>
               <SectionLabel>{humanDate(data)}</SectionLabel>
               <Card padded={false}>
+                {feriadoDoDia.get(data) && (
+                  <View style={styles.row}>
+                    <View
+                      style={[
+                        styles.rail,
+                        {
+                          backgroundColor:
+                            feriadoDoDia.get(data)!.tipo === 'facultativo' ? colors.outline : colors.primary,
+                        },
+                      ]}
+                    />
+                    <View style={styles.texts}>
+                      <Txt variant="bodyMedium" numberOfLines={2}>
+                        {feriadoDoDia.get(data)!.nome}
+                      </Txt>
+                      <Txt variant="caption" color={colors.onSurfaceMuted}>
+                        {TIPO_DE_FERIADO_LABEL[feriadoDoDia.get(data)!.tipo]}
+                      </Txt>
+                    </View>
+                    <Ionicons name="flag-outline" size={16} color={colors.onSurfaceMuted} />
+                  </View>
+                )}
                 {itens.map((e, i) => (
                   <View key={e.id}>
-                    {i > 0 && <View style={styles.divider} />}
+                    {(i > 0 || feriadoDoDia.has(data)) && <View style={styles.divider} />}
                     <View style={styles.row}>
                       <View
                         style={[
@@ -252,6 +370,16 @@ export function CalendarioScreen() {
           </View>
         )}
       </Screen>
+
+      <EscolherLocal
+        visivel={pedindoLocal}
+        motivo="Pra mostrar os feriados da sua cidade e do seu estado. Dá pra trocar depois, no Perfil."
+        onFechar={() => setPedindoLocal(false)}
+        onEscolher={async (c) => {
+          setLocal(await salvarLocal({ ibge: c.ibge, feriados: true }));
+          setPedindoLocal(false);
+        }}
+      />
 
       <EventSheet
         visible={criando || editando !== null}
@@ -599,6 +727,13 @@ const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   flex: { flex: 1 },
   group: { gap: spacing.sm },
+  flagFeriados: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: touch.min,
+    marginTop: spacing.sm,
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   rail: { width: 3, alignSelf: 'stretch', borderRadius: 2, minHeight: 36 },
   texts: { flex: 1, gap: 2 },

@@ -322,3 +322,33 @@ export interface Compra {
   total: string | null;
   itens: unknown[];
 }
+
+// Onde o perfil está, pros feriados do calendário. `feriados` é a flag do
+// calendário: mostrar ou não.
+export interface Local {
+  uf: string;
+  ibge: number;
+  cidade: string;
+  feriados: boolean;
+}
+
+export interface Cidade {
+  ibge: number;
+  nome: string;
+  uf: string;
+}
+
+export type TipoDeFeriado = 'nacional' | 'estadual' | 'municipal' | 'facultativo';
+
+export interface Feriado {
+  date: string;
+  nome: string;
+  tipo: TipoDeFeriado;
+}
+
+export const TIPO_DE_FERIADO_LABEL: Record<TipoDeFeriado, string> = {
+  nacional: 'Feriado nacional',
+  estadual: 'Feriado estadual',
+  municipal: 'Feriado municipal',
+  facultativo: 'Ponto facultativo',
+};

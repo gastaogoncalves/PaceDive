@@ -29,19 +29,21 @@ import {
   pedirDigital,
   type EstadoBiometria,
 } from '../lib/biometria';
-import { EditarValor, type CampoEdicao } from '../components';
+import { EditarValor, EscolherLocal, type CampoEdicao } from '../components';
 import { paraCampo, paraNumero } from '../lib/numero';
 import { useResource } from '../data/useResource';
 import {
   definirSalarioMensal,
+  getLocal,
   getSettings,
+  salvarLocal,
   trocarSenha,
   updateSettings,
 } from '../data/api';
 import { useAuth } from '../data/AuthContext';
 import { MEDIA_ATTRIBUTION } from '../data/exercises';
 import { useTema } from '../theme';
-import type { Settings } from '../data/types';
+import type { Local, Settings } from '../data/types';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { money } from '../lib/date';
@@ -55,14 +57,31 @@ export function PerfilScreen() {
   const { profile, sair } = useAuth();
   const { atualizar: atualizarAparencia } = useTema();
   const { data, primeiraCarga, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
-  const [nome, setNome] = useState('');
   const [orcamento, setOrcamento] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState(false);
   const [checando, setChecando] = useState(false);
   const [espelhado, setEspelhado] = useState<string | null>(null);
 
-  // Os campos nascem do que está salvo.
+  // O local dos feriados. `undefined` = o servidor ainda não tem a tabela:
+  // a linha some, como a flag do calendário.
+  const [local, setLocal] = useState<Local | null | undefined>(undefined);
+  const [escolhendoLocal, setEscolhendoLocal] = useState(false);
+  useEffect(() => {
+    getLocal().then(setLocal).catch(() => setLocal(undefined));
+  }, []);
+
+  const [editandoNome, setEditandoNome] = useState<CampoEdicao[] | null>(null);
+
+  async function salvarNome(v: Record<string, string>) {
+    const next = await updateSettings({ displayName: v.nome.trim() });
+    setData(next);
+    // O nome aparece em outras telas (Home): vai pro contexto também.
+    atualizarAparencia({ displayName: next.displayName });
+    setEditandoNome(null);
+  }
+
+  // O campo nasce do que está salvo.
   //
   // Antes eram dois `useState('')` e NADA os preenchia: o nome e o salário
   // iam pro servidor, voltavam em `data` — e os campos continuavam vazios,
@@ -72,14 +91,12 @@ export function PerfilScreen() {
   // A cópia acontece só quando o valor do SERVIDOR muda (carregou, ou você
   // acabou de salvar). Enquanto você digita, `data` não muda — então isto não
   // atropela o que está sendo escrito.
-  const doServidor = `${data.displayName} de ${data.monthlyBudget}`;
-  const jaCopiado = useRef<string | null>(null);
+  const jaCopiado = useRef<number | null>(null);
   useEffect(() => {
-    if (jaCopiado.current === doServidor) return;
-    jaCopiado.current = doServidor;
-    setNome(data.displayName ?? '');
+    if (jaCopiado.current === data.monthlyBudget) return;
+    jaCopiado.current = data.monthlyBudget;
     setOrcamento(data.monthlyBudget > 0 ? paraCampo(data.monthlyBudget) : '');
-  }, [doServidor, data.displayName, data.monthlyBudget]);
+  }, [data.monthlyBudget]);
 
   // Estado da biometria: hardware, cadastro no sistema e preferência do app.
   const [bio, setBio] = useState<EstadoBiometria>({
@@ -146,28 +163,20 @@ A trava não foi ativada.`);
   }
 
   async function salvar() {
-    // Nome e orçamento deixam de ser tudo-ou-nada.
-    //
-    // Antes, um orçamento em branco ou mal formatado abortava a função inteira
-    // — e o NOME não era salvo junto, sem mensagem nenhuma. Você mudava as duas
-    // coisas, tocava em Salvar, e nada acontecia.
-    const patch: { displayName: string; monthlyBudget?: number } = {
-      displayName: nome.trim() || 'Você',
-    };
-
+    // Só o salário: o nome se edita tocando nele, no topo.
     const texto = orcamento.trim();
-    if (texto) {
-      const valor = paraNumero(texto);
-      if (!Number.isFinite(valor) || valor < 0) {
-        setSalvo(false);
-        Alert.alert(
-          'Orçamento inválido',
-          `Não consegui ler "${texto}" como um valor. Use algo como 2.500 ou 2500,00.`,
-        );
-        return;
-      }
-      patch.monthlyBudget = valor;
+    const valor = paraNumero(texto);
+    if (!texto || !Number.isFinite(valor) || valor < 0) {
+      setSalvo(false);
+      Alert.alert(
+        'Salário inválido',
+        texto
+          ? `Não consegui ler "${texto}" como um valor. Use algo como 2.500 ou 2500,00.`
+          : 'Digite o salário, como 2.500 ou 2500,00.',
+      );
+      return;
     }
+    const patch = { monthlyBudget: valor };
 
     setSalvando(true);
     try {
@@ -276,6 +285,11 @@ A trava não foi ativada.`);
         // no campo embaixo. Aqui `data` é a cópia que a própria tela buscou, e
         // `onMudar` continua avisando as duas.
         settings={data}
+        onTocarNome={() =>
+          setEditandoNome([
+            { chave: 'nome', rotulo: 'Nome', valor: data.displayName === 'Você' ? '' : data.displayName, placeholder: 'Seu nome' },
+          ])
+        }
         onMudar={(patch) => {
           // vai pro contexto: a foto e o tema refletem no app inteiro na hora
           atualizarAparencia(patch);
@@ -285,8 +299,6 @@ A trava não foi ativada.`);
 
       <SectionLabel>Ajustes</SectionLabel>
       <Card>
-        <Input label="Nome de exibição" value={nome} onChangeText={setNome} placeholder="Seu nome" />
-        <View style={{ height: spacing.lg }} />
         <Input
           label="Salário mensal (R$)"
           value={orcamento}
@@ -301,6 +313,25 @@ A trava não foi ativada.`);
         />
         <View style={{ height: spacing.lg }} />
         <Button label={salvo ? 'Salvo' : 'Salvar'} icon={salvo ? 'checkmark' : undefined} loading={salvando} full onPress={salvar} />
+        {local !== undefined && (
+          <>
+            <View style={styles.divisor} />
+            <Pressable
+              style={styles.statusRow}
+              onPress={() => setEscolhendoLocal(true)}
+              accessibilityRole="button"
+            >
+              <Ionicons name="location-outline" size={22} color={colors.onSurfaceVariant} style={styles.icone} />
+              <View style={styles.flex}>
+                <Txt variant="bodyMedium">{local ? `${local.cidade}, ${local.uf}` : 'Definir local'}</Txt>
+                <Txt variant="caption" color={colors.onSurfaceMuted}>
+                  Local · define os feriados do calendário
+                </Txt>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceMuted} />
+            </Pressable>
+          </>
+        )}
       </Card>
 
       <SectionLabel>Sessão</SectionLabel>
@@ -396,6 +427,26 @@ A trava não foi ativada.`);
           onPress={checarAtualizacao}
         />
       </Card>
+
+      <EditarValor
+        // Remonta a cada abertura: o campo nasce preenchido com o nome atual.
+        key={editandoNome ? 'nome' : 'fechado'}
+        titulo="Seu nome"
+        campos={editandoNome}
+        onFechar={() => setEditandoNome(null)}
+        onSalvar={salvarNome}
+      />
+
+      <EscolherLocal
+        visivel={escolhendoLocal}
+        onFechar={() => setEscolhendoLocal(false)}
+        onEscolher={async (c) => {
+          // Trocar de cidade não mexe na flag do calendário; a primeira vez
+          // já liga, porque é pra isso que se escolhe a cidade.
+          setLocal(await salvarLocal({ ibge: c.ibge, ...(local ? {} : { feriados: true }) }));
+          setEscolhendoLocal(false);
+        }}
+      />
 
       <EditarValor
         titulo="Trocar senha"

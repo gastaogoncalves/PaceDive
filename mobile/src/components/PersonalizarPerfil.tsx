@@ -17,12 +17,14 @@ import { Alerta as Alert } from './Dialogo';
 interface Props {
   settings: Settings;
   onMudar: (patch: Partial<Settings>) => void;
+  /** Tocar no nome abre a edição dele. */
+  onTocarNome: () => void;
 }
 
 // Foto, cor do nome e tema. A foto é só a URI local da galeria: guardar a
 // imagem inteira no banco custaria megabytes por perfil sem ganho nenhum
 // num app de uso pessoal.
-export function PersonalizarPerfil({ settings, onMudar }: Props) {
+export function PersonalizarPerfil({ settings, onMudar, onTocarNome }: Props) {
   const colors = useCores();
   const { trocarTema, settings: doTema } = useTema();
   const foto = useFotoDePerfil(settings.avatarUri);
@@ -110,14 +112,25 @@ export function PersonalizarPerfil({ settings, onMudar }: Props) {
             </View>
           </Pressable>
 
-          <View style={styles.flex}>
-            <Txt variant="heading" color={corNome} numberOfLines={1}>
-              {settings.displayName || 'Você'}
-            </Txt>
+          {/* O nome se edita ali mesmo, tocando nele. Antes era um campo
+              solto lá embaixo, longe do nome que ele mudava — e quem via
+              "Você" no topo não tinha pista de onde trocar. */}
+          <Pressable
+            onPress={onTocarNome}
+            accessibilityRole="button"
+            accessibilityLabel="Trocar o nome"
+            style={styles.flex}
+          >
+            <View style={styles.linhaNome}>
+              <Txt variant="heading" color={corNome} numberOfLines={1} style={styles.encolhe}>
+                {settings.displayName || 'Você'}
+              </Txt>
+              <Ionicons name="create-outline" size={18} color={colors.onSurfaceMuted} />
+            </View>
             <Txt variant="caption" color={colors.onSurfaceMuted}>
-              Toque na foto pra trocar
+              Toque no nome ou na foto pra trocar
             </Txt>
-          </View>
+          </Pressable>
         </View>
 
         {settings.avatarUri && (
@@ -179,6 +192,8 @@ export function PersonalizarPerfil({ settings, onMudar }: Props) {
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   flex: { flex: 1 },
+  encolhe: { flexShrink: 1 },
+  linhaNome: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: touch.min },
   topo: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   avatarBotao: { width: 68, height: 68 },
   avatar: { width: 68, height: 68, borderRadius: radius.pill },
