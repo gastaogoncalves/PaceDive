@@ -47,6 +47,10 @@ export type FinanceiroStackParamList = {
 export type RootStackParamList = {
   Tabs: undefined;
   Perfil: undefined;
+  // Subtelas do Perfil (pedido do dono: tudo separado, não numa tela só).
+  Personalizacao: undefined;
+  Configuracoes: undefined;
+  Sobre: undefined;
 };
 
 export type RootTabParamList = {

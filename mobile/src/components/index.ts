@@ -29,3 +29,4 @@ export { ComandoDeTreino } from './ComandoDeTreino';
 export { Calendario } from './Calendario';
 export { SeletorDeHora } from './SeletorDeHora';
 export { EscolherLocal } from './EscolherLocal';
+export { LinhaDeAjuste, ListaDeAjustes, IconeNeutro } from './LinhaDeAjuste';

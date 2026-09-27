@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import Svg, { Circle } from 'react-native-svg';
 import { guardarFoto, apagarFoto } from '../data/avatar';
@@ -165,7 +165,9 @@ export function PersonalizarPerfil({ settings, onMudar, onTocarNome, local, sema
           <Txt variant="title" numberOfLines={1} style={styles.encolhe}>
             {settings.displayName || 'Você'}
           </Txt>
-          <Ionicons name="pencil" size={16} color={colors.onSurfaceVariant} />
+          {/* Lápis de traço grosso (MaterialCommunityIcons): o `pencil` do
+              Ionicons é fino demais e o dono achou feio. */}
+          <MaterialCommunityIcons name="pencil" size={20} color={colors.onSurfaceVariant} />
         </Pressable>
 
         {local ? (

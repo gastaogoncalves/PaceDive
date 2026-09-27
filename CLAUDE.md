@@ -155,9 +155,8 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
   o atual vem aberto). "Ver mais · <ano>" soma o **ano** seguinte inteiro
   (só os meses com algo, com o ano como rótulo), até 3 anos à frente. Um mês
   aberto por vez.
-- Nome do perfil: edita tocando nele (topo do Perfil, lápis cheio
-  `pencil` — o fino ficou apagado); o campo "Nome de exibição" em Ajustes saiu, a pedido
-  do dono.
+- Nome do perfil: edita tocando nele (topo do Perfil); o campo "Nome de
+  exibição" em Ajustes saiu, a pedido do dono.
 
 ## Perfil
 
@@ -165,8 +164,13 @@ Topo (`components/PersonalizarPerfil.tsx`): foto dentro de um **anel da
 semana** (treinos da semana ÷ meta = dias do hábito "Academia"), nome com
 lápis, local, e três números (treinos, semanas seguidas, tarefas feitas).
 Depois **Conquistas** (prateleira que rola: a maior feita de cada trilha, em
-laranja, e a próxima, neutra com barra de quanto falta) e **Ajustes/Aplicativo**
-em lista com ícone neutro. Contas puras em `lib/perfil.ts` (`perfil.test`):
+laranja, e a próxima, neutra com barra de quanto falta), um menu **Mais** e
+**Sair**. Os ajustes moram em **subtelas** (pedido do dono: tudo separado),
+registradas no RootStack: `Personalizacao` (tema, salário, local),
+`Configuracoes` (digital, senha) e `Sobre` (versão, buscar atualização,
+créditos das animações). Linhas em `components/LinhaDeAjuste.tsx` (ícone
+neutro). Lápis do nome: `MaterialCommunityIcons` "pencil" (o do Ionicons é
+fino e o dono achou feio). Contas puras em `lib/perfil.ts` (`perfil.test`):
 semana começa no domingo; a sequência só quebra com uma semana inteira sem
 treino. Referência: Nike Run Club (competir consigo mesmo). Tudo sai de dados
 que já existem — sem tabela nova.

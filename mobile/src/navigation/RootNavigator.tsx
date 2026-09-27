@@ -22,6 +22,9 @@ import { GraficoScreen } from '../screens/GraficoScreen';
 import { WishlistScreen } from '../screens/WishlistScreen';
 import { NotasScreen } from '../screens/NotasScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
+import { PersonalizacaoScreen } from '../screens/PersonalizacaoScreen';
+import { ConfiguracoesScreen } from '../screens/ConfiguracoesScreen';
+import { SobreScreen } from '../screens/SobreScreen';
 import { radius, spacing, type, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import type {
@@ -230,6 +233,26 @@ export function RootNavigator() {
             animation: 'slide_from_right',
           }}
         />
+        {(
+          [
+            ['Personalizacao', PersonalizacaoScreen, 'Personalização'],
+            ['Configuracoes', ConfiguracoesScreen, 'Configurações'],
+            ['Sobre', SobreScreen, 'Sobre'],
+          ] as const
+        ).map(([nome, componente, titulo]) => (
+          <RootStack.Screen
+            key={nome}
+            name={nome}
+            component={componente}
+            options={{
+              ...headerOptions,
+              title: titulo,
+              headerRight: undefined,
+              presentation: 'card',
+              animation: 'slide_from_right',
+            }}
+          />
+        ))}
       </RootStack.Navigator>
     </NavigationContainer>
   );
