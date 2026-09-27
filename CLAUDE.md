@@ -158,6 +158,16 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
 - Nome do perfil: edita tocando nele (topo do Perfil); o campo "Nome de
   exibição" em Ajustes saiu, a pedido do dono.
 
+## Ocultar valores (Financeiro)
+
+Olho ao lado do "Saldo do mês", como nos bancos. Fechado, **todo valor em
+dinheiro do app** vira "R$ ••••": `money()` (lib/date) e `curto()`
+(lib/escala, eixos e barras dos gráficos) leem a chave de `lib/privacidade.ts`.
+Os gráficos continuam desenhados, sem número (nem tocando). A chave fica no
+aparelho (cofre) e mora no TemaProvider, que faz o app redesenhar ao trocar.
+Oculto, o saldo perde sinal e cor, e some a proporção "Nx o que entra".
+Valor novo formatado fora de `money`/`curto` escaparia — sempre usar os dois.
+
 ## Perfil
 
 Topo (`components/PersonalizarPerfil.tsx`): foto dentro de um **anel da

@@ -38,7 +38,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import type { FinanceiroStackParamList } from '../navigation/types';
 import { paraNumero, type CampoEdicao } from '../components';
-import { radius, spacing, useCores } from '../theme';
+import { radius, spacing, useCores, useTema } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { money, todayISO } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
@@ -116,6 +116,7 @@ type Props = NativeStackScreenProps<FinanceiroStackParamList, 'FinanceiroHome'>;
 
 export function FinanceiroScreen({ navigation }: Props) {
   const colors = useCores();
+  const { valoresOcultos, alternarValores } = useTema();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [mes, setMes] = useState(mesAtual());
 
@@ -368,11 +369,33 @@ export function FinanceiroScreen({ navigation }: Props) {
 
         {/* ------------------------------------------- a dinâmica do mês */}
         <Card>
-          <Txt variant="caption" color={colors.onSurfaceMuted}>
-            SALDO DO MÊS
-          </Txt>
-          <Txt variant="numericLarge" color={negativo ? colors.danger : colors.success}>
-            {negativo ? '−' : '+'} {money(Math.abs(resumo.saldo))}
+          <View style={styles.linhaSaldo}>
+            <Txt variant="caption" color={colors.onSurfaceMuted}>
+              SALDO DO MÊS
+            </Txt>
+            {/* O olho dos apps de banco: fechado, todo valor do app vira
+                R$ •••• — os gráficos continuam, sem número nenhum. */}
+            <Pressable
+              onPress={alternarValores}
+              hitSlop={14}
+              accessibilityRole="button"
+              accessibilityLabel={valoresOcultos ? 'Mostrar valores' : 'Ocultar valores'}
+            >
+              <Ionicons
+                name={valoresOcultos ? 'eye-off-outline' : 'eye-outline'}
+                size={20}
+                color={colors.onSurfaceVariant}
+              />
+            </Pressable>
+          </View>
+          {/* Oculto, nem o sinal nem a cor aparecem: verde/vermelho já diria
+              se sobrou ou faltou. */}
+          <Txt
+            variant="numericLarge"
+            color={valoresOcultos ? colors.onSurface : negativo ? colors.danger : colors.success}
+          >
+            {valoresOcultos ? '' : negativo ? '− ' : '+ '}
+            {money(Math.abs(resumo.saldo))}
           </Txt>
 
           <View style={styles.fluxo}>
@@ -526,8 +549,10 @@ export function FinanceiroScreen({ navigation }: Props) {
             <View style={styles.flex}>
               <Txt variant="numericLarge">{money(resumo.investido)}</Txt>
               <Txt variant="caption" color={colors.onSurfaceMuted}>
-                {resumo.entradas > 0
-                  ? `${(resumo.investido / resumo.entradas).toFixed(1)}x o que entra por mês`
+                {/* A proporção também entrega o valor (sabendo o salário), então
+                    some junto quando os valores estão ocultos. */}
+                {resumo.entradas > 0 && !valoresOcultos
+                  ? `${(resumo.investido / resumo.entradas).toFixed(1).replace('.', ',')}x o que entra por mês`
                   : 'total aplicado'}
               </Txt>
               {resumo.rendeu > 0 && (
@@ -828,6 +853,7 @@ function LancamentoSheet({
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   flex: { flex: 1 },
+  linhaSaldo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mesTitulo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   mesNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   fluxo: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg },

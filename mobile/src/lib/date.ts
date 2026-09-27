@@ -1,6 +1,8 @@
 // Helpers de data em horário local. Nada de `new Date('2026-09-14')`, que o JS
 // interpreta como UTC e faz o "hoje" virar ontem dependendo do fuso.
 
+import { MASCARA, valoresOcultos } from './privacidade';
+
 export const WEEKDAYS_SHORT = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 export const WEEKDAYS_FULL = [
   'domingo',
@@ -75,8 +77,9 @@ export const isOverdue = (dueDate: string | null, done: boolean) =>
 
 export const isToday = (iso: string | null) => !!iso && iso === todayISO();
 
-/** 1234.5 -> 'R$ 1.234,50' */
+/** 1234.5 -> 'R$ 1.234,50'. Com "ocultar valores" ligado, 'R$ ••••'. */
 export function money(value: number): string {
+  if (valoresOcultos()) return `R$ ${MASCARA}`;
   return value.toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL',

@@ -5,6 +5,8 @@ import { COR_DO_APP } from './marca';
 import { getSettings, updateSettings } from '../data/api';
 import { useAuth } from '../data/AuthContext';
 import type { Settings, Tema } from '../data/types';
+import { chave, gravar, ler } from '../data/cofre';
+import { definirValoresOcultos } from '../lib/privacidade';
 
 /** A onda de cor que atravessa a tela na troca de tema. */
 export interface Revelacao {
@@ -29,6 +31,9 @@ interface Estado {
   cobrir: () => void;
   /** Chamado quando a onda termina de sumir. */
   terminar: () => void;
+  /** "Ocultar valores": todo dinheiro vira R$ •••• (lib/privacidade.ts). */
+  valoresOcultos: boolean;
+  alternarValores: () => void;
 }
 
 const VAZIO: Settings = {
@@ -53,9 +58,27 @@ const Ctx = createContext<Estado | null>(null);
 //   1. a foto de perfil aparecia em umas telas e não em outras, porque cada
 //      cabeçalho buscava as settings por conta própria e em momentos diferentes;
 //   2. o tema claro, que precisa de uma paleta trocável pelo app inteiro.
+const CHAVE_OCULTOS = chave('valoresOcultos');
+
 export function TemaProvider({ children }: { children: React.ReactNode }) {
   const doSistema = useColorScheme();
   const [settings, setSettings] = useState<Settings>(VAZIO);
+
+  // Ocultar valores fica NO APARELHO, como nos bancos: esconder no celular
+  // não esconde no site, e vice-versa. A chave de módulo é acertada aqui,
+  // durante o render, pra valer já neste desenho — e como o valor do
+  // contexto muda, toda tela que usa o tema redesenha junto.
+  const [valoresOcultos, setValoresOcultos] = useState(false);
+  useEffect(() => {
+    ler(CHAVE_OCULTOS).then((v) => setValoresOcultos(v === '1'));
+  }, []);
+  definirValoresOcultos(valoresOcultos);
+  const alternarValores = useCallback(() => {
+    setValoresOcultos((v) => {
+      gravar(CHAVE_OCULTOS, v ? '0' : '1');
+      return !v;
+    });
+  }, []);
 
   const recarregar = useCallback(() => {
     getSettings()
@@ -139,7 +162,18 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider
-      value={{ paleta, settings, atualizar, recarregar, trocarTema, revelacao, cobrir, terminar }}
+      value={{
+        paleta,
+        settings,
+        atualizar,
+        recarregar,
+        trocarTema,
+        revelacao,
+        cobrir,
+        terminar,
+        valoresOcultos,
+        alternarValores,
+      }}
     >
       {children}
     </Ctx.Provider>
