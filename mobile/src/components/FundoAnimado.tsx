@@ -115,8 +115,10 @@ export function FundoAnimado() {
       {/* três camadas em velocidades diferentes: é o descompasso entre elas
           que faz a superfície parecer viva em vez de um bloco deslizando */}
       <Onda cor={colors.primary} opacidade={0.16} alturaBase={H * 0.5} duracaoDeslize={9000} duracaoNivel={7000} atraso={0} />
-      <Onda cor={colors.blue} opacidade={0.13} alturaBase={H * 0.42} duracaoDeslize={13000} duracaoNivel={9000} atraso={900} inverte />
-      <Onda cor={colors.violet} opacidade={0.1} alturaBase={H * 0.34} duracaoDeslize={17000} duracaoNivel={11000} atraso={1800} />
+      {/* Só o laranja da marca tem cor; as outras camadas são neutras —
+          azul e violeta aqui não diziam nada (diretriz: cor com significado). */}
+      <Onda cor={colors.outline} opacidade={0.12} alturaBase={H * 0.42} duracaoDeslize={13000} duracaoNivel={9000} atraso={900} inverte />
+      <Onda cor={colors.outline} opacidade={0.08} alturaBase={H * 0.34} duracaoDeslize={17000} duracaoNivel={11000} atraso={1800} />
 
       {/* véu: segura o contraste do texto por cima de tudo */}
       {/* Da cor do próprio fundo do tema: eram tons fixos da paleta roxa

@@ -5,7 +5,12 @@ import { radius, useCores } from '../theme';
 
 interface Props {
   icon: keyof typeof Ionicons.glyphMap;
-  color: string;
+  /**
+   * Cor de identidade — SÓ quando ela diz algo (entrada verde, gasto
+   * vermelho, a categoria de um item). Sem cor, o ícone é neutro: cinza sobre
+   * cinza claro. Diretriz do dono: cor com significado, nunca pra enfeitar.
+   */
+  color?: string;
   size?: number;
 }
 
@@ -27,15 +32,16 @@ interface Props {
  */
 export function IconBadge({ icon, color, size = 40 }: Props) {
   const colors = useCores();
+  const neutro = color === undefined;
 
   return (
     <View
       style={[
         styles.badge,
-        { width: size, height: size, borderRadius: size * 0.32, backgroundColor: color },
+        { width: size, height: size, borderRadius: size * 0.32, backgroundColor: neutro ? colors.surfaceHigh : color },
       ]}
     >
-      <Ionicons name={icon} size={size * 0.5} color={colors.onIdentity} />
+      <Ionicons name={icon} size={size * 0.5} color={neutro ? colors.onSurfaceVariant : colors.onIdentity} />
     </View>
   );
 }

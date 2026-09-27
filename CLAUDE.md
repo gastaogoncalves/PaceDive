@@ -81,7 +81,12 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   estado, progresso, perigo, categoria — e não serve só pra colorir. Na
   dúvida, neutro (`onSurfaceVariant` sobre `surfaceHigh`). Muitas cores
   juntas pioram a leitura: ícone de linha de ajuste é neutro; laranja =
-  ativo/progresso/conquista; vermelho = perigo ou gasto.
+  ativo/progresso/conquista/ação; vermelho = perigo ou gasto; verde =
+  entrada/feito. `IconBadge` sem `color` é neutro (o padrão); só passe cor
+  quando ela significar algo. Revisão feita no app todo (2.29.3): Patrimônio,
+  Wishlist, Investimentos, Treino, Contador, tipos de bem e ondas do login
+  perderam cor decorativa; ficaram as cores de categoria, dos gráficos
+  (ligam fatia à legenda), entrada/saída e estados.
 - Cores de categoria (`colors.ts`) marcam categoria, nunca viram botão. São
   fixas em `paletas.ts` (azul, verde, petróleo #2A9D8F, violeta, rosa) — o
   dourado que existia ali foi trocado pelo petróleo por ler como âmbar.
@@ -164,7 +169,7 @@ Olho **laranja** no canto direito do cabeçalho de toda tela do Financeiro,
 ao lado da foto (`components/OlhoDosValores.tsx`, `headerRight` do
 FinanceiroStack) — sempre à vista. Ao esconder, pisca e um risco se desenha
 por cima; ao mostrar, o risco recolhe e pisca (Animated, thread nativo). Fechado, **todo valor em
-dinheiro do app** vira "R$ ***,**" (asterisco: a fonte Sora não tem "•" e desenhava quadrados; formato fixo, sem ponto de milhar — escolha do dono — pra não entregar a ordem de grandeza): `money()` (lib/date) e `curto()`
+dinheiro do app** vira "R$ **,**" (simétrico; asterisco: a fonte Sora não tem "•" e desenhava quadrados; formato fixo, sem ponto de milhar — escolha do dono — pra não entregar a ordem de grandeza): `money()` (lib/date) e `curto()`
 (lib/escala, eixos e barras dos gráficos) leem a chave de `lib/privacidade.ts`.
 Os gráficos continuam desenhados, sem número (nem tocando). A chave fica no
 aparelho (cofre) e mora no TemaProvider, que faz o app redesenhar ao trocar.

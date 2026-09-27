@@ -55,7 +55,7 @@ export function ComandoDeTreino({ day, onExercicio }: Props) {
   return (
     <Card>
       <View style={styles.titulo}>
-        <Ionicons name="mic-outline" size={18} color={colors.primary} />
+        <Ionicons name="mic-outline" size={18} color={colors.onSurfaceVariant} />
         <Txt variant="subheading">Falar o exercício</Txt>
       </View>
 

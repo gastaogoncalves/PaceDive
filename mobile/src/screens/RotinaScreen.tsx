@@ -129,7 +129,7 @@ export function RotinaScreen({ navigation }: Props) {
           accessibilityRole="button"
           accessibilityLabel="Abrir treino da academia"
         >
-          <IconBadge icon="barbell-outline" color={colors.pink} size={38} />
+          <IconBadge icon="barbell-outline" size={38} />
           <View style={styles.flex}>
             <Txt variant="bodyMedium">Treino</Txt>
             <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -145,7 +145,7 @@ export function RotinaScreen({ navigation }: Props) {
           accessibilityRole="button"
           accessibilityLabel="Abrir contador de tempo"
         >
-          <IconBadge icon="stopwatch-outline" color={colors.teal} size={38} />
+          <IconBadge icon="stopwatch-outline" size={38} />
           <View style={styles.flex}>
             <Txt variant="bodyMedium">Contador</Txt>
             <Txt variant="caption" color={contando ? colors.primaryText : colors.onSurfaceMuted}>

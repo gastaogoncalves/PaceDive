@@ -29,11 +29,6 @@ import { money } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert } from '../components';
 
-const COR_POR_TIPO = (colors: Paleta): Record<AssetKind, string> => ({
-  imovel: colors.blue,
-  veiculo: colors.teal,
-  outro: colors.violet,
-});
 
 const paraNumero = (s: string) => parseFloat(s.replace(/\./g, '').replace(',', '.'));
 
@@ -127,7 +122,7 @@ export function PatrimonioScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={`Editar ${a.name}`}
                       >
-                        <IconBadge icon={ICONE_POR_TIPO[a.kind]} color={COR_POR_TIPO(colors)[a.kind]} size={40} />
+                        <IconBadge icon={ICONE_POR_TIPO[a.kind]} size={40} />
                         <View style={styles.info}>
                           <Txt variant="subheading" numberOfLines={1}>
                             {a.name}

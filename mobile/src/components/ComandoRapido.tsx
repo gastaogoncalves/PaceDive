@@ -97,7 +97,7 @@ export function ComandoRapido({ onCriado }: Props) {
   return (
     <Card>
       <View style={styles.cabecalho}>
-        <Ionicons name="mic-outline" size={18} color={colors.primary} />
+        <Ionicons name="mic-outline" size={18} color={colors.onSurfaceVariant} />
         <Txt variant="subheading">Comando rápido</Txt>
       </View>
       <Txt variant="caption" color={colors.onSurfaceMuted} style={{ marginBottom: spacing.md }}>

@@ -11,10 +11,10 @@
 let oculto = false;
 
 // Asterisco, não bolinha: a fonte dos números grandes (Sora) não tem o "•" e
-// desenhava quadrados. Formato "***,**" — SEMPRE o mesmo, sem ponto de milhar
+// desenhava quadrados. Formato "**,**" (simétrico, pedido do dono) — SEMPRE o mesmo, sem ponto de milhar
 // (escolha do dono): uma máscara que crescesse com o número entregaria a
 // ordem de grandeza (dezenas, centenas, milhares).
-export const MASCARA = '***,**';
+export const MASCARA = '**,**';
 /** Versão curta, pros eixos e colunas dos gráficos. */
 export const MASCARA_CURTA = '***';
 

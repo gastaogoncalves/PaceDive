@@ -485,7 +485,7 @@ export function FinanceiroScreen({ navigation }: Props) {
             accessibilityRole="button"
             accessibilityLabel="Abrir patrimônio"
           >
-            <IconBadge icon="home" color={colors.blue} size={38} />
+            <IconBadge icon="home" size={38} />
             <View style={styles.flex}>
               <Txt variant="bodyMedium">Patrimônio</Txt>
               <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -505,7 +505,7 @@ export function FinanceiroScreen({ navigation }: Props) {
             accessibilityRole="button"
             accessibilityLabel="Abrir wishlist"
           >
-            <IconBadge icon="bookmark" color={colors.violet} size={38} />
+            <IconBadge icon="bookmark" size={38} />
             <View style={styles.flex}>
               <Txt variant="bodyMedium">Wishlist</Txt>
               <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -529,7 +529,7 @@ export function FinanceiroScreen({ navigation }: Props) {
 
         <Card>
           <View style={styles.investHead}>
-            <IconBadge icon="trending-up" color={colors.green} size={38} />
+            <IconBadge icon="trending-up" size={38} />
             <View style={styles.flex}>
               <Txt variant="numericLarge">{money(resumo.investido)}</Txt>
               <Txt variant="caption" color={colors.onSurfaceMuted}>
