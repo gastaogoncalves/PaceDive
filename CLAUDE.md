@@ -283,3 +283,16 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 5. **Parser do extrato Nubank em PDF** — classificador pronto; parser espera
    um PDF real.
 6. Versão web: offline (service worker) e notificações ainda não existem.
+7. **Galaxy Watch 6 (planejado, não começado)** — relógio é Wear OS: aceita
+   APK próprio por ADB sem Play Store, mas Expo/React Native não gera app de
+   relógio (seria um app pequeno em Kotlin/Compose for Wear OS). Caminho
+   barato primeiro: **Health Connect** no celular (`react-native-health-connect`,
+   exige APK novo) pra ler os treinos que o relógio grava no Samsung Health —
+   conta treino na Rotina/Perfil sozinho. Gym Rats não tem API pública e só
+   sincroniza com Apple Health: não dá pra integrar no Android.
+8. **Amigos (planejado, não começado)** — perfis se adicionam por código;
+   tudo opt-in por item e revogável; o servidor só entrega **percentuais e
+   agregados** (% do salário guardado, média, sequência de treino, divisão da
+   carteira por tipo), nunca valor em R$. Treino compartilhável como cópia.
+   Tabelas novas: `friendships` (pedido/aceite/bloqueio) e `shares` (o que
+   cada um mostra). Ranking só entre amigos.
