@@ -132,7 +132,7 @@ fun habitosDeHoje(habitos: List<Habito>, hoje: LocalDate): List<Habito> {
 // ---------------------------------------------------------------- valores
 
 /** Mesma máscara do celular: formato fixo, pra não entregar a ordem de grandeza. */
-const val MASCARA = "R$ *.***,**"
+const val MASCARA = "R$ ***,**"
 
 fun dinheiro(valor: Double, oculto: Boolean): String {
     if (oculto) return MASCARA

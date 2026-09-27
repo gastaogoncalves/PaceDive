@@ -116,7 +116,7 @@ type Props = NativeStackScreenProps<FinanceiroStackParamList, 'FinanceiroHome'>;
 
 export function FinanceiroScreen({ navigation }: Props) {
   const colors = useCores();
-  const { valoresOcultos, alternarValores } = useTema();
+  const { valoresOcultos } = useTema();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [mes, setMes] = useState(mesAtual());
 
@@ -369,25 +369,9 @@ export function FinanceiroScreen({ navigation }: Props) {
 
         {/* ------------------------------------------- a dinâmica do mês */}
         <Card>
-          <View style={styles.linhaSaldo}>
-            <Txt variant="caption" color={colors.onSurfaceMuted}>
-              SALDO DO MÊS
-            </Txt>
-            {/* O olho dos apps de banco: fechado, todo valor do app vira
-                R$ •••• — os gráficos continuam, sem número nenhum. */}
-            <Pressable
-              onPress={alternarValores}
-              hitSlop={14}
-              accessibilityRole="button"
-              accessibilityLabel={valoresOcultos ? 'Mostrar valores' : 'Ocultar valores'}
-            >
-              <Ionicons
-                name={valoresOcultos ? 'eye-off-outline' : 'eye-outline'}
-                size={20}
-                color={colors.onSurfaceVariant}
-              />
-            </Pressable>
-          </View>
+          <Txt variant="caption" color={colors.onSurfaceMuted}>
+            SALDO DO MÊS
+          </Txt>
           {/* Oculto, nem o sinal nem a cor aparecem: verde/vermelho já diria
               se sobrou ou faltou. */}
           <Txt
@@ -853,7 +837,6 @@ function LancamentoSheet({
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   flex: { flex: 1 },
-  linhaSaldo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mesTitulo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   mesNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   fluxo: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg },

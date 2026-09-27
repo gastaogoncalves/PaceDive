@@ -77,7 +77,7 @@ export const isOverdue = (dueDate: string | null, done: boolean) =>
 
 export const isToday = (iso: string | null) => !!iso && iso === todayISO();
 
-/** 1234.5 -> 'R$ 1.234,50'. Com "ocultar valores" ligado, 'R$ *.***,**'. */
+/** 1234.5 -> 'R$ 1.234,50'. Com "ocultar valores" ligado, 'R$ ***,**'. */
 export function money(value: number): string {
   if (valoresOcultos()) return `R$ ${MASCARA}`;
   return value.toLocaleString('pt-BR', {

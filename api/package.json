@@ -25,7 +25,8 @@
     "test:nfce-parser": "tsx src/lib/__tests__/nfceParser.test.ts",
     "ota": "tsx scripts/publicarOta.ts",
     "web": "tsx scripts/publicarWeb.ts",
-    "apk": "tsx scripts/publicarApk.ts"
+    "apk": "tsx scripts/publicarApk.ts",
+    "relogio": "tsx scripts/instalarRelogio.ts"
   },
   "dependencies": {
     "@neon/config": "^1.4.2",

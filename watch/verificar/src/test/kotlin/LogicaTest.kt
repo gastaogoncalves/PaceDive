@@ -65,7 +65,7 @@ class LogicaTest {
 
     @Test fun `dinheiro e mascara`() {
         assertEquals("R$ 1.234,50", dinheiro(1234.5, false))
-        assertEquals("R$ *.***,**", dinheiro(1234.5, true))
+        assertEquals("R$ ***,**", dinheiro(1234.5, true))
         assertEquals("1:00", relogio(60))
         assertEquals("0:07", relogio(7))
         assertEquals("0:00", relogio(-3))
