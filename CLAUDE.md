@@ -161,7 +161,7 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
 ## Ocultar valores (Financeiro)
 
 Olho ao lado do "Saldo do mês", como nos bancos. Fechado, **todo valor em
-dinheiro do app** vira "R$ ••••": `money()` (lib/date) e `curto()`
+dinheiro do app** vira "R$ *.***,**" (asterisco: a fonte Sora não tem "•" e desenhava quadrados; formato fixo pra não entregar a ordem de grandeza): `money()` (lib/date) e `curto()`
 (lib/escala, eixos e barras dos gráficos) leem a chave de `lib/privacidade.ts`.
 Os gráficos continuam desenhados, sem número (nem tocando). A chave fica no
 aparelho (cofre) e mora no TemaProvider, que faz o app redesenhar ao trocar.

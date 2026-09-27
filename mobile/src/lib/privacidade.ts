@@ -10,7 +10,13 @@
 
 let oculto = false;
 
-export const MASCARA = '••••';
+// Asterisco, não bolinha: a fonte dos números grandes (Sora) não tem o "•" e
+// desenhava quadrados. E o desenho é de um valor de verdade ("*.***,**"),
+// SEMPRE o mesmo — uma máscara que crescesse com o número entregaria a ordem
+// de grandeza (dezenas, centenas, milhares).
+export const MASCARA = '*.***,**';
+/** Versão curta, pros eixos e colunas dos gráficos. */
+export const MASCARA_CURTA = '***';
 
 export function definirValoresOcultos(v: boolean): void {
   oculto = v;

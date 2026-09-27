@@ -5,7 +5,7 @@
 // zero), e é a única que dá pra testar sozinha. Enquanto morava dentro do
 // .tsx, nenhum teste conseguia importá-la sem arrastar o React Native junto.
 
-import { MASCARA, valoresOcultos } from './privacidade';
+import { MASCARA_CURTA, valoresOcultos } from './privacidade';
 
 /** Espaço reservado dentro do desenho, em pixels. */
 export const EIXO_LARGURA = 40; // faixa dos números do eixo Y
@@ -65,7 +65,7 @@ export function escala(valores: number[], altura: number) {
 /** 1234 -> "1,2 mil"; 950 -> "950". Eixo com seis dígitos não cabe. */
 export function curto(n: number): string {
   // Com "ocultar valores" ligado, os números dos eixos e das barras somem.
-  if (valoresOcultos()) return MASCARA;
+  if (valoresOcultos()) return MASCARA_CURTA;
   if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',')} mi`;
   if (Math.abs(n) >= 1000) {
     const mil = n / 1000;
