@@ -43,30 +43,19 @@ export function decorrido(c: Cronometro, agora: number): number {
 }
 
 /**
- * Relógio do cronômetro, com milésimos: "0:07,123", "12:34,560",
- * "1:02:03,004". Vírgula decimal, como se escreve em português.
+ * Relógio do cronômetro: "00:03:27" — horas, minutos e segundos, sempre com
+ * dois dígitos (pedido do dono). Os milésimos são medidos e guardados
+ * (`millis`), mas não aparecem: ele preferiu o formato limpo.
  */
 export function formatarRelogio(ms: number): string {
-  const inteiro = Math.floor(Math.max(0, ms));
-  const total = Math.floor(inteiro / 1000);
-  const mil = String(inteiro % 1000).padStart(3, '0');
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
+  const total = Math.floor(Math.max(0, ms) / 1000);
   const dois = (n: number) => String(n).padStart(2, '0');
-  return h > 0 ? `${h}:${dois(m)}:${dois(s)},${mil}` : `${m}:${dois(s)},${mil}`;
+  return `${dois(Math.floor(total / 3600))}:${dois(Math.floor((total % 3600) / 60))}:${dois(total % 60)}`;
 }
 
-/**
- * Duração de uma medição, também com milésimos (pedido do dono): "45,123 s"
- * abaixo de um minuto; daí pra cima, o mesmo formato do relógio.
- */
+/** Duração de uma medição: o mesmo formato do relógio. */
 export function formatarDuracao(ms: number): string {
-  const inteiro = Math.floor(Math.max(0, ms));
-  if (inteiro < 60_000) {
-    return `${Math.floor(inteiro / 1000)},${String(inteiro % 1000).padStart(3, '0')} s`;
-  }
-  return formatarRelogio(inteiro);
+  return formatarRelogio(ms);
 }
 
 export interface Registro {

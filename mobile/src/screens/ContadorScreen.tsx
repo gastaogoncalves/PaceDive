@@ -66,19 +66,14 @@ export function ContadorScreen() {
   }, []);
 
   // O relógio só redesenha; quem sabe o tempo são as marcas no cronômetro.
-  // Com milésimos na tela, redesenha a cada quadro (requestAnimationFrame,
-  // ~60 por segundo) — o intervalo de 250 ms de antes faria os milésimos
-  // pularem de 250 em 250. Só enquanto roda: parado, não gasta nada.
+  // A tela mostra segundos, então 4 redesenhos por segundo bastam pra virada
+  // do segundo não atrasar; a medição salva continua exata em ms.
   const rodando = crono !== null && crono.rodandoDesde !== null;
   useEffect(() => {
     if (!rodando) return;
-    let quadro = 0;
-    const redesenhar = () => {
-      setAgora(Date.now());
-      quadro = requestAnimationFrame(redesenhar);
-    };
-    quadro = requestAnimationFrame(redesenhar);
-    return () => cancelAnimationFrame(quadro);
+    setAgora(Date.now());
+    const id = setInterval(() => setAgora(Date.now()), 250);
+    return () => clearInterval(id);
   }, [rodando]);
 
   const resumos = useMemo(() => resumir(registros), [registros]);
@@ -185,8 +180,7 @@ export function ContadorScreen() {
       )}
 
       <Card>
-        {/* Com milésimos, "1:02:03,456" passa da largura da tela no tamanho
-            grande: encolhe pra caber numa linha em vez de quebrar. */}
+        {/* Encolhe pra caber numa linha em qualquer tela, em vez de quebrar. */}
         <Txt
           variant="cronometro"
           center

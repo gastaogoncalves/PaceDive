@@ -46,13 +46,11 @@ console.log('--- cronômetro ---');
 }
 
 console.log('\n--- formatos ---');
-igual(formatarRelogio(7 * S + 123), '0:07,123', 'segundos com milésimos');
-igual(formatarRelogio(12 * MIN + 34 * S + 56), '12:34,056', 'milésimos com zero à esquerda');
-igual(formatarRelogio(3723 * S + 4), '1:02:03,004', 'horas');
-igual(formatarRelogio(-5), '0:00,000', 'negativo vira zero');
-igual(formatarRelogio(999.9), '0:00,999', 'fração de ms é cortada, não arredondada pra cima');
-igual(formatarDuracao(45 * S + 123), '45,123 s', 'curto em segundos, com milésimos');
-igual(formatarDuracao(23 * MIN + 10 * S + 5), '23:10,005', 'minutos no formato do relógio');
+igual(formatarRelogio(7 * S + 123), '00:00:07', 'segundos, milésimos não aparecem');
+igual(formatarRelogio(3 * MIN + 27 * S + 999), '00:03:27', 'não arredonda pra cima');
+igual(formatarRelogio(3723 * S), '01:02:03', 'horas com dois dígitos');
+igual(formatarRelogio(-5), '00:00:00', 'negativo vira zero');
+igual(formatarDuracao(23 * MIN + 10 * S + 5), '00:23:10', 'duração no mesmo formato');
 igual(duracaoEmMs({ seconds: 3, millis: 2_845 }), 2_845, 'usa o tempo exato quando existe');
 igual(duracaoEmMs({ seconds: 3, millis: null }), 3_000, 'medição antiga vale pelos segundos');
 

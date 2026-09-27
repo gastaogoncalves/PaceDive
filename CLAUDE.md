@@ -112,9 +112,9 @@ Mede quanto tempo leva ir a um lugar ou fazer algo. Lógica pura em
 `lib/contador.ts` (marcas de tempo, não tique: fechar o app não para a
 contagem), testada em `contador.test`. O cronômetro rodando fica no aparelho
 (`data/cronometroSalvo.ts`, via cofre); a medição salva vai pra tabela
-`timings` (`/api/timings`). Conta **milésimos** (pedido do dono): o relógio
-redesenha por `requestAnimationFrame` só enquanto roda, mostra "0:07,123", e
-a medição guarda `millis` (exato) além de `seconds` (arredondado, mín. 1);
+`timings` (`/api/timings`). Formato **00:03:27** (HH:MM:SS, dois dígitos,
+escolha do dono — ele viu com milésimos e preferiu sem). Mede em ms: a
+medição guarda `millis` (exato) além de `seconds` (arredondado, mín. 1);
 medições antigas sem `millis` valem pelos segundos (`duracaoEmMs`). Se uma
 tabela ou coluna faltar, a API responde 503 (42P01/42703 em `http.ts`). A entrada do Contador na Rotina aparece
 **sempre** (antes se escondia sem aviso e o dono achou que não existia); a
@@ -241,11 +241,6 @@ vermelho no commit = algo quebrou. Com banco (só local, `DATABASE_URL`):
 pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 
 ## O que falta
-
-0. **PENDENTE DO DONO: SQL da coluna `timings.millis`** no SQL Editor do Neon
-   (`ALTER TABLE "timings" ADD COLUMN IF NOT EXISTS "millis" integer;`,
-   depois do `CREATE TABLE` da `timings` se ela ainda não existir). Sem ela
-   o Contador mostra o aviso de 503. Tirar este item quando ele confirmar.
 
 0. **Próximo APK** (`npm run apk`, no PC) — sem pressa: leva o fundo
    #F9F9FB da abertura e o `userInterfaceStyle: light`, já no `app.json`.
