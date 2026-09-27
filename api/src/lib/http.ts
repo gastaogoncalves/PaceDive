@@ -9,6 +9,9 @@ export class BadRequest extends Error {}
 /** 401: quem está pedindo não provou quem é. O app reage mandando entrar de novo. */
 export class Unauthorized extends Error {}
 
+/** 403: sabemos quem é, mas isso ele não pode (ex.: a sessão do relógio). */
+export class Proibido extends Error {}
+
 type Handler<C> = (req: NextRequest, ctx: C) => Promise<NextResponse>;
 
 /** Envolve o handler com auth + tratamento de erro. */
@@ -37,6 +40,9 @@ export function route<C>(handler: Handler<C>): Handler<C> {
       }
       if (e instanceof Unauthorized) {
         return NextResponse.json({ error: e.message }, { status: 401 });
+      }
+      if (e instanceof Proibido) {
+        return NextResponse.json({ error: e.message }, { status: 403 });
       }
 
       // Erro de ENTRADA que só o banco sabe detectar vira 400 com recado.

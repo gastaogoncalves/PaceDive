@@ -1,9 +1,13 @@
 import { NextRequest } from 'next/server';
 import { and, eq, gt } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { profileSessions } from '@/db/schema';
+import { profileSessions, watchSessions } from '@/db/schema';
 import { hashToken } from './password';
-import { Unauthorized } from './http';
+import { Proibido, Unauthorized } from './http';
+import { relogioPode } from './relogio';
+
+/** Token de sessão do relógio começa assim — o resto é igual ao do celular. */
+export const PREFIXO_RELOGIO = 'rel_';
 
 // Quem é o dono desta requisição.
 //
@@ -20,6 +24,25 @@ import { Unauthorized } from './http';
 export async function currentProfileId(req: NextRequest): Promise<number> {
   const token = req.headers.get('x-profile-token');
   if (!token) throw new Unauthorized('faça login para continuar');
+
+  // Sessão do relógio: tabela própria e só o que está em `relogio.ts`.
+  //
+  // O prefixo decide a tabela ANTES de consultar: assim um token de celular
+  // vencido nunca toca a tabela do relógio (que pode nem existir ainda no
+  // banco) e segue dando o 401 de sempre.
+  if (token.startsWith(PREFIXO_RELOGIO)) {
+    const [doRelogio] = await getDb()
+      .select()
+      .from(watchSessions)
+      .where(
+        and(eq(watchSessions.tokenHash, await hashToken(token)), gt(watchSessions.expiresAt, new Date())),
+      );
+    if (!doRelogio) throw new Unauthorized('relógio desconectado — pareie de novo pelo celular');
+    if (!relogioPode(req.method, new URL(req.url).pathname)) {
+      throw new Proibido('isso não dá pra fazer pelo relógio');
+    }
+    return doRelogio.profileId;
+  }
 
   const [sessao] = await getDb()
     .select()

@@ -185,6 +185,33 @@ semana começa no domingo; a sequência só quebra com uma semana inteira sem
 treino. Referência: Nike Run Club (competir consigo mesmo). Tudo sai de dados
 que já existem — sem tabela nova.
 
+## App do relógio (Galaxy Watch) — `watch/`
+
+App nativo Wear OS (Kotlin + Compose for Wear OS 1.4), pacote
+`com.gat.pacedive`, fala **direto com a API** (sem app ponte). Não é OTA:
+cada mudança = APK novo instalado no relógio (instruções em
+`watch/LEIA-ME.md`). O GitHub Actions compila (`relogio` em conferir.yml) e
+publica o APK de teste em Artifacts — a nuvem do Claude não tem Android SDK
+(dl.google.com bloqueado) e só compila/testa a lógica pura (`watch/verificar`,
+`./gradlew test`).
+
+- **Login único**: sem senha no relógio. Celular (Perfil → Configurações →
+  Conectar relógio) pede `POST /api/relogio/codigo` (6 dígitos, 5 min, uso
+  único, hash); relógio troca em `POST /api/relogio/parear` (rota de entrada,
+  trava por endereço) por um token `rel_…` guardado criptografado. Tabelas
+  `watch_codes` e `watch_sessions`. A sessão do relógio é **restrita** à
+  lista de `api/src/lib/relogio.ts` (`relogio.test`); rota nova nasce
+  proibida (403). Trocar senha e "desconectar" no celular derrubam o relógio.
+- Telas: carrossel de ícones grandes (Rotina · Treino · **Home** · Financeiro
+  · Notas; vizinho aparece pequeno na borda, dois pra lá some — `aparencia()`
+  em `logica/Logica.kt`), moldura passa página e rola listas. Treino: iniciar
+  → exercício (GIF, "Série feita") → descanso 1:00 (vibra, tela acesa) →
+  finalizar (`POST /api/workout/logs`, conta o dia). Financeiro começa com
+  valores escondidos. Regras copiadas do celular (sugestão de treino,
+  repetição de evento, máscara): mudou lá, muda em `logica/`.
+- Acessibilidade primeiro: alvos ≥ 48dp (ícones 96dp, teclas 52dp), texto em
+  sp, fundo preto, nomes pro TalkBack, vibração nas ações.
+
 ## Buscar atualização (Perfil)
 
 O manifesto OTA leva `extra.pacedive = { versao, bytes: {hash: tamanho} }`
@@ -273,6 +300,9 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 
 ## O que falta
 
+0. **PENDENTE DO DONO: SQL das tabelas do relógio** (`watch_codes`,
+   `watch_sessions`) no SQL Editor do Neon. Sem elas, a seção Relógio some
+   em Configurações. Tirar quando ele confirmar.
 0. **Próximo APK** (`npm run apk`, no PC) — sem pressa: leva o fundo
    #F9F9FB da abertura e o `userInterfaceStyle: light`, já no `app.json`.
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.
@@ -283,20 +313,9 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 5. **Parser do extrato Nubank em PDF** — classificador pronto; parser espera
    um PDF real.
 6. Versão web: offline (service worker) e notificações ainda não existem.
-7. **App do Galaxy Watch 6 (planejado, não começado)** — o que o dono quer:
-   ver o treino do PaceDive no relógio, iniciar o treino por lá (conta o dia
-   na Rotina/Perfil), marcar exercício feito, ver a animação do exercício
-   (mesmos GIFs, URL pública em `data/exercises.ts`) e timer de descanso
-   (1 min, vibra). Caminho: app **nativo Wear OS em Kotlin + Compose for Wear
-   OS** numa pasta `watch/` (Expo não gera app de relógio). Fala **direto com
-   a API** pela internet do relógio (o celular empresta via Bluetooth).
-   Pareamento: código de 6 dígitos no Perfil → Configurações → "Conectar
-   relógio"; o servidor dá ao relógio um token **só de treino** (lê treino,
-   registra treino), revogável. Fases: (1) parear + treino do dia + marcar
-   feito + descanso + finalizar; (2) GIFs, batimento (Health Services), tile
-   na tela do relógio; (3) gravar a sessão no Samsung Health via Health
-   Connect. Build e instalação (ADB por Wi-Fi) só no PC do dono; mudança no
-   relógio não vai por OTA.
+7. **App do relógio — próximas fases**: batimento cardíaco (Health
+   Services), atalho na tela do relógio (tile), gravar a sessão no Samsung
+   Health via Health Connect.
 8. **Hub de amigos (planejado, não começado)** — foco em **academia** e no
    que vier pro app (finanças ficam em segundo plano). Aba própria "Amigos":
    adicionar por código; **feed de conquistas** (sequência, treinos,

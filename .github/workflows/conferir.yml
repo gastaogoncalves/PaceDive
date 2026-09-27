@@ -32,3 +32,28 @@ jobs:
         working-directory: api
       - run: npm test
         working-directory: api
+
+  # O app do relógio (watch/). O GitHub já tem o Android SDK, então aqui ele
+  # compila de verdade — na nuvem do Claude isso não dá (sem o SDK). O APK de
+  # teste fica pra baixar na página da execução (Artifacts).
+  relogio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Lógica do relógio (testes)
+        run: ./gradlew test --no-daemon
+        working-directory: watch/verificar
+      - name: App do relógio (APK)
+        run: ./gradlew assembleDebug --no-daemon
+        working-directory: watch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pacedive-relogio
+          path: watch/app/build/outputs/apk/debug/*.apk
+          retention-days: 30

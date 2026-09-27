@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Switch } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { SecurityLevel } from 'expo-local-authentication';
 import { EditarValor, ListaDeAjustes, LinhaDeAjuste, Screen, SectionLabel, Txt, type CampoEdicao } from '../components';
 import {
@@ -9,8 +9,9 @@ import {
   pedirDigital,
   type EstadoBiometria,
 } from '../lib/biometria';
-import { trocarSenha } from '../data/api';
-import { useCores } from '../theme';
+import { desconectarRelogios, gerarCodigoDoRelogio, getRelogios, trocarSenha } from '../data/api';
+import { Button } from '../components';
+import { radius, spacing, useCores } from '../theme';
 import { Alerta as Alert } from '../components';
 
 // Perfil → Configurações: o que protege a conta — digital e senha.
@@ -33,6 +34,66 @@ export function ConfiguracoesScreen() {
   }, []);
 
   const [trocando, setTrocando] = useState<CampoEdicao[] | null>(null);
+
+  // Relógio: quantos estão conectados (null = servidor ainda sem a tabela,
+  // e a seção some) e o código aberto na tela, quando houver.
+  const [relogios, setRelogios] = useState<number | null>(null);
+  const [codigo, setCodigo] = useState<{ codigo: string; expiraEm: string } | null>(null);
+  const [agora, setAgora] = useState(Date.now());
+  const contarRelogios = useCallback(() => {
+    getRelogios()
+      .then((r) => setRelogios(r.length))
+      .catch(() => setRelogios(null));
+  }, []);
+  useEffect(contarRelogios, [contarRelogios]);
+
+  // Enquanto o código está na tela: relógio de segundos pro "vale por mais
+  // 4:32", e a contagem de relógios se atualiza sozinha quando o pareamento
+  // acontece do outro lado.
+  useEffect(() => {
+    if (!codigo) return;
+    const t = setInterval(() => setAgora(Date.now()), 1000);
+    const c = setInterval(contarRelogios, 3000);
+    return () => {
+      clearInterval(t);
+      clearInterval(c);
+    };
+  }, [codigo, contarRelogios]);
+
+  // Pareou do outro lado (subiu a contagem com o código na tela): fecha e avisa.
+  const [antes, setAntes] = useState(0);
+  useEffect(() => {
+    if (codigo && relogios !== null && relogios > antes) {
+      setCodigo(null);
+      Alert.alert('Relógio conectado', 'Pronto: o PaceDive já abre no relógio.');
+    }
+  }, [codigo, relogios, antes]);
+
+  async function conectarRelogio() {
+    try {
+      setAntes(relogios ?? 0);
+      setCodigo(await gerarCodigoDoRelogio());
+      setAgora(Date.now());
+    } catch (e) {
+      Alert.alert('Não consegui gerar o código', e instanceof Error ? e.message : 'Tente de novo.');
+    }
+  }
+
+  function desconectar() {
+    Alert.alert('Desconectar relógio?', 'O relógio sai da sua conta e precisa ser pareado de novo.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Desconectar',
+        style: 'destructive',
+        onPress: async () => {
+          await desconectarRelogios().catch(() => {});
+          contarRelogios();
+        },
+      },
+    ]);
+  }
+
+  const restante = codigo ? Math.max(0, Math.round((Date.parse(codigo.expiraEm) - agora) / 1000)) : 0;
 
   const abrirTrocaDeSenha = () =>
     setTrocando([
@@ -125,7 +186,71 @@ A trava não foi ativada.`);
         </Txt>
       )}
 
+      {relogios !== null && (
+        <>
+          <SectionLabel>Relógio</SectionLabel>
+          <ListaDeAjustes>
+            <LinhaDeAjuste
+              icone="watch-outline"
+              titulo="Conectar relógio"
+              legenda="Galaxy Watch: mostra um código pra digitar nele"
+              onPress={conectarRelogio}
+            />
+            {relogios > 0 && (
+              <LinhaDeAjuste
+                icone="close-circle-outline"
+                titulo={relogios === 1 ? '1 relógio conectado' : `${relogios} relógios conectados`}
+                legenda="Tocar desconecta"
+                onPress={desconectar}
+                perigo
+              />
+            )}
+          </ListaDeAjustes>
+        </>
+      )}
+
+      {/* O código grande, com quanto tempo ainda vale. Some sozinho quando o
+          relógio parear (a contagem de conectados sobe). */}
+      <Modal visible={codigo !== null} transparent animationType="fade" onRequestClose={() => setCodigo(null)}>
+        <Pressable style={[styles.veu, { backgroundColor: colors.scrim }]} onPress={() => setCodigo(null)} />
+        <View style={[styles.folha, { backgroundColor: colors.surfaceHighest }]}>
+          <Txt variant="title" center>
+            Código do relógio
+          </Txt>
+          <Txt variant="callout" center color={colors.onSurfaceVariant}>
+            No relógio, abra o PaceDive e digite:
+          </Txt>
+          <Txt variant="cronometro" center accessibilityLabel={`Código ${codigo?.codigo.split('').join(' ')}`}>
+            {codigo ? `${codigo.codigo.slice(0, 3)} ${codigo.codigo.slice(3)}` : ''}
+          </Txt>
+          <Txt variant="caption" center color={restante > 0 ? colors.onSurfaceMuted : colors.danger}>
+            {restante > 0
+              ? `Vale por mais ${Math.floor(restante / 60)}:${String(restante % 60).padStart(2, '0')} · uma vez só`
+              : 'Venceu — gere outro'}
+          </Txt>
+          <Button
+            label={restante > 0 ? 'Fechar' : 'Gerar outro'}
+            variant={restante > 0 ? 'secondary' : 'primary'}
+            full
+            onPress={restante > 0 ? () => setCodigo(null) : conectarRelogio}
+          />
+        </View>
+      </Modal>
+
       <EditarValor titulo="Trocar senha" campos={trocando} onFechar={() => setTrocando(null)} onSalvar={salvarSenha} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  veu: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  folha: {
+    position: 'absolute',
+    left: spacing.lg,
+    right: spacing.lg,
+    top: '28%',
+    borderRadius: radius.xxl,
+    padding: spacing.xl,
+    gap: spacing.md,
+  },
+});

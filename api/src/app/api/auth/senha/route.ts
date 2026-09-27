@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { and, eq, ne } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { profiles, profileSessions } from '@/db/schema';
+import { profiles, profileSessions, watchSessions } from '@/db/schema';
 import { BadRequest, readJson, route, str, Unauthorized } from '@/lib/http';
 import { hashPassword, hashToken, validarSenha, verifyPassword } from '@/lib/password';
 import { currentProfileId } from '@/lib/profile';
@@ -50,6 +50,12 @@ export const POST = route(async (req) => {
   await db
     .delete(profileSessions)
     .where(and(eq(profileSessions.profileId, profileId), ne(profileSessions.tokenHash, hashAtual)));
+  // Relógios também saem: senha trocada é sinal de que algo pode ter vazado.
+  // (Sem a tabela ainda criada no banco, segue sem erro.)
+  await db
+    .delete(watchSessions)
+    .where(eq(watchSessions.profileId, profileId))
+    .catch(() => {});
 
   return NextResponse.json({ ok: true });
 });

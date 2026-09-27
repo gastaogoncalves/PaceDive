@@ -1062,3 +1062,20 @@ export async function getFeriados(de: string, ate: string): Promise<Feriado[]> {
   if (!apiIsConfigured) return [];
   return request<Feriado[]>(`/api/feriados?de=${de}&ate=${ate}`);
 }
+
+// -------------------------------------------------------------------- relógio
+// Parear o relógio: o celular gera o código; o relógio troca por uma sessão
+// restrita do mesmo perfil (api/src/lib/relogio.ts diz o que ela pode).
+
+export async function gerarCodigoDoRelogio(): Promise<{ codigo: string; expiraEm: string }> {
+  return request('/api/relogio/codigo', { method: 'POST', body: '{}' });
+}
+
+export async function getRelogios(): Promise<{ desde: string }[]> {
+  if (!apiIsConfigured) return [];
+  return request('/api/relogio');
+}
+
+export async function desconectarRelogios(): Promise<void> {
+  await request('/api/relogio', { method: 'DELETE' });
+}

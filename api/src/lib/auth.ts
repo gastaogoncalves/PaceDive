@@ -33,7 +33,9 @@ import { currentProfileId } from './profile';
  * - logout: só apaga a sessão cujo token veio junto;
  * - profiles: o primeiro perfil é livre, o resto exige sessão, e a listagem
  *   sem sessão não entrega nome nenhum;
- * - app/version: número de versão, nada pessoal.
+ * - app/version: número de versão, nada pessoal;
+ * - relogio/parear: troca um código de 6 dígitos (5 min, uso único, com trava
+ *   por endereço) por uma sessão RESTRITA do relógio.
  */
 const ROTAS_DE_ENTRADA = new Set([
   '/api/auth/login',
@@ -42,6 +44,7 @@ const ROTAS_DE_ENTRADA = new Set([
   '/api/auth/logout',
   '/api/profiles',
   '/api/app/version',
+  '/api/relogio/parear',
 ]);
 
 export async function requireApiKey(req: NextRequest): Promise<NextResponse | null> {

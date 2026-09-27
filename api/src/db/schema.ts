@@ -346,3 +346,22 @@ export const locations = pgTable('locations', {
   holidays: boolean('holidays').notNull().default(true),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
+
+// Relógio (app do Galaxy Watch). Ele não tem login próprio: o celular, já
+// logado, gera um código de 6 dígitos e o relógio troca esse código por uma
+// sessão do MESMO perfil. Código: vale 5 minutos, uma vez só, guardado em hash.
+export const watchCodes = pgTable('watch_codes', {
+  codeHash: varchar('code_hash', { length: 64 }).primaryKey(),
+  profileId: integer('profile_id').notNull(),
+  expiresAt: timestamp('expires_at').notNull(),
+});
+
+// A sessão do relógio fica numa tabela à parte, e não em `profile_sessions`,
+// porque ela é RESTRITA: só consulta e as marcações que o relógio faz (lista
+// em `lib/relogio.ts`). Um relógio perdido não mexe em finanças, senha, nada.
+export const watchSessions = pgTable('watch_sessions', {
+  tokenHash: varchar('token_hash', { length: 64 }).primaryKey(),
+  profileId: integer('profile_id').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  expiresAt: timestamp('expires_at').notNull(),
+});
