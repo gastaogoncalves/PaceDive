@@ -283,16 +283,25 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 5. **Parser do extrato Nubank em PDF** — classificador pronto; parser espera
    um PDF real.
 6. Versão web: offline (service worker) e notificações ainda não existem.
-7. **Galaxy Watch 6 (planejado, não começado)** — relógio é Wear OS: aceita
-   APK próprio por ADB sem Play Store, mas Expo/React Native não gera app de
-   relógio (seria um app pequeno em Kotlin/Compose for Wear OS). Caminho
-   barato primeiro: **Health Connect** no celular (`react-native-health-connect`,
-   exige APK novo) pra ler os treinos que o relógio grava no Samsung Health —
-   conta treino na Rotina/Perfil sozinho. Gym Rats não tem API pública e só
-   sincroniza com Apple Health: não dá pra integrar no Android.
-8. **Amigos (planejado, não começado)** — perfis se adicionam por código;
-   tudo opt-in por item e revogável; o servidor só entrega **percentuais e
-   agregados** (% do salário guardado, média, sequência de treino, divisão da
-   carteira por tipo), nunca valor em R$. Treino compartilhável como cópia.
-   Tabelas novas: `friendships` (pedido/aceite/bloqueio) e `shares` (o que
-   cada um mostra). Ranking só entre amigos.
+7. **App do Galaxy Watch 6 (planejado, não começado)** — o que o dono quer:
+   ver o treino do PaceDive no relógio, iniciar o treino por lá (conta o dia
+   na Rotina/Perfil), marcar exercício feito, ver a animação do exercício
+   (mesmos GIFs, URL pública em `data/exercises.ts`) e timer de descanso
+   (1 min, vibra). Caminho: app **nativo Wear OS em Kotlin + Compose for Wear
+   OS** numa pasta `watch/` (Expo não gera app de relógio). Fala **direto com
+   a API** pela internet do relógio (o celular empresta via Bluetooth).
+   Pareamento: código de 6 dígitos no Perfil → Configurações → "Conectar
+   relógio"; o servidor dá ao relógio um token **só de treino** (lê treino,
+   registra treino), revogável. Fases: (1) parear + treino do dia + marcar
+   feito + descanso + finalizar; (2) GIFs, batimento (Health Services), tile
+   na tela do relógio; (3) gravar a sessão no Samsung Health via Health
+   Connect. Build e instalação (ADB por Wi-Fi) só no PC do dono; mudança no
+   relógio não vai por OTA.
+8. **Hub de amigos (planejado, não começado)** — foco em **academia** e no
+   que vier pro app (finanças ficam em segundo plano). Aba própria "Amigos":
+   adicionar por código; **feed de conquistas** (sequência, treinos,
+   medalhas — cada um escolhe o que mostra); **chat 1 a 1**; copiar o treino
+   de um amigo. Investimento compartilhável só como resumo em % por ativo
+   ("Itaú: +10%"), nunca R$. Tabelas novas: `friendships`, `shares`,
+   `messages`. Chat sem tempo real no começo (atualiza ao abrir e a cada
+   poucos segundos); push só com as notificações (item 2).
