@@ -5,6 +5,7 @@ import { Txt } from './Txt';
 import { Card } from './Card';
 import { Input } from './Input';
 import { Button } from './Button';
+import { BotaoMicrofone } from './BotaoMicrofone';
 import { descreverExercicio, interpretarExercicio } from '../lib/comandoTreino';
 import { spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
@@ -12,15 +13,13 @@ import type { WorkoutDay } from '../data/types';
 
 // Montar o treino falando.
 //
-// O microfone aqui é o do TECLADO do celular, e isso é decisão, não limitação:
-// Android e iOS fazem voz→texto no próprio aparelho, de graça, em português e
-// sem internet. Um botão de microfone dedicado exigiria módulo nativo pra
-// entregar exatamente o mesmo texto.
+// Mesmo botão de microfone do Comando rápido da Home (`BotaoMicrofone`, voz→
+// texto no próprio aparelho): um toque e fala. Antes era o microfone do
+// teclado, e o dono pediu igual à Home.
 //
-// Quem for montar o treino só falando toca no campo, no microfone do teclado,
-// e dita — "supino reto quatro séries de doze". A frase vira exercício, e a
-// confirmação aparece ANTES de gravar: comando de voz erra, e errar calado é
-// o que faria a pessoa desistir dele.
+// "supino reto quatro séries de doze" vira exercício, e a confirmação aparece
+// ANTES de gravar: comando de voz erra, e errar calado é o que faria a
+// pessoa desistir dele.
 
 const EXEMPLOS = [
   'supino reto 4 séries de 12',
@@ -60,14 +59,23 @@ export function ComandoDeTreino({ day, onExercicio }: Props) {
         <Txt variant="subheading">Falar o exercício</Txt>
       </View>
 
-      <Input
-        value={texto}
-        onChangeText={setTexto}
-        placeholder={EXEMPLOS[0]}
-        onSubmitEditing={enviar}
-        returnKeyType="done"
-        hint={`Toque no microfone do teclado e dite. Vai para o treino de ${day === 'livre' ? 'hoje' : day}.`}
-      />
+      <Txt variant="caption" color={colors.onSurfaceMuted} style={{ marginBottom: spacing.md }}>
+        Toque no microfone e fale, ou digite. Vai para o treino de {day === 'livre' ? 'hoje' : day}.
+      </Txt>
+
+      <View style={styles.entrada}>
+        <Input
+          flexible
+          value={texto}
+          onChangeText={setTexto}
+          placeholder="toque no microfone e fale"
+          autoCapitalize="none"
+          autoCorrect={false}
+          onSubmitEditing={enviar}
+          returnKeyType="done"
+        />
+        <BotaoMicrofone onTexto={(t) => setTexto(t)} />
+      </View>
 
       {/* O que a frase virou, antes de virar. A altura é fixa pra lista não
           pular a cada letra digitada. */}
@@ -97,6 +105,7 @@ export function ComandoDeTreino({ day, onExercicio }: Props) {
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
-    titulo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
+    titulo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    entrada: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
     leitura: { minHeight: 40, justifyContent: 'center', marginVertical: spacing.sm },
   });

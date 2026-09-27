@@ -54,7 +54,8 @@ e forma:
 - **Cor do app é do código, não do usuário.** O usuário só escolhe claro/escuro
   (sem "do sistema"); o padrão é **claro**, inclusive no login.
 - **Comando de voz sem IA**: voz→texto on-device + gramática determinística
-  (`lib/comandoVoz.ts`, `lib/comandoTreino.ts`).
+  (`lib/comandoVoz.ts`, `lib/comandoTreino.ts`). Home e Treino usam o mesmo
+  `BotaoMicrofone` (um toque e fala; não o microfone do teclado).
 
 ## Design system
 
@@ -111,9 +112,10 @@ Mede quanto tempo leva ir a um lugar ou fazer algo. Lógica pura em
 `lib/contador.ts` (marcas de tempo, não tique: fechar o app não para a
 contagem), testada em `contador.test`. O cronômetro rodando fica no aparelho
 (`data/cronometroSalvo.ts`, via cofre); a medição salva vai pra tabela
-`timings` (`/api/timings`, criada pelo dono no SQL Editor do Neon). Se uma
-tabela faltar, a API responde 503 (código 42P01 tratado em `http.ts`) e a
-Rotina esconde a entrada do Contador.
+`timings` (`/api/timings`). Se uma tabela faltar, a API responde 503
+(código 42P01 tratado em `http.ts`). A entrada do Contador na Rotina aparece
+**sempre** (antes se escondia sem aviso e o dono achou que não existia); a
+tela do Contador mostra o recado do servidor quando falha.
 
 ## Feriados (Calendário) e local (Perfil)
 
@@ -138,8 +140,9 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
   Gráfico** (o dono mandou print): um card só, uma linha por mês (nome,
   "N compromissos · N feriados", chevron — **sem bolinha**: a mesma cor em
   todo mês não dizia nada); **sem fundo destacado** no mês aberto (o dono
-  quer as linhas soltas na caixa — só o chevron muda) e os itens aparecem
-  recuados com fio cinza na lateral, cada um com a bolinha da sua cor.
+  quer as linhas soltas na caixa — só o chevron muda). Os itens do mês
+  formam uma **linha do tempo** (desenho do dono): cada bolinha liga na do
+  item de baixo por um traço da cor dela.
   Mostra os meses do **ano atual** (do mês atual a dezembro, mesmo vazios;
   o atual vem aberto). "Ver mais · <ano>" soma o **ano** seguinte inteiro
   (só os meses com algo, com o ano como rótulo), até 3 anos à frente. Um mês

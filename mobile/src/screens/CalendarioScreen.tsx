@@ -375,75 +375,101 @@ export function CalendarioScreen() {
                   </Pressable>
 
                   {aberto && (
-                    <View style={[styles.itensMes, { borderLeftColor: colors.outlineVariant }]}>
+                    <View style={styles.itensMes}>
                       {dias.length === 0 && (
-                        <Txt variant="caption" color={colors.onSurfaceMuted} style={styles.itemMes}>
+                        <Txt variant="caption" color={colors.onSurfaceMuted} style={styles.vazioMes}>
                           Nada marcado neste mês.
                         </Txt>
                       )}
-                      {dias.flatMap(([data, itens]) => {
-                        const dia = `${Number(data.slice(8, 10))}/${Number(data.slice(5, 7))}`;
-                        const feriado = feriadoDoDia.get(data);
-                        const linhas = [];
-                        if (feriado) {
-                          linhas.push(
-                            <View key={`f-${data}`} style={styles.itemMes}>
+                      {(() => {
+                        // Linha do tempo: cada bolinha liga na do item de baixo
+                        // por um traço da cor dela (o desenho do dono). O traço
+                        // de cima vem da cor do item anterior, o de baixo é a
+                        // do próprio item; o primeiro e o último ficam abertos.
+                        const linhas: { key: string; cor: string; corpo: React.ReactNode }[] = [];
+                        for (const [data, itens] of dias) {
+                          const dia = `${Number(data.slice(8, 10))}/${Number(data.slice(5, 7))}`;
+                          const feriado = feriadoDoDia.get(data);
+                          if (feriado) {
+                            linhas.push({
+                              key: `f-${data}`,
+                              cor: feriado.tipo === 'facultativo' ? colors.outline : colors.primary,
+                              corpo: (
+                                <>
+                                  <View style={styles.flex}>
+                                    <Txt variant="callout" numberOfLines={1}>
+                                      {feriado.nome}
+                                    </Txt>
+                                    <Txt variant="caption" color={colors.onSurfaceMuted}>
+                                      {TIPO_DE_FERIADO_LABEL[feriado.tipo]}
+                                    </Txt>
+                                  </View>
+                                  <Txt variant="caption" color={colors.onSurfaceMuted}>
+                                    {dia}
+                                  </Txt>
+                                  <Ionicons name="flag-outline" size={16} color={colors.onSurfaceMuted} />
+                                </>
+                              ),
+                            });
+                          }
+                          for (const e of itens) {
+                            linhas.push({
+                              key: `${e.id}-${data}`,
+                              cor: corNaTela(e, colors),
+                              corpo: (
+                                <>
+                                  <Pressable
+                                    style={styles.flex}
+                                    onPress={() => setEditando(events.find((x) => x.id === e.id) ?? e)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Editar ${e.title}`}
+                                  >
+                                    <Txt variant="callout" numberOfLines={1}>
+                                      {e.title}
+                                    </Txt>
+                                    <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
+                                      {EVENT_LABEL[e.type] ?? e.type}
+                                      {e.time ? ` · ${e.time}` : ''}
+                                      {e.repeat && e.repeat !== 'nenhum' ? ` · ${REPEAT_LABEL[e.repeat].toLowerCase()}` : ''}
+                                    </Txt>
+                                  </Pressable>
+                                  <Txt variant="caption" color={colors.onSurfaceMuted}>
+                                    {dia}
+                                  </Txt>
+                                  <Pressable
+                                    onPress={() => remove(e)}
+                                    hitSlop={12}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Excluir ${e.title}`}
+                                  >
+                                    <Ionicons name="trash-outline" size={16} color={colors.onSurfaceMuted} />
+                                  </Pressable>
+                                </>
+                              ),
+                            });
+                          }
+                        }
+                        return linhas.map((l, i) => (
+                          <View key={l.key} style={styles.itemMes}>
+                            <View style={styles.trilho}>
                               <View
                                 style={[
-                                  styles.bolinha,
-                                  { backgroundColor: feriado.tipo === 'facultativo' ? colors.outline : colors.primary },
+                                  styles.traco,
+                                  { backgroundColor: i > 0 ? linhas[i - 1].cor : 'transparent' },
                                 ]}
                               />
-                              <View style={styles.flex}>
-                                <Txt variant="callout" numberOfLines={1}>
-                                  {feriado.nome}
-                                </Txt>
-                                <Txt variant="caption" color={colors.onSurfaceMuted}>
-                                  {TIPO_DE_FERIADO_LABEL[feriado.tipo]}
-                                </Txt>
-                              </View>
-                              <Txt variant="caption" color={colors.onSurfaceMuted}>
-                                {dia}
-                              </Txt>
-                              <Ionicons name="flag-outline" size={16} color={colors.onSurfaceMuted} />
-                            </View>,
-                          );
-                        }
-                        for (const e of itens) {
-                          linhas.push(
-                            <View key={e.id} style={styles.itemMes}>
-                              <View style={[styles.bolinha, { backgroundColor: corNaTela(e, colors) }]} />
-                              <Pressable
-                                style={styles.flex}
-                                onPress={() => setEditando(events.find((x) => x.id === e.id) ?? e)}
-                                accessibilityRole="button"
-                                accessibilityLabel={`Editar ${e.title}`}
-                              >
-                                <Txt variant="callout" numberOfLines={1}>
-                                  {e.title}
-                                </Txt>
-                                <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
-                                  {EVENT_LABEL[e.type] ?? e.type}
-                                  {e.time ? ` · ${e.time}` : ''}
-                                  {e.repeat && e.repeat !== 'nenhum' ? ` · ${REPEAT_LABEL[e.repeat].toLowerCase()}` : ''}
-                                </Txt>
-                              </Pressable>
-                              <Txt variant="caption" color={colors.onSurfaceMuted}>
-                                {dia}
-                              </Txt>
-                              <Pressable
-                                onPress={() => remove(e)}
-                                hitSlop={12}
-                                accessibilityRole="button"
-                                accessibilityLabel={`Excluir ${e.title}`}
-                              >
-                                <Ionicons name="trash-outline" size={16} color={colors.onSurfaceMuted} />
-                              </Pressable>
-                            </View>,
-                          );
-                        }
-                        return linhas;
-                      })}
+                              <View style={[styles.bolinha, { backgroundColor: l.cor }]} />
+                              <View
+                                style={[
+                                  styles.traco,
+                                  { backgroundColor: i < linhas.length - 1 ? l.cor : 'transparent' },
+                                ]}
+                              />
+                            </View>
+                            {l.corpo}
+                          </View>
+                        ));
+                      })()}
                     </View>
                   )}
                 </View>
@@ -877,14 +903,12 @@ const criarEstilos = (colors: Paleta) =>
     minHeight: touch.min,
   },
   bolinha: { width: 10, height: 10, borderRadius: 3 },
-  itensMes: {
-    marginLeft: spacing.lg,
-    marginBottom: spacing.sm,
-    paddingLeft: spacing.md,
-    borderLeftWidth: 2,
-    gap: spacing.xs,
-  },
-  itemMes: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 4, minHeight: touch.min },
+  // Sem `gap` entre os itens: o traço de um tem que encostar no do próximo.
+  itensMes: { marginLeft: spacing.sm, marginBottom: spacing.sm },
+  vazioMes: { paddingLeft: spacing.xl, paddingVertical: spacing.sm },
+  itemMes: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: touch.min + 8 },
+  trilho: { width: 10, alignSelf: 'stretch', alignItems: 'center' },
+  traco: { flex: 1, width: 2 },
   flagFeriados: {
     flexDirection: 'row',
     alignItems: 'center',
