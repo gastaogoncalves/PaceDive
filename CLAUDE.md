@@ -220,6 +220,25 @@ publica o APK de teste em Artifacts — a nuvem do Claude não tem Android SDK
 - Acessibilidade primeiro: alvos ≥ 48dp (ícones 96dp, teclas 52dp), texto em
   sp, fundo preto, nomes pro TalkBack, vibração nas ações.
 
+## Amigos (Perfil → Amigos)
+
+Foco em **academia**; dinheiro nunca é compartilhado. Telas `Amigos` (código,
+pedidos, lista, treinos dos amigos, chaves do que você mostra), `Amigo` (o que
+ele mostra, "Copiar" uma divisão do treino dele pro fim da sua — sem carga,
+nada apagado — e "Conversar") e `Conversa` (1:1, pergunta a cada 4 s com a
+tela aberta; sem notificação ainda). Balões neutros; laranja só no enviar.
+
+- Tabelas `friend_codes` (código de 6, sem 0/O/1/I/L), `friendships`
+  (pendente/aceita; pedido cruzado vira amizade), `friend_shares` (três
+  chaves, **tudo desligado por padrão**, vale pra todos os amigos) e
+  `friend_messages` (≤ 1000). Sem tabela, as rotas dão 503.
+- Toda leitura entre perfis passa por `exigirAmizade` (`lib/amigosDb.ts`) —
+  só amizade **aceita**; o resto é 403. Cada bloco do perfil só é
+  consultado se o dono dele ligou aquilo. O relógio não entra (fora da
+  allowlist). Código errado conta na trava `amigo:<perfil>`.
+- Regras puras em `api/src/lib/amigos.ts` (`amigos.test`); as medalhas do
+  amigo saem do mesmo `conquistas()` do seu Perfil, a partir dos totais.
+
 ## Buscar atualização (Perfil)
 
 O manifesto OTA leva `extra.pacedive = { versao, bytes: {hash: tamanho} }`
@@ -321,11 +340,6 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 7. **App do relógio — próximas fases**: batimento cardíaco (Health
    Services), atalho na tela do relógio (tile), gravar a sessão no Samsung
    Health via Health Connect.
-8. **Hub de amigos (planejado, não começado)** — foco em **academia** e no
-   que vier pro app (finanças ficam em segundo plano). Aba própria "Amigos":
-   adicionar por código; **feed de conquistas** (sequência, treinos,
-   medalhas — cada um escolhe o que mostra); **chat 1 a 1**; copiar o treino
-   de um amigo. Investimento compartilhável só como resumo em % por ativo
-   ("Itaú: +10%"), nunca R$. Tabelas novas: `friendships`, `shares`,
-   `messages`. Chat sem tempo real no começo (atualiza ao abrir e a cada
-   poucos segundos); push só com as notificações (item 2).
+8. **Hub de amigos — próximas fases**: investimento compartilhável só como
+   resumo em % por ativo ("Itaú: +10%"), nunca R$ (falta o dado de
+   rendimento); aviso de mensagem nova (com as notificações, item 2).

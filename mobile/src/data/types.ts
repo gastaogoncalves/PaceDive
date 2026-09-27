@@ -352,3 +352,51 @@ export const TIPO_DE_FERIADO_LABEL: Record<TipoDeFeriado, string> = {
   municipal: 'Feriado municipal',
   facultativo: 'Ponto facultativo',
 };
+
+// ---------------------------------------------------------------------- amigos
+/** O que VOCÊ mostra aos seus amigos. Tudo começa desligado. */
+export interface Compartilho {
+  treinos: boolean;
+  conquistas: boolean;
+  treinoCopiavel: boolean;
+}
+
+export interface PessoaAmiga {
+  amizadeId: number;
+  perfilId: number;
+  nome: string;
+}
+
+export interface Amigos {
+  codigo: string;
+  compartilho: Compartilho;
+  amigos: PessoaAmiga[];
+  recebidos: PessoaAmiga[];
+  enviados: PessoaAmiga[];
+}
+
+export interface TreinoDeAmigo {
+  id: number;
+  profileId: number;
+  nome: string;
+  day: WorkoutDay;
+  date: string;
+}
+
+/** O perfil de um amigo: cada bloco só vem se ele escolheu mostrar. */
+export interface PerfilDeAmigo {
+  perfilId: number;
+  nome: string;
+  compartilho: Compartilho;
+  treinos?: { semana: number; sequencia: number; total: number; recentes: { day: WorkoutDay; date: string }[] };
+  totais?: { treinos: number; semanasSeguidas: number; tarefasFeitas: number; medicoes: number };
+  exercicios?: Pick<WorkoutExercise, 'day' | 'name' | 'exerciseId' | 'gif' | 'sets' | 'reps'>[];
+}
+
+export interface Mensagem {
+  id: number;
+  fromId: number;
+  toId: number;
+  text: string;
+  createdAt: string;
+}

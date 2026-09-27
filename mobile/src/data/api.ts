@@ -20,6 +20,11 @@ import {
   Compra,
   InsightPreco,
   NotaFiscal,
+  Amigos,
+  Compartilho,
+  Mensagem,
+  PerfilDeAmigo,
+  TreinoDeAmigo,
 } from './types';
 import { tokenAtual } from './session';
 import { API_KEY, API_URL, apiIsConfigured } from './endereco';
@@ -1078,4 +1083,44 @@ export async function getRelogios(): Promise<{ desde: string }[]> {
 
 export async function desconectarRelogios(): Promise<void> {
   await request('/api/relogio', { method: 'DELETE' });
+}
+
+// ---------------------------------------------------------------------- amigos
+// Só existe com servidor: amizade é entre perfis, e sem API não há outros.
+
+export async function getAmigos(): Promise<Amigos> {
+  return request<Amigos>('/api/amigos');
+}
+
+export async function pedirAmizade(codigo: string): Promise<{ status: 'pendente' | 'aceita' }> {
+  return request('/api/amigos', { method: 'POST', body: JSON.stringify({ codigo }) });
+}
+
+export async function aceitarAmizade(amizadeId: number): Promise<void> {
+  await request(`/api/amigos/${amizadeId}`, { method: 'PATCH', body: JSON.stringify({ acao: 'aceitar' }) });
+}
+
+/** Recusa, cancela ou desfaz — serve pros três. */
+export async function desfazerAmizade(amizadeId: number): Promise<void> {
+  await request(`/api/amigos/${amizadeId}`, { method: 'DELETE' });
+}
+
+export async function salvarCompartilho(patch: Partial<Compartilho>): Promise<Compartilho> {
+  return request<Compartilho>('/api/amigos/compartilho', { method: 'PUT', body: JSON.stringify(patch) });
+}
+
+export async function getFeedDeAmigos(): Promise<TreinoDeAmigo[]> {
+  return request<TreinoDeAmigo[]>('/api/amigos/feed');
+}
+
+export async function getPerfilDeAmigo(perfilId: number): Promise<PerfilDeAmigo> {
+  return request<PerfilDeAmigo>(`/api/amigos/perfil/${perfilId}`);
+}
+
+export async function getConversa(perfilId: number, depois?: number): Promise<Mensagem[]> {
+  return request<Mensagem[]>(`/api/amigos/conversa/${perfilId}${depois ? `?depois=${depois}` : ''}`);
+}
+
+export async function enviarMensagem(perfilId: number, text: string): Promise<Mensagem> {
+  return request<Mensagem>(`/api/amigos/conversa/${perfilId}`, { method: 'POST', body: JSON.stringify({ text }) });
 }

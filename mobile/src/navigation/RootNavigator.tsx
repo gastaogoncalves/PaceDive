@@ -25,6 +25,9 @@ import { PerfilScreen } from '../screens/PerfilScreen';
 import { PersonalizacaoScreen } from '../screens/PersonalizacaoScreen';
 import { ConfiguracoesScreen } from '../screens/ConfiguracoesScreen';
 import { SobreScreen } from '../screens/SobreScreen';
+import { AmigosScreen } from '../screens/AmigosScreen';
+import { AmigoScreen } from '../screens/AmigoScreen';
+import { ConversaScreen } from '../screens/ConversaScreen';
 import { radius, spacing, type, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import type {
@@ -251,6 +254,9 @@ export function RootNavigator() {
             ['Personalizacao', PersonalizacaoScreen, 'Personalização'],
             ['Configuracoes', ConfiguracoesScreen, 'Configurações'],
             ['Sobre', SobreScreen, 'Sobre'],
+            ['Amigos', AmigosScreen, 'Amigos'],
+            ['Amigo', AmigoScreen, 'Amigo'],
+            ['Conversa', ConversaScreen, 'Conversa'],
           ] as const
         ).map(([nome, componente, titulo]) => (
           <RootStack.Screen

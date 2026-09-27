@@ -24,6 +24,7 @@ const TESTES = [
   'src/lib/__tests__/produto.test.ts',
   'src/lib/__tests__/feriados.test.ts',
   'src/lib/__tests__/relogio.test.ts',
+  'src/lib/__tests__/amigos.test.ts',
   // regras do app
   path.join(MOBILE, 'src/lib/__tests__/tonal.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/escala.test.ts'),

@@ -51,6 +51,10 @@ export type RootStackParamList = {
   Personalizacao: undefined;
   Configuracoes: undefined;
   Sobre: undefined;
+  // O hub de amigos (Perfil → Amigos), o perfil de um amigo e a conversa.
+  Amigos: undefined;
+  Amigo: { perfilId: number; nome: string; amizadeId: number };
+  Conversa: { perfilId: number; nome: string };
 };
 
 export type RootTabParamList = {

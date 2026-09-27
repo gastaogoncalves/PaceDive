@@ -365,3 +365,41 @@ export const watchSessions = pgTable('watch_sessions', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   expiresAt: timestamp('expires_at').notNull(),
 });
+
+// ---------------------------------------------------------------- amigos
+// Hub de amigos (foco: academia). Regra de ouro: um perfil só lê algo de
+// outro se forem amigos ACEITOS e se o dono ligou aquele compartilhamento
+// (`friend_shares`, tudo começa desligado). Regras puras em lib/amigos.ts.
+
+/** O código que você passa pra alguém te adicionar (6 letras/números). */
+export const friendCodes = pgTable('friend_codes', {
+  profileId: integer('profile_id').primaryKey(),
+  code: varchar('code', { length: 8 }).notNull().unique(),
+});
+
+/** Pedido de amizade: `pendente` até o outro aceitar. Recusar/remover apaga. */
+export const friendships = pgTable('friendships', {
+  id: serial('id').primaryKey(),
+  fromId: integer('from_id').notNull(),
+  toId: integer('to_id').notNull(),
+  status: varchar('status', { length: 12 }).notNull().default('pendente'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+/** O que cada perfil mostra aos amigos. Sem linha = nada. */
+export const friendShares = pgTable('friend_shares', {
+  profileId: integer('profile_id').primaryKey(),
+  treinos: boolean('treinos').notNull().default(false),
+  conquistas: boolean('conquistas').notNull().default(false),
+  treinoCopiavel: boolean('treino_copiavel').notNull().default(false),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+/** Conversa 1 a 1 entre amigos. */
+export const friendMessages = pgTable('friend_messages', {
+  id: serial('id').primaryKey(),
+  fromId: integer('from_id').notNull(),
+  toId: integer('to_id').notNull(),
+  text: varchar('text', { length: 1000 }).notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
