@@ -77,6 +77,11 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   usa `colors.gasto` (#E63946, o vermelho vivo do dono); o `danger` do tema
   claro é mais escuro (#C1121F) porque vira texto — o dono não gostou dele
   na barra.
+- **Cor tem que ter significado** (diretriz do dono): cor diz alguma coisa —
+  estado, progresso, perigo, categoria — e não serve só pra colorir. Na
+  dúvida, neutro (`onSurfaceVariant` sobre `surfaceHigh`). Muitas cores
+  juntas pioram a leitura: ícone de linha de ajuste é neutro; laranja =
+  ativo/progresso/conquista; vermelho = perigo ou gasto.
 - Cores de categoria (`colors.ts`) marcam categoria, nunca viram botão. São
   fixas em `paletas.ts` (azul, verde, petróleo #2A9D8F, violeta, rosa) — o
   dourado que existia ali foi trocado pelo petróleo por ler como âmbar.
@@ -153,6 +158,18 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
 - Nome do perfil: edita tocando nele (topo do Perfil, lápis cheio
   `pencil` — o fino ficou apagado); o campo "Nome de exibição" em Ajustes saiu, a pedido
   do dono.
+
+## Perfil
+
+Topo (`components/PersonalizarPerfil.tsx`): foto dentro de um **anel da
+semana** (treinos da semana ÷ meta = dias do hábito "Academia"), nome com
+lápis, local, e três números (treinos, semanas seguidas, tarefas feitas).
+Depois **Conquistas** (prateleira que rola: a maior feita de cada trilha, em
+laranja, e a próxima, neutra com barra de quanto falta) e **Ajustes/Aplicativo**
+em lista com ícone neutro. Contas puras em `lib/perfil.ts` (`perfil.test`):
+semana começa no domingo; a sequência só quebra com uma semana inteira sem
+treino. Referência: Nike Run Club (competir consigo mesmo). Tudo sai de dados
+que já existem — sem tabela nova.
 
 ## Buscar atualização (Perfil)
 

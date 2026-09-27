@@ -18,7 +18,6 @@ export interface Destaque {
   valor: string;
   rotulo: string;
   icone: keyof typeof Ionicons.glyphMap;
-  cor: string;
 }
 
 interface Props {
@@ -192,7 +191,7 @@ export function PersonalizarPerfil({ settings, onMudar, onTocarNome, local, sema
       <View style={styles.destaques}>
         {destaques.map((d, i) => (
           <View key={d.rotulo} style={[styles.destaque, i > 0 && styles.separado]}>
-            <Ionicons name={d.icone} size={16} color={d.cor} />
+            <Ionicons name={d.icone} size={16} color={colors.onSurfaceMuted} />
             <Txt variant="numericLarge">{d.valor}</Txt>
             <Txt variant="caption" color={colors.onSurfaceMuted} center>
               {d.rotulo}

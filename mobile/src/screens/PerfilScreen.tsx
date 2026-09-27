@@ -14,7 +14,6 @@ import {
   Banner,
   EditarValor,
   EscolherLocal,
-  IconBadge,
   Loading,
   PersonalizarPerfil,
   Screen,
@@ -272,9 +271,9 @@ A trava não foi ativada.`);
         local={local ? `${local.cidade}, ${local.uf}` : null}
         semana={{ feitos: feitosNaSemana, meta: n?.meta ?? null }}
         destaques={[
-          { valor: String(totalDeTreinos), rotulo: 'treinos', icone: 'barbell-outline', cor: colors.pink },
-          { valor: String(sequencia), rotulo: sequencia === 1 ? 'semana seguida' : 'semanas seguidas', icone: 'flame-outline', cor: colors.primary },
-          { valor: String(n?.tarefasFeitas ?? 0), rotulo: 'tarefas feitas', icone: 'checkmark-done-outline', cor: colors.green },
+          { valor: String(totalDeTreinos), rotulo: 'treinos', icone: 'barbell-outline' },
+          { valor: String(sequencia), rotulo: sequencia === 1 ? 'semana seguida' : 'semanas seguidas', icone: 'flame-outline' },
+          { valor: String(n?.tarefasFeitas ?? 0), rotulo: 'tarefas feitas', icone: 'checkmark-done-outline' },
         ]}
         onTocarNome={() =>
           setEditandoNome([
@@ -296,11 +295,11 @@ A trava não foi ativada.`);
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.prateleira}>
             {marcos.map((c) => (
               <View key={c.id} style={styles.medalha}>
-                <View style={[styles.selo, c.feita ? { backgroundColor: colors[c.cor] } : styles.seloPendente]}>
+                <View style={[styles.selo, c.feita ? styles.seloFeito : styles.seloPendente]}>
                   <Ionicons
                     name={c.icone as keyof typeof Ionicons.glyphMap}
                     size={24}
-                    color={c.feita ? (c.cor === 'primary' ? colors.onPrimary : colors.onIdentity) : colors.onSurfaceMuted}
+                    color={c.feita ? colors.onPrimary : colors.onSurfaceMuted}
                   />
                 </View>
                 <Txt variant="caption" center numberOfLines={2} color={c.feita ? colors.onSurface : colors.onSurfaceMuted}>
@@ -311,7 +310,7 @@ A trava não foi ativada.`);
                     <View
                       style={[
                         styles.progresso,
-                        { width: `${Math.min(100, (c.atual / c.alvo) * 100)}%`, backgroundColor: colors[c.cor] },
+                        { width: `${Math.min(100, (c.atual / c.alvo) * 100)}%` },
                       ]}
                     />
                   </View>
@@ -325,7 +324,7 @@ A trava não foi ativada.`);
       <SectionLabel>Ajustes</SectionLabel>
       <View style={styles.lista}>
         <View style={styles.linha}>
-          <IconBadge icon={doTema.theme === 'escuro' ? 'moon' : 'sunny'} color={colors.violet} size={36} />
+          <IconeNeutro icone={doTema.theme === 'escuro' ? 'moon-outline' : 'sunny-outline'} />
           <Txt variant="bodyMedium" style={styles.flex}>
             Tema
           </Txt>
@@ -351,7 +350,6 @@ A trava não foi ativada.`);
 
         <Linha
           icone="cash-outline"
-          cor={colors.green}
           titulo="Salário mensal"
           detalhe={data.monthlyBudget > 0 ? money(data.monthlyBudget) : 'Definir'}
           onPress={() =>
@@ -370,7 +368,6 @@ A trava não foi ativada.`);
         {local !== undefined && (
           <Linha
             icone="location-outline"
-            cor={colors.blue}
             titulo="Local"
             legenda={local ? `${local.cidade}, ${local.uf} · feriados do calendário` : 'Define os feriados do calendário'}
             detalhe={local ? undefined : 'Definir'}
@@ -385,7 +382,7 @@ A trava não foi ativada.`);
             accessibilityRole="switch"
             accessibilityState={{ checked: bio.ativa }}
           >
-            <IconBadge icon="finger-print-outline" color={colors.teal} size={36} />
+            <IconeNeutro icone="finger-print-outline" />
             <View style={styles.flex}>
               <Txt variant="bodyMedium">Desbloquear com {metodo}</Txt>
               <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -404,7 +401,7 @@ A trava não foi ativada.`);
             indistinguível de aparelho sem leitor. */}
         {!bio.indisponivel && bio.temHardware && !bio.cadastrada && (
           <View style={styles.linha}>
-            <IconBadge icon="finger-print-outline" color={colors.teal} size={36} />
+            <IconeNeutro icone="finger-print-outline" />
             <View style={styles.flex}>
               <Txt variant="bodyMedium">Desbloqueio por digital</Txt>
               <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -416,7 +413,6 @@ A trava não foi ativada.`);
 
         <Linha
           icone="key-outline"
-          cor={colors.pink}
           titulo="Trocar senha"
           legenda="Desconecta os outros aparelhos"
           onPress={abrirTrocaDeSenha}
@@ -429,13 +425,11 @@ A trava não foi ativada.`);
             usa. O que interessa é a ação — e ela diz por si se havia algo novo. */}
         <Linha
           icone="cloud-download-outline"
-          cor={colors.blue}
           titulo={checando ? 'Procurando…' : 'Buscar atualização'}
           onPress={checando ? undefined : checarAtualizacao}
         />
         <Linha
           icone="log-out-outline"
-          cor={colors.danger}
           titulo="Sair"
           legenda={profile?.name ? `Perfil ativo: ${profile.name}` : undefined}
           onPress={sair}
@@ -487,10 +481,23 @@ A trava não foi ativada.`);
   );
 }
 
-/** Uma linha da lista de ajustes: ícone colorido, título, detalhe à direita. */
+/**
+ * Ícone de linha de ajuste: neutro. Cor aqui só diria "é um ícone" — e cor
+ * tem que dizer alguma coisa (diretriz do dono). A exceção é o perigo (Sair).
+ */
+function IconeNeutro({ icone, perigo }: { icone: keyof typeof Ionicons.glyphMap; perigo?: boolean }) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
+  return (
+    <View style={styles.iconeNeutro}>
+      <Ionicons name={icone} size={19} color={perigo ? colors.danger : colors.onSurfaceVariant} />
+    </View>
+  );
+}
+
+/** Uma linha da lista de ajustes: ícone neutro, título, detalhe à direita. */
 function Linha({
   icone,
-  cor,
   titulo,
   detalhe,
   legenda,
@@ -498,7 +505,6 @@ function Linha({
   perigo,
 }: {
   icone: keyof typeof Ionicons.glyphMap;
-  cor: string;
   titulo: string;
   detalhe?: string;
   legenda?: string;
@@ -514,7 +520,7 @@ function Linha({
       accessibilityRole="button"
       style={({ pressed }) => [styles.linha, pressed && { backgroundColor: colors.surfaceHigh }]}
     >
-      <IconBadge icon={icone} color={cor} size={36} />
+      <IconeNeutro icone={icone} perigo={perigo} />
       <View style={styles.flex}>
         <Txt variant="bodyMedium" color={perigo ? colors.danger : colors.onSurface}>
           {titulo}
@@ -603,7 +609,9 @@ const criarEstilos = (colors: Paleta) =>
       overflow: 'hidden',
       marginTop: 2,
     },
-    progresso: { height: 4 },
+    progresso: { height: 4, backgroundColor: colors.primary },
+    // Laranja = conquistado. É a única cor da prateleira: diz "já tem".
+    seloFeito: { backgroundColor: colors.primary },
     lista: {
       backgroundColor: colors.surfaceContainer,
       borderRadius: radius.xl,
@@ -617,6 +625,14 @@ const criarEstilos = (colors: Paleta) =>
       minHeight: touch.min + 12,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.sm,
+    },
+    iconeNeutro: {
+      width: 36,
+      height: 36,
+      borderRadius: radius.md,
+      backgroundColor: colors.surfaceHigh,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     segmentos: {
       flexDirection: 'row',

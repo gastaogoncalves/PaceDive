@@ -53,15 +53,11 @@ export interface Conquista {
   id: string;
   titulo: string;
   icone: string;
-  /** A cor da área no app (nome da paleta): treino, tarefa, contador... */
-  cor: CorDaTrilha;
   /** Quanto já tem e quanto precisa. */
   atual: number;
   alvo: number;
   feita: boolean;
 }
-
-export type CorDaTrilha = 'pink' | 'primary' | 'green' | 'teal';
 
 interface Totais {
   treinos: number;
@@ -73,11 +69,10 @@ interface Totais {
 // Marcos, do mais fácil ao mais difícil em cada trilha. Só aparece o próximo
 // de cada trilha ainda não alcançado — uma prateleira de 20 medalhas cinza
 // desanima mais do que motiva.
-const TRILHAS: { chave: keyof Totais; icone: string; cor: CorDaTrilha; marcos: [number, string][] }[] = [
+const TRILHAS: { chave: keyof Totais; icone: string; marcos: [number, string][] }[] = [
   {
     chave: 'treinos',
     icone: 'barbell',
-    cor: 'pink', // a mesma do Treino na Rotina
     marcos: [
       [1, 'Primeiro treino'],
       [10, '10 treinos'],
@@ -89,7 +84,6 @@ const TRILHAS: { chave: keyof Totais; icone: string; cor: CorDaTrilha; marcos: [
   {
     chave: 'semanasSeguidas',
     icone: 'flame',
-    cor: 'primary',
     marcos: [
       [2, '2 semanas seguidas'],
       [4, '1 mês sem falhar'],
@@ -100,7 +94,6 @@ const TRILHAS: { chave: keyof Totais; icone: string; cor: CorDaTrilha; marcos: [
   {
     chave: 'tarefasFeitas',
     icone: 'checkmark-done',
-    cor: 'green',
     marcos: [
       [1, 'Primeira tarefa'],
       [25, '25 tarefas'],
@@ -111,7 +104,6 @@ const TRILHAS: { chave: keyof Totais; icone: string; cor: CorDaTrilha; marcos: [
   {
     chave: 'medicoes',
     icone: 'stopwatch',
-    cor: 'teal', // a mesma do Contador na Rotina
     marcos: [
       [1, 'Primeira medição'],
       [10, '10 medições'],
@@ -132,11 +124,11 @@ export function conquistas(t: Totais): Conquista[] {
     const alcancados = trilha.marcos.filter(([alvo]) => atual >= alvo);
     const maior = alcancados[alcancados.length - 1];
     if (maior) {
-      feitas.push({ id: `${trilha.chave}-${maior[0]}`, titulo: maior[1], icone: trilha.icone, cor: trilha.cor, atual, alvo: maior[0], feita: true });
+      feitas.push({ id: `${trilha.chave}-${maior[0]}`, titulo: maior[1], icone: trilha.icone, atual, alvo: maior[0], feita: true });
     }
     const proximo = trilha.marcos.find(([alvo]) => atual < alvo);
     if (proximo) {
-      proximas.push({ id: `${trilha.chave}-${proximo[0]}`, titulo: proximo[1], icone: trilha.icone, cor: trilha.cor, atual, alvo: proximo[0], feita: false });
+      proximas.push({ id: `${trilha.chave}-${proximo[0]}`, titulo: proximo[1], icone: trilha.icone, atual, alvo: proximo[0], feita: false });
     }
   }
   return [...feitas, ...proximas];
