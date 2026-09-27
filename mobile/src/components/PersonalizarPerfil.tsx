@@ -3,41 +3,52 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import Svg, { Circle } from 'react-native-svg';
 import { guardarFoto, apagarFoto } from '../data/avatar';
 import { useFotoDePerfil } from '../data/useFoto';
 import { reduzirFoto } from '../lib/reduzirFoto';
 import { Txt } from './Txt';
 import { Card } from './Card';
-import { SectionLabel } from './SectionLabel';
-import { TEMAS, TEMA_LABEL, type Settings, type Tema } from '../data/types';
-import { radius, spacing, touch, useCores, useTema } from '../theme';
+import type { Settings } from '../data/types';
+import { radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { Alerta as Alert } from './Dialogo';
+
+export interface Destaque {
+  valor: string;
+  rotulo: string;
+  icone: keyof typeof Ionicons.glyphMap;
+  cor: string;
+}
 
 interface Props {
   settings: Settings;
   onMudar: (patch: Partial<Settings>) => void;
   /** Tocar no nome abre a edição dele. */
   onTocarNome: () => void;
+  /** "Mogi das Cruzes, SP" — some quando não há local. */
+  local?: string | null;
+  /** Treinos desta semana e a meta (dias do hábito de academia). */
+  semana: { feitos: number; meta: number | null };
+  /** Os três números embaixo do nome. */
+  destaques: Destaque[];
 }
 
-// Foto, cor do nome e tema. A foto é só a URI local da galeria: guardar a
-// imagem inteira no banco custaria megabytes por perfil sem ganho nenhum
-// num app de uso pessoal.
-export function PersonalizarPerfil({ settings, onMudar, onTocarNome }: Props) {
+const AVATAR = 92;
+const ANEL = 112;
+const TRACO = 5;
+
+// O topo do Perfil.
+//
+// A foto fica dentro de um ANEL que enche com os treinos da semana — a mesma
+// ideia dos anéis de atividade: o perfil diz como você está indo, não só
+// quem você é. Referência de tom: Nike Run Club (competir consigo mesmo), sem
+// copiar a tela de ninguém.
+export function PersonalizarPerfil({ settings, onMudar, onTocarNome, local, semana, destaques }: Props) {
   const colors = useCores();
-  const { trocarTema, settings: doTema } = useTema();
   const foto = useFotoDePerfil(settings.avatarUri);
-  const temaAtivo = doTema.theme;
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [escolhendo, setEscolhendo] = useState(false);
-  // A cor do app é decidida no código (`theme/marca.ts`), não pelo usuário.
-  //
-  // Havia aqui uma paleta de seis cores pro nome. Cor escolhida a dedo numa
-  // lista curta não combina com o resto da tela por acaso, e manter o app
-  // legível com qualquer combinação é trabalho sem retorno num app de uma
-  // pessoa só — que, além disso, pediu o contrário.
-  const corNome = colors.onSurface;
 
   const iniciais = (settings.displayName || 'Você')
     .split(' ')
@@ -45,6 +56,10 @@ export function PersonalizarPerfil({ settings, onMudar, onTocarNome }: Props) {
     .map((w) => w[0])
     .join('')
     .toUpperCase();
+
+  const r = (ANEL - TRACO) / 2;
+  const perimetro = 2 * Math.PI * r;
+  const fracao = semana.meta ? Math.min(1, semana.feitos / semana.meta) : 0;
 
   async function escolherFoto() {
     setEscolhendo(true);
@@ -59,18 +74,17 @@ export function PersonalizarPerfil({ settings, onMudar, onTocarNome }: Props) {
         );
         return;
       }
-      const r = await ImagePicker.launchImageLibraryAsync({
+      const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
-        // Qualidade baixa de propósito: é uma miniatura de 68px na tela, e o
-        // que vai pro servidor é o arquivo inteiro. Acima disso seriam
-        // centenas de KB guardados pra desenhar um círculo pequeno.
+        // Qualidade baixa de propósito: é uma miniatura, e o que vai pro
+        // servidor é o arquivo inteiro.
         quality: 0.4,
         base64: true,
       });
-      if (r.canceled || !r.assets[0]) return;
-      const base64 = await reduzirFoto(r.assets[0]);
+      if (res.canceled || !res.assets[0]) return;
+      const base64 = await reduzirFoto(res.assets[0]);
       if (!base64) return;
 
       await guardarFoto(base64);
@@ -84,157 +98,147 @@ export function PersonalizarPerfil({ settings, onMudar, onTocarNome }: Props) {
     }
   }
 
+  function opcoesDaFoto() {
+    if (!settings.avatarUri) {
+      escolherFoto();
+      return;
+    }
+    Alert.alert('Foto de perfil', undefined, [
+      { text: 'Trocar foto', onPress: escolherFoto },
+      {
+        text: 'Remover foto',
+        style: 'destructive',
+        onPress: async () => {
+          await apagarFoto();
+          onMudar({ avatarUri: null });
+        },
+      },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+  }
+
   return (
-    <>
-      <Card>
-        <View style={styles.topo}>
-          <Pressable
-            onPress={escolherFoto}
-            accessibilityRole="button"
-            accessibilityLabel="Trocar foto de perfil"
-            style={styles.avatarBotao}
-          >
-            {foto ? (
-              <Image source={{ uri: foto }} style={styles.avatar} contentFit="cover" />
-            ) : (
-              <View style={[styles.avatar, styles.avatarVazio]}>
-                <Txt variant="title" color={colors.onPrimary}>
-                  {iniciais}
-                </Txt>
-              </View>
-            )}
-            <View style={styles.camera}>
-              <Ionicons
-                name={escolhendo ? 'hourglass-outline' : 'camera'}
-                size={14}
-                color={colors.onPrimary}
+    <Card>
+      <View style={styles.centro}>
+        <Pressable
+          onPress={opcoesDaFoto}
+          accessibilityRole="button"
+          accessibilityLabel="Trocar foto de perfil"
+          style={styles.anel}
+        >
+          <Svg width={ANEL} height={ANEL} style={StyleSheet.absoluteFill}>
+            <Circle cx={ANEL / 2} cy={ANEL / 2} r={r} stroke={colors.surfaceHigh} strokeWidth={TRACO} fill="none" />
+            {fracao > 0 && (
+              <Circle
+                cx={ANEL / 2}
+                cy={ANEL / 2}
+                r={r}
+                stroke={colors.primary}
+                strokeWidth={TRACO}
+                fill="none"
+                strokeLinecap="round"
+                strokeDasharray={`${perimetro * fracao} ${perimetro}`}
+                // Começa no topo, como um relógio.
+                transform={`rotate(-90 ${ANEL / 2} ${ANEL / 2})`}
               />
-            </View>
-          </Pressable>
-
-          {/* O nome se edita ali mesmo, tocando nele. Antes era um campo
-              solto lá embaixo, longe do nome que ele mudava — e quem via
-              "Você" no topo não tinha pista de onde trocar. */}
-          <Pressable
-            onPress={onTocarNome}
-            accessibilityRole="button"
-            accessibilityLabel="Trocar o nome"
-            style={styles.flex}
-          >
-            <View style={styles.linhaNome}>
-              <Txt variant="heading" color={corNome} numberOfLines={1} style={styles.encolhe}>
-                {settings.displayName || 'Você'}
+            )}
+          </Svg>
+          {foto ? (
+            <Image source={{ uri: foto }} style={styles.avatar} contentFit="cover" />
+          ) : (
+            <View style={[styles.avatar, styles.avatarVazio]}>
+              <Txt variant="display" color={colors.onPrimary}>
+                {iniciais}
               </Txt>
-              {/* Lápis cheio, sem a moldura do "create-outline" (o de traço
-                  fino ficou apagado demais pro dono). */}
-              <Ionicons name="pencil" size={16} color={colors.onSurfaceVariant} />
             </View>
+          )}
+          <View style={styles.camera}>
+            <Ionicons name={escolhendo ? 'hourglass-outline' : 'camera'} size={14} color={colors.onPrimary} />
+          </View>
+        </Pressable>
+
+        <Pressable
+          onPress={onTocarNome}
+          accessibilityRole="button"
+          accessibilityLabel="Trocar o nome"
+          style={styles.linhaNome}
+        >
+          <Txt variant="title" numberOfLines={1} style={styles.encolhe}>
+            {settings.displayName || 'Você'}
+          </Txt>
+          <Ionicons name="pencil" size={16} color={colors.onSurfaceVariant} />
+        </Pressable>
+
+        {local ? (
+          <View style={styles.linhaLocal}>
+            <Ionicons name="location-outline" size={14} color={colors.onSurfaceMuted} />
             <Txt variant="caption" color={colors.onSurfaceMuted}>
-              Toque no nome ou na foto pra trocar
+              {local}
             </Txt>
-          </Pressable>
-        </View>
+          </View>
+        ) : null}
 
-        {settings.avatarUri && (
-          <Pressable
-            onPress={async () => {
-              await apagarFoto();
-              onMudar({ avatarUri: null });
-            }}
-            hitSlop={8}
-            accessibilityRole="button"
-            style={{ marginTop: spacing.md }}
-          >
-            <Txt variant="caption" color={colors.danger}>
-              Remover foto
+        <Txt variant="caption" color={colors.primaryText} style={styles.legendaAnel}>
+          {semana.meta
+            ? semana.feitos >= semana.meta
+              ? 'Meta da semana batida'
+              : `${semana.feitos} de ${semana.meta} treinos nesta semana`
+            : `${semana.feitos} ${semana.feitos === 1 ? 'treino' : 'treinos'} nesta semana`}
+        </Txt>
+      </View>
+
+      <View style={styles.divisor} />
+
+      <View style={styles.destaques}>
+        {destaques.map((d, i) => (
+          <View key={d.rotulo} style={[styles.destaque, i > 0 && styles.separado]}>
+            <Ionicons name={d.icone} size={16} color={d.cor} />
+            <Txt variant="numericLarge">{d.valor}</Txt>
+            <Txt variant="caption" color={colors.onSurfaceMuted} center>
+              {d.rotulo}
             </Txt>
-          </Pressable>
-        )}
-      </Card>
-
-      <SectionLabel>Tema</SectionLabel>
-      <Card>
-        <View style={styles.temas}>
-          {TEMAS.map((t) => {
-            // O tema ativo vem do CONTEXTO, não da cópia das settings que esta
-            // tela recebeu: a troca é adiada até a animação cobrir a tela, e
-            // ler da cópia deixaria o botão aceso antes da hora.
-            const ativo = temaAtivo === t;
-            return (
-              <Pressable
-                key={t}
-                onPress={(e) =>
-                  // A onda nasce exatamente onde o dedo tocou.
-                  trocarTema(t, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })
-                }
-                accessibilityRole="button"
-                accessibilityState={{ selected: ativo }}
-                style={[styles.tema, ativo && styles.temaAtivo]}
-              >
-                <Ionicons
-                  name={t === 'escuro' ? 'moon' : t === 'claro' ? 'sunny' : 'phone-portrait-outline'}
-                  size={18}
-                  color={ativo ? colors.onPrimary : colors.onSurfaceVariant}
-                />
-                <Txt
-                  variant="caption"
-                  color={ativo ? colors.onPrimary : colors.onSurfaceVariant}
-                >
-                  {TEMA_LABEL[t]}
-                </Txt>
-              </Pressable>
-            );
-          })}
-        </View>
-      </Card>
-    </>
+          </View>
+        ))}
+      </View>
+    </Card>
   );
 }
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
-  flex: { flex: 1 },
-  encolhe: { flexShrink: 1 },
-  linhaNome: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: touch.min },
-  topo: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  avatarBotao: { width: 68, height: 68 },
-  avatar: { width: 68, height: 68, borderRadius: radius.pill },
-  avatarVazio: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  camera: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 26,
-    height: 26,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.surfaceContainer,
-  },
-  cores: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  cor: {
-    width: touch.dense - 6,
-    height: touch.dense - 6,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  corAtiva: { borderWidth: 3, borderColor: colors.onSurface },
-  temas: { flexDirection: 'row', gap: spacing.sm },
-  tema: {
-    flex: 1,
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceHigh,
-  },
-  // Selecionado = o laranja da marca, com ícone e texto brancos.
-  //
-  // Era o `primaryContainer`, um pêssego claro com texto no laranja escuro —
-  // e laranja escuro sobre pêssego lê como marrom. Cor de estado tem que ser
-  // inequívoca: ou está ligado, ou não está.
-  temaAtivo: { backgroundColor: colors.primary },
-});
+    centro: { alignItems: 'center', gap: spacing.xs },
+    anel: { width: ANEL, height: ANEL, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
+    avatar: { width: AVATAR, height: AVATAR, borderRadius: radius.pill },
+    avatarVazio: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+    camera: {
+      position: 'absolute',
+      right: 6,
+      bottom: 6,
+      width: 28,
+      height: 28,
+      borderRadius: radius.pill,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 2,
+      borderColor: colors.surfaceContainer,
+    },
+    linhaNome: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: touch.min,
+      maxWidth: '90%',
+    },
+    encolhe: { flexShrink: 1 },
+    linhaLocal: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: -spacing.sm },
+    legendaAnel: { marginTop: spacing.xs },
+    divisor: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.outlineVariant,
+      marginVertical: spacing.lg,
+    },
+    destaques: { flexDirection: 'row' },
+    destaque: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: spacing.xs },
+    separado: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.outlineVariant },
+  });

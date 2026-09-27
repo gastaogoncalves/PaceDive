@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
+import { SecurityLevel } from 'expo-local-authentication';
 import {
   estimarSegundos,
   formatarBytes,
@@ -9,19 +10,18 @@ import {
   tamanhoDoDownload,
 } from '../lib/atualizacao';
 import { medirVelocidade } from '../data/velocidade';
-import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 import {
   Banner,
-  Button,
-  Card,
-  Input,
+  EditarValor,
+  EscolherLocal,
+  IconBadge,
   Loading,
   PersonalizarPerfil,
   Screen,
   SectionLabel,
   Txt,
+  type CampoEdicao,
 } from '../components';
-import { SecurityLevel } from 'expo-local-authentication';
 import {
   comoSeChama,
   definirBiometria,
@@ -29,39 +29,70 @@ import {
   pedirDigital,
   type EstadoBiometria,
 } from '../lib/biometria';
-import { EditarValor, EscolherLocal, type CampoEdicao } from '../components';
 import { paraCampo, paraNumero } from '../lib/numero';
 import { useResource } from '../data/useResource';
 import {
   definirSalarioMensal,
+  getHabits,
   getLocal,
   getSettings,
+  getTasks,
+  getTimings,
+  getWorkoutLogs,
   salvarLocal,
   trocarSenha,
   updateSettings,
 } from '../data/api';
 import { useAuth } from '../data/AuthContext';
 import { MEDIA_ATTRIBUTION } from '../data/exercises';
-import { useTema } from '../theme';
-import type { Local, Settings } from '../data/types';
-import { radius, spacing, useCores } from '../theme';
+import { TEMAS, TEMA_LABEL, type Local, type Settings } from '../data/types';
+import { radius, spacing, touch, useCores, useTema } from '../theme';
 import type { Paleta } from '../theme/paletas';
-import { money } from '../lib/date';
+import { money, todayISO } from '../lib/date';
+import { conquistas, metaSemanal, semanasSeguidas, treinosNaSemana, type Conquista } from '../lib/perfil';
 import { Alerta as Alert } from '../components';
 
 const EMPTY: Settings = { monthlyBudget: 0, displayName: '', avatarUri: null, accentColor: null, theme: 'claro' };
 
+// Os números do Perfil. Cada um é buscado à parte e falha sozinho: sem a
+// tabela do contador, por exemplo, só as medições ficam em zero.
+interface Numeros {
+  datasDeTreino: string[];
+  meta: number | null;
+  tarefasFeitas: number;
+  medicoes: number;
+}
+
+async function buscarNumeros(): Promise<Numeros> {
+  const [logs, habitos, tarefas, medicoes] = await Promise.allSettled([
+    getWorkoutLogs(),
+    getHabits(),
+    getTasks(),
+    getTimings(),
+  ]);
+  return {
+    datasDeTreino: logs.status === 'fulfilled' ? logs.value.map((l) => l.date) : [],
+    meta: habitos.status === 'fulfilled' ? metaSemanal(habitos.value) : null,
+    tarefasFeitas: tarefas.status === 'fulfilled' ? tarefas.value.filter((t) => t.done).length : 0,
+    medicoes: medicoes.status === 'fulfilled' ? medicoes.value.length : 0,
+  };
+}
+
+// O Perfil em três partes: quem você é e como está indo (topo com o anel da
+// semana), o que já conquistou (marcos, pra competir consigo mesmo — a ideia
+// do Nike Run Club), e os ajustes, numa lista só com ícone em cada linha.
 export function PerfilScreen() {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { profile, sair } = useAuth();
-  const { atualizar: atualizarAparencia } = useTema();
+  const { atualizar: atualizarAparencia, trocarTema, settings: doTema } = useTema();
   const { data, primeiraCarga, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
-  const [orcamento, setOrcamento] = useState('');
-  const [salvando, setSalvando] = useState(false);
-  const [salvo, setSalvo] = useState(false);
   const [checando, setChecando] = useState(false);
-  const [espelhado, setEspelhado] = useState<string | null>(null);
+
+  const [numeros, setNumeros] = useState<Numeros | null>(null);
+  useEffect(() => {
+    buscarNumeros().then(setNumeros);
+  }, []);
 
   // O local dos feriados. `undefined` = o servidor ainda não tem a tabela:
   // a linha some, como a flag do calendário.
@@ -72,6 +103,7 @@ export function PerfilScreen() {
   }, []);
 
   const [editandoNome, setEditandoNome] = useState<CampoEdicao[] | null>(null);
+  const [editandoSalario, setEditandoSalario] = useState<CampoEdicao[] | null>(null);
 
   async function salvarNome(v: Record<string, string>) {
     const next = await updateSettings({ displayName: v.nome.trim() });
@@ -81,22 +113,25 @@ export function PerfilScreen() {
     setEditandoNome(null);
   }
 
-  // O campo nasce do que está salvo.
-  //
-  // Antes eram dois `useState('')` e NADA os preenchia: o nome e o salário
-  // iam pro servidor, voltavam em `data` — e os campos continuavam vazios,
-  // com o placeholder à mostra. Salvava certo e parecia não ter salvado, que
-  // é o pior dos dois mundos.
-  //
-  // A cópia acontece só quando o valor do SERVIDOR muda (carregou, ou você
-  // acabou de salvar). Enquanto você digita, `data` não muda — então isto não
-  // atropela o que está sendo escrito.
-  const jaCopiado = useRef<number | null>(null);
-  useEffect(() => {
-    if (jaCopiado.current === data.monthlyBudget) return;
-    jaCopiado.current = data.monthlyBudget;
-    setOrcamento(data.monthlyBudget > 0 ? paraCampo(data.monthlyBudget) : '');
-  }, [data.monthlyBudget]);
+  async function salvarSalario(v: Record<string, string>) {
+    const valor = paraNumero(v.salario);
+    const next = await updateSettings({ monthlyBudget: valor });
+    setData(next);
+    setEditandoSalario(null);
+    // O salário vai DIRETO pro Financeiro, como entrada mensal.
+    // `definirSalarioMensal` é idempotente: atualiza a entrada "Salário" que
+    // já existe em vez de somar outra.
+    try {
+      await definirSalarioMensal(valor);
+    } catch (e) {
+      // O perfil JÁ foi salvo. Falhar aqui não pode desfazer aquilo nem
+      // virar "não consegui salvar", que seria mentira.
+      Alert.alert(
+        'Salvei o salário, mas não a entrada',
+        `Ele não entrou no Financeiro: ${e instanceof Error ? e.message : 'erro desconhecido'}`,
+      );
+    }
+  }
 
   // Estado da biometria: hardware, cadastro no sistema e preferência do app.
   const [bio, setBio] = useState<EstadoBiometria>({
@@ -162,58 +197,6 @@ A trava não foi ativada.`);
     );
   }
 
-  async function salvar() {
-    // Só o salário: o nome se edita tocando nele, no topo.
-    const texto = orcamento.trim();
-    const valor = paraNumero(texto);
-    if (!texto || !Number.isFinite(valor) || valor < 0) {
-      setSalvo(false);
-      Alert.alert(
-        'Salário inválido',
-        texto
-          ? `Não consegui ler "${texto}" como um valor. Use algo como 2.500 ou 2500,00.`
-          : 'Digite o salário, como 2.500 ou 2500,00.',
-      );
-      return;
-    }
-    const patch = { monthlyBudget: valor };
-
-    setSalvando(true);
-    try {
-      const next = await updateSettings(patch);
-      setData(next);
-      setSalvo(true);
-
-      // O salário vai DIRETO pro Financeiro, como entrada mensal.
-      //
-      // Antes ele servia só pra barra de progresso, e a renda tinha que ser
-      // lançada de novo na mão, nas entradas — duas verdades sobre o mesmo
-      // dinheiro, livres pra discordar. `definirSalarioMensal` é idempotente:
-      // atualiza a entrada "Salário" que já existe em vez de somar outra.
-      if (patch.monthlyBudget !== undefined) {
-        try {
-          const entrada = await definirSalarioMensal(patch.monthlyBudget);
-          if (entrada) setEspelhado(money(patch.monthlyBudget));
-        } catch (e) {
-          // O perfil JÁ foi salvo. Falhar aqui não pode desfazer aquilo nem
-          // virar "não consegui salvar", que seria mentira.
-          Alert.alert(
-            'Salvei o perfil, mas não a entrada',
-            `O salário não entrou no Financeiro: ${
-              e instanceof Error ? e.message : 'erro desconhecido'
-            }`,
-          );
-        }
-      }
-    } catch (e) {
-      setSalvo(false);
-      // Falha silenciosa aqui é indistinguível de "não apertei direito".
-      Alert.alert('Não consegui salvar', e instanceof Error ? e.message : 'Tente de novo.');
-    } finally {
-      setSalvando(false);
-    }
-  }
-
   // Atualização DENTRO do app: baixa só o JavaScript novo do nosso próprio
   // servidor de updates e reinicia. Sem baixar APK, sem reinstalar.
   async function checarAtualizacao() {
@@ -264,169 +247,207 @@ A trava não foi ativada.`);
 
   if (primeiraCarga) return <Screen><Loading /></Screen>;
 
-  const iniciais = (data.displayName || 'Você')
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
+  const hoje = todayISO();
+  const n = numeros;
+  const feitosNaSemana = n ? treinosNaSemana(n.datasDeTreino, hoje) : 0;
+  const sequencia = n ? semanasSeguidas(n.datasDeTreino, hoje) : 0;
+  const totalDeTreinos = n ? new Set(n.datasDeTreino).size : 0;
+  const marcos: Conquista[] = n
+    ? conquistas({
+        treinos: totalDeTreinos,
+        semanasSeguidas: sequencia,
+        tarefasFeitas: n.tarefasFeitas,
+        medicoes: n.medicoes,
+      })
+    : [];
+
+  const linhaBio = bio.temHardware && bio.cadastrada;
 
   return (
     <Screen>
       {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
 
       <PersonalizarPerfil
-        // `data` sozinho, e não misturado com o das aparências.
-        //
-        // Eram duas cópias das MESMAS settings, e o espalhamento deixava a
-        // segunda ganhar — inclusive quando ela ainda estava vazia, que é o
-        // estado dela no primeiro desenho da tela. Resultado: o cabeçalho
-        // dizia "Você" e a foto sumia, enquanto o nome certo estava logo ali
-        // no campo embaixo. Aqui `data` é a cópia que a própria tela buscou, e
-        // `onMudar` continua avisando as duas.
         settings={data}
+        local={local ? `${local.cidade}, ${local.uf}` : null}
+        semana={{ feitos: feitosNaSemana, meta: n?.meta ?? null }}
+        destaques={[
+          { valor: String(totalDeTreinos), rotulo: 'treinos', icone: 'barbell-outline', cor: colors.pink },
+          { valor: String(sequencia), rotulo: sequencia === 1 ? 'semana seguida' : 'semanas seguidas', icone: 'flame-outline', cor: colors.primary },
+          { valor: String(n?.tarefasFeitas ?? 0), rotulo: 'tarefas feitas', icone: 'checkmark-done-outline', cor: colors.green },
+        ]}
         onTocarNome={() =>
           setEditandoNome([
             { chave: 'nome', rotulo: 'Nome', valor: data.displayName === 'Você' ? '' : data.displayName, placeholder: 'Seu nome' },
           ])
         }
         onMudar={(patch) => {
-          // vai pro contexto: a foto e o tema refletem no app inteiro na hora
+          // vai pro contexto: a foto reflete no app inteiro na hora
           atualizarAparencia(patch);
           setData({ ...data, ...patch });
         }}
       />
 
-      <SectionLabel>Ajustes</SectionLabel>
-      <Card>
-        <Input
-          label="Salário mensal (R$)"
-          value={orcamento}
-          onChangeText={setOrcamento}
-          placeholder="2500,00"
-          keyboardType="decimal-pad"
-          hint={
-            espelhado
-              ? `Lançado no Financeiro como entrada mensal de ${espelhado}.`
-              : 'Entra no Financeiro como entrada mensal e vira a base da barra de progresso.'
-          }
-        />
-        <View style={{ height: spacing.lg }} />
-        <Button label={salvo ? 'Salvo' : 'Salvar'} icon={salvo ? 'checkmark' : undefined} loading={salvando} full onPress={salvar} />
-        {local !== undefined && (
-          <>
-            <View style={styles.divisor} />
-            <Pressable
-              style={styles.statusRow}
-              onPress={() => setEscolhendoLocal(true)}
-              accessibilityRole="button"
-            >
-              <Ionicons name="location-outline" size={22} color={colors.onSurfaceVariant} style={styles.icone} />
-              <View style={styles.flex}>
-                <Txt variant="bodyMedium">{local ? `${local.cidade}, ${local.uf}` : 'Definir local'}</Txt>
-                <Txt variant="caption" color={colors.onSurfaceMuted}>
-                  Local · define os feriados do calendário
+      {marcos.length > 0 && (
+        <>
+          <SectionLabel>Conquistas</SectionLabel>
+          {/* Uma prateleira que rola de lado: as feitas acesas, e a próxima de
+              cada trilha apagada, com quanto falta. */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.prateleira}>
+            {marcos.map((c) => (
+              <View key={c.id} style={styles.medalha}>
+                <View style={[styles.selo, c.feita ? { backgroundColor: colors[c.cor] } : styles.seloPendente]}>
+                  <Ionicons
+                    name={c.icone as keyof typeof Ionicons.glyphMap}
+                    size={24}
+                    color={c.feita ? (c.cor === 'primary' ? colors.onPrimary : colors.onIdentity) : colors.onSurfaceMuted}
+                  />
+                </View>
+                <Txt variant="caption" center numberOfLines={2} color={c.feita ? colors.onSurface : colors.onSurfaceMuted}>
+                  {c.titulo}
                 </Txt>
+                {!c.feita && (
+                  <View style={styles.trilhaProgresso}>
+                    <View
+                      style={[
+                        styles.progresso,
+                        { width: `${Math.min(100, (c.atual / c.alvo) * 100)}%`, backgroundColor: colors[c.cor] },
+                      ]}
+                    />
+                  </View>
+                )}
               </View>
-              <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceMuted} />
-            </Pressable>
-          </>
-        )}
-      </Card>
+            ))}
+          </ScrollView>
+        </>
+      )}
 
-      <SectionLabel>Sessão</SectionLabel>
-      <Card>
-        <View style={styles.statusRow}>
-          <Ionicons name="person-circle-outline" size={22} color={colors.onSurfaceVariant} style={styles.icone} />
-          <View style={styles.flex}>
-            <Txt variant="bodyMedium">{profile?.name ?? '—'}</Txt>
-            <Txt variant="caption" color={colors.onSurfaceMuted}>
-              Perfil ativo
-            </Txt>
+      <SectionLabel>Ajustes</SectionLabel>
+      <View style={styles.lista}>
+        <View style={styles.linha}>
+          <IconBadge icon={doTema.theme === 'escuro' ? 'moon' : 'sunny'} color={colors.violet} size={36} />
+          <Txt variant="bodyMedium" style={styles.flex}>
+            Tema
+          </Txt>
+          <View style={styles.segmentos}>
+            {TEMAS.map((t) => {
+              const ativo = doTema.theme === t;
+              return (
+                <Pressable
+                  key={t}
+                  onPress={(e) => trocarTema(t, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: ativo }}
+                  style={[styles.segmento, ativo && styles.segmentoAtivo]}
+                >
+                  <Txt variant="caption" color={ativo ? colors.onPrimary : colors.onSurfaceVariant}>
+                    {TEMA_LABEL[t]}
+                  </Txt>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
-        {/* Trava por digital. Só aparece quando o aparelho tem leitor E há
-            digital cadastrada: oferecer o que não funciona é pior que não
-            oferecer. */}
-        {/* Quando não dá pra oferecer, DIZ o motivo. Sumir da tela é
-            indistinguível de aparelho sem leitor, e vira bug invisível. */}
-        {!bio.indisponivel && bio.temHardware && !bio.cadastrada && (
-          <>
-            <View style={styles.divisor} />
-            <View style={styles.statusRow}>
-              <Ionicons name="finger-print-outline" size={22} color={colors.onSurfaceMuted} style={styles.icone} />
-              <View style={styles.flex}>
-                <Txt variant="bodyMedium">Desbloqueio por digital</Txt>
-                <Txt variant="caption" color={colors.onSurfaceMuted}>
-                  Cadastre uma digital nos ajustes do Android para usar aqui
-                </Txt>
-              </View>
+
+        <Linha
+          icone="cash-outline"
+          cor={colors.green}
+          titulo="Salário mensal"
+          detalhe={data.monthlyBudget > 0 ? money(data.monthlyBudget) : 'Definir'}
+          onPress={() =>
+            setEditandoSalario([
+              {
+                chave: 'salario',
+                rotulo: 'Salário mensal (R$)',
+                valor: data.monthlyBudget > 0 ? paraCampo(data.monthlyBudget) : '',
+                tipo: 'dinheiro',
+                placeholder: '2500,00',
+              },
+            ])
+          }
+        />
+
+        {local !== undefined && (
+          <Linha
+            icone="location-outline"
+            cor={colors.blue}
+            titulo="Local"
+            legenda={local ? `${local.cidade}, ${local.uf} · feriados do calendário` : 'Define os feriados do calendário'}
+            detalhe={local ? undefined : 'Definir'}
+            onPress={() => setEscolhendoLocal(true)}
+          />
+        )}
+
+        {linhaBio && (
+          <Pressable
+            style={styles.linha}
+            onPress={alternarBiometria}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: bio.ativa }}
+          >
+            <IconBadge icon="finger-print-outline" color={colors.teal} size={36} />
+            <View style={styles.flex}>
+              <Txt variant="bodyMedium">Desbloquear com {metodo}</Txt>
+              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                {bio.ativa ? `Pede sua ${metodo} ao abrir o app` : 'O app abre direto, sem pedir nada'}
+              </Txt>
             </View>
-          </>
+            <Switch
+              value={bio.ativa}
+              onValueChange={alternarBiometria}
+              trackColor={{ false: colors.surfaceHighest, true: colors.primaryContainer }}
+              thumbColor={bio.ativa ? colors.primary : colors.outline}
+            />
+          </Pressable>
         )}
-
-        {bio.temHardware && bio.cadastrada && (
-          <>
-            <View style={styles.divisor} />
-            <Pressable
-              style={styles.statusRow}
-              onPress={alternarBiometria}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: bio.ativa }}
-            >
-              <Ionicons name="finger-print-outline" size={22} color={colors.onSurfaceVariant} style={styles.icone} />
-              <View style={styles.flex}>
-                <Txt variant="bodyMedium">Desbloquear com {metodo}</Txt>
-                <Txt variant="caption" color={colors.onSurfaceMuted}>
-                  {bio.ativa
-                    ? `Pede sua ${metodo} ao abrir o app`
-                    : 'Hoje o app abre direto, sem pedir nada'}
-                </Txt>
-              </View>
-              <Switch
-                value={bio.ativa}
-                onValueChange={alternarBiometria}
-                trackColor={{ false: colors.surfaceHighest, true: colors.primaryContainer }}
-                thumbColor={bio.ativa ? colors.primary : colors.outline}
-              />
-            </Pressable>
-
-          </>
-        )}
-
-        <View style={styles.divisor} />
-        <Pressable
-          style={styles.statusRow}
-          onPress={abrirTrocaDeSenha}
-          accessibilityRole="button"
-        >
-          <Ionicons name="key-outline" size={22} color={colors.onSurfaceVariant} style={styles.icone} />
-          <View style={styles.flex}>
-            <Txt variant="bodyMedium">Trocar senha</Txt>
-            <Txt variant="caption" color={colors.onSurfaceMuted}>
-              Desconecta os outros aparelhos
-            </Txt>
+        {/* Quando não dá pra oferecer, DIZ o motivo. Sumir da tela é
+            indistinguível de aparelho sem leitor. */}
+        {!bio.indisponivel && bio.temHardware && !bio.cadastrada && (
+          <View style={styles.linha}>
+            <IconBadge icon="finger-print-outline" color={colors.teal} size={36} />
+            <View style={styles.flex}>
+              <Txt variant="bodyMedium">Desbloqueio por digital</Txt>
+              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                Cadastre uma digital nos ajustes do Android para usar aqui
+              </Txt>
+            </View>
           </View>
-          <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceMuted} />
-        </Pressable>
+        )}
 
-        <View style={{ height: spacing.lg }} />
-        <Button label="Sair" icon="log-out-outline" variant="danger" full onPress={sair} />
-      </Card>
+        <Linha
+          icone="key-outline"
+          cor={colors.pink}
+          titulo="Trocar senha"
+          legenda="Desconecta os outros aparelhos"
+          onPress={abrirTrocaDeSenha}
+        />
+      </View>
 
       <SectionLabel>Aplicativo</SectionLabel>
-      <Card>
+      <View style={styles.lista}>
         {/* Sem número de versão: é informação de quem desenvolve, não de quem
             usa. O que interessa é a ação — e ela diz por si se havia algo novo. */}
-        <Button
-          label="Buscar atualização"
-          icon="cloud-download-outline"
-          variant="secondary"
-          loading={checando}
-          full
-          onPress={checarAtualizacao}
+        <Linha
+          icone="cloud-download-outline"
+          cor={colors.blue}
+          titulo={checando ? 'Procurando…' : 'Buscar atualização'}
+          onPress={checando ? undefined : checarAtualizacao}
         />
-      </Card>
+        <Linha
+          icone="log-out-outline"
+          cor={colors.danger}
+          titulo="Sair"
+          legenda={profile?.name ? `Perfil ativo: ${profile.name}` : undefined}
+          onPress={sair}
+          perigo
+        />
+      </View>
+
+      {/* A licença do banco de exercícios exige esse crédito; ele vive aqui
+          em vez de aparecer em toda tela de treino. */}
+      <Txt variant="caption" color={colors.onSurfaceMuted} center style={styles.creditos}>
+        Animações dos exercícios: {MEDIA_ATTRIBUTION}.
+      </Txt>
 
       <EditarValor
         // Remonta a cada abertura: o campo nasce preenchido com o nome atual.
@@ -435,6 +456,14 @@ A trava não foi ativada.`);
         campos={editandoNome}
         onFechar={() => setEditandoNome(null)}
         onSalvar={salvarNome}
+      />
+
+      <EditarValor
+        key={editandoSalario ? 'salario' : 'fechado-salario'}
+        titulo="Salário mensal"
+        campos={editandoSalario}
+        onFechar={() => setEditandoSalario(null)}
+        onSalvar={salvarSalario}
       />
 
       <EscolherLocal
@@ -454,17 +483,55 @@ A trava não foi ativada.`);
         onFechar={() => setTrocando(null)}
         onSalvar={salvarSenha}
       />
-
-      <SectionLabel>Créditos</SectionLabel>
-      <Card>
-        <Txt variant="caption" color={colors.onSurfaceMuted}>
-          Animações dos exercícios: {MEDIA_ATTRIBUTION}. A licença do banco de
-          exercícios exige esse crédito, então ele vive aqui em vez de aparecer
-          em toda tela de treino.
-        </Txt>
-      </Card>
-
     </Screen>
+  );
+}
+
+/** Uma linha da lista de ajustes: ícone colorido, título, detalhe à direita. */
+function Linha({
+  icone,
+  cor,
+  titulo,
+  detalhe,
+  legenda,
+  onPress,
+  perigo,
+}: {
+  icone: keyof typeof Ionicons.glyphMap;
+  cor: string;
+  titulo: string;
+  detalhe?: string;
+  legenda?: string;
+  onPress?: () => void;
+  perigo?: boolean;
+}) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.linha, pressed && { backgroundColor: colors.surfaceHigh }]}
+    >
+      <IconBadge icon={icone} color={cor} size={36} />
+      <View style={styles.flex}>
+        <Txt variant="bodyMedium" color={perigo ? colors.danger : colors.onSurface}>
+          {titulo}
+        </Txt>
+        {legenda ? (
+          <Txt variant="caption" color={colors.onSurfaceMuted}>
+            {legenda}
+          </Txt>
+        ) : null}
+      </View>
+      {detalhe ? (
+        <Txt variant="callout" color={colors.onSurfaceVariant}>
+          {detalhe}
+        </Txt>
+      ) : null}
+      {!perigo && <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceMuted} />}
+    </Pressable>
   );
 }
 
@@ -510,23 +577,59 @@ async function descreverAtualizacao(novo: unknown): Promise<string> {
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
-  flex: { flex: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  avatar: {
-    width: 58,
-    height: 58,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  divisor: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.outlineVariant,
-    marginVertical: spacing.lg,
-  },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  // Largura fixa alinha os textos entre linhas, mesmo com ícones de desenhos
-  // diferentes. É a mesma medida da aba Mais, pras duas telas lerem igual.
-  icone: { width: 26, textAlign: 'center' },
-});
+    flex: { flex: 1 },
+    prateleira: { gap: spacing.md, paddingRight: spacing.lg },
+    medalha: {
+      width: 96,
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.sm,
+      borderRadius: radius.lg,
+      backgroundColor: colors.surfaceContainer,
+    },
+    selo: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+    seloPendente: {
+      backgroundColor: colors.surfaceHigh,
+      borderWidth: 1.5,
+      borderColor: colors.outlineVariant,
+      borderStyle: 'dashed',
+    },
+    trilhaProgresso: {
+      width: '80%',
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.surfaceHigh,
+      overflow: 'hidden',
+      marginTop: 2,
+    },
+    progresso: { height: 4 },
+    lista: {
+      backgroundColor: colors.surfaceContainer,
+      borderRadius: radius.xl,
+      paddingVertical: spacing.xs,
+      overflow: 'hidden',
+    },
+    linha: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      minHeight: touch.min + 12,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+    },
+    segmentos: {
+      flexDirection: 'row',
+      padding: 3,
+      borderRadius: radius.pill,
+      backgroundColor: colors.surfaceHigh,
+    },
+    segmento: {
+      paddingHorizontal: spacing.md,
+      minHeight: 32,
+      justifyContent: 'center',
+      borderRadius: radius.pill,
+    },
+    segmentoAtivo: { backgroundColor: colors.primary },
+    creditos: { marginTop: spacing.sm, paddingHorizontal: spacing.lg },
+  });
