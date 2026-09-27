@@ -302,9 +302,6 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 
 ## O que falta
 
-0. **PENDENTE DO DONO: SQL das tabelas do relógio** (`watch_codes`,
-   `watch_sessions`) no SQL Editor do Neon. Sem elas, a seção Relógio some
-   em Configurações. Tirar quando ele confirmar.
 0. **Próximo APK** (`npm run apk`, no PC) — sem pressa: leva o fundo
    #F9F9FB da abertura e o `userInterfaceStyle: light`, já no `app.json`.
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.
