@@ -5,7 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { AvatarPerfil, TituloComOlho } from '../components';
+import { AvatarPerfil, OlhoDosValores } from '../components';
 import { HojeScreen } from '../screens/HojeScreen';
 import { TarefasScreen } from '../screens/TarefasScreen';
 import { MercadoScreen } from '../screens/MercadoScreen';
@@ -113,8 +113,14 @@ function FinanceiroNavigator() {
       screenOptions={{
         ...headerOptions,
         animation: 'slide_from_right',
-        // O olho de ocultar valores mora no título, em toda tela do Financeiro.
-        headerTitle: ({ children }) => <TituloComOlho titulo={children} />,
+        // O olho de ocultar valores fica no canto direito, ao lado da foto,
+        // em toda tela do Financeiro.
+        headerRight: () => (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <OlhoDosValores />
+            <AvatarPerfil />
+          </View>
+        ),
       }}
     >
       <FinanceiroStack.Screen

@@ -35,8 +35,9 @@ export function ConfiguracoesScreen() {
 
   const [trocando, setTrocando] = useState<CampoEdicao[] | null>(null);
 
-  // Relógio: quantos estão conectados (null = servidor ainda sem a tabela,
-  // e a seção some) e o código aberto na tela, quando houver.
+  // Relógio: quantos estão conectados (null = não deu pra saber) e o código
+  // aberto na tela, quando houver. A seção aparece SEMPRE: escondida quando o
+  // servidor falhava, ela sumiu calada e o dono não achou a opção.
   const [relogios, setRelogios] = useState<number | null>(null);
   const [codigo, setCodigo] = useState<{ codigo: string; expiraEm: string } | null>(null);
   const [agora, setAgora] = useState(Date.now());
@@ -186,28 +187,24 @@ A trava não foi ativada.`);
         </Txt>
       )}
 
-      {relogios !== null && (
-        <>
-          <SectionLabel>Relógio</SectionLabel>
-          <ListaDeAjustes>
-            <LinhaDeAjuste
-              icone="watch-outline"
-              titulo="Conectar relógio"
-              legenda="Galaxy Watch: mostra um código pra digitar nele"
-              onPress={conectarRelogio}
-            />
-            {relogios > 0 && (
-              <LinhaDeAjuste
-                icone="close-circle-outline"
-                titulo={relogios === 1 ? '1 relógio conectado' : `${relogios} relógios conectados`}
-                legenda="Tocar desconecta"
-                onPress={desconectar}
-                perigo
-              />
-            )}
-          </ListaDeAjustes>
-        </>
-      )}
+      <SectionLabel>Relógio</SectionLabel>
+      <ListaDeAjustes>
+        <LinhaDeAjuste
+          icone="watch-outline"
+          titulo="Conectar relógio"
+          legenda="Galaxy Watch: mostra um código pra digitar nele"
+          onPress={conectarRelogio}
+        />
+        {relogios !== null && relogios > 0 && (
+          <LinhaDeAjuste
+            icone="close-circle-outline"
+            titulo={relogios === 1 ? '1 relógio conectado' : `${relogios} relógios conectados`}
+            legenda="Tocar desconecta"
+            onPress={desconectar}
+            perigo
+          />
+        )}
+      </ListaDeAjustes>
 
       {/* O código grande, com quanto tempo ainda vale. Some sozinho quando o
           relógio parear (a contagem de conectados sobe). */}

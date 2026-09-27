@@ -160,9 +160,10 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
 
 ## Ocultar valores (Financeiro)
 
-Olho (cheio) no **título do cabeçalho** de toda tela do Financeiro
-(`components/TituloComOlho.tsx`, via `headerTitle` do FinanceiroStack) —
-sempre à vista, como pediu o dono. Fechado, **todo valor em
+Olho **laranja** no canto direito do cabeçalho de toda tela do Financeiro,
+ao lado da foto (`components/OlhoDosValores.tsx`, `headerRight` do
+FinanceiroStack) — sempre à vista. Ao esconder, pisca e um risco se desenha
+por cima; ao mostrar, o risco recolhe e pisca (Animated, thread nativo). Fechado, **todo valor em
 dinheiro do app** vira "R$ ***,**" (asterisco: a fonte Sora não tem "•" e desenhava quadrados; formato fixo, sem ponto de milhar — escolha do dono — pra não entregar a ordem de grandeza): `money()` (lib/date) e `curto()`
 (lib/escala, eixos e barras dos gráficos) leem a chave de `lib/privacidade.ts`.
 Os gráficos continuam desenhados, sem número (nem tocando). A chave fica no
@@ -198,7 +199,7 @@ publica o APK de teste em Artifacts — a nuvem do Claude não tem Android SDK
 `./gradlew test`).
 
 - **Login único**: sem senha no relógio. Celular (Perfil → Configurações →
-  Conectar relógio) pede `POST /api/relogio/codigo` (6 dígitos, 5 min, uso
+  Conectar relógio — a linha aparece SEMPRE; falha vira aviso, não some) pede `POST /api/relogio/codigo` (6 dígitos, 5 min, uso
   único, hash); relógio troca em `POST /api/relogio/parear` (rota de entrada,
   trava por endereço) por um token `rel_…` guardado criptografado. Tabelas
   `watch_codes` e `watch_sessions`. A sessão do relógio é **restrita** à
