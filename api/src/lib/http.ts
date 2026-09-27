@@ -59,6 +59,16 @@ export function route<C>(handler: Handler<C>): Handler<C> {
         );
       }
 
+      // 42703 = coluna inexistente: mesma história, com uma coluna nova
+      // (ex.: `timings.millis`) que ainda não foi criada no banco.
+      if (codigo === '42703') {
+        console.error('[api] coluna ainda não criada no banco', e);
+        return NextResponse.json(
+          { error: 'essa função precisa de uma atualização no banco (falta criar uma coluna)' },
+          { status: 503 },
+        );
+      }
+
       if (codigo === '22001') {
         console.error('[api] valor maior que a coluna', e);
         return NextResponse.json(

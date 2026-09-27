@@ -326,6 +326,9 @@ export const timings = pgTable('timings', {
   label: varchar('label', { length: 60 }).notNull(),
   startedAt: timestamp('started_at').notNull(),
   seconds: integer('seconds').notNull(),
+  // O tempo exato, em ms (o contador mostra milésimos). Nulo nas medições
+  // feitas antes dele; `seconds` continua preenchido em todas.
+  millis: integer('millis'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 

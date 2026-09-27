@@ -4,6 +4,7 @@
 import {
   continuar,
   decorrido,
+  duracaoEmMs,
   formatarDuracao,
   formatarRelogio,
   iniciar,
@@ -45,20 +46,22 @@ console.log('--- cronômetro ---');
 }
 
 console.log('\n--- formatos ---');
-igual(formatarRelogio(7 * S), '0:07', 'segundos');
-igual(formatarRelogio(12 * MIN + 34 * S), '12:34', 'minutos');
-igual(formatarRelogio(3723 * S), '1:02:03', 'horas');
-igual(formatarRelogio(-5), '0:00', 'negativo vira zero');
-igual(formatarDuracao(45), '45 s', 'curto em segundos');
-igual(formatarDuracao(23 * 60 + 10), '23 min', 'minutos arredondados');
-igual(formatarDuracao(65 * 60), '1 h 05 min', 'hora com minutos');
+igual(formatarRelogio(7 * S + 123), '0:07,123', 'segundos com milésimos');
+igual(formatarRelogio(12 * MIN + 34 * S + 56), '12:34,056', 'milésimos com zero à esquerda');
+igual(formatarRelogio(3723 * S + 4), '1:02:03,004', 'horas');
+igual(formatarRelogio(-5), '0:00,000', 'negativo vira zero');
+igual(formatarRelogio(999.9), '0:00,999', 'fração de ms é cortada, não arredondada pra cima');
+igual(formatarDuracao(45 * S + 123), '45,123 s', 'curto em segundos, com milésimos');
+igual(formatarDuracao(23 * MIN + 10 * S + 5), '23:10,005', 'minutos no formato do relógio');
+igual(duracaoEmMs({ seconds: 3, millis: 2_845 }), 2_845, 'usa o tempo exato quando existe');
+igual(duracaoEmMs({ seconds: 3, millis: null }), 3_000, 'medição antiga vale pelos segundos');
 
 console.log('\n--- resumo por atividade ---');
 {
   const registros: Registro[] = [
     { id: 1, label: 'Casa → trabalho', startedAt: '2026-09-20T08:00:00.000Z', seconds: 25 * 60 },
     { id: 2, label: 'casa → trabalho ', startedAt: '2026-09-22T08:00:00.000Z', seconds: 21 * 60 },
-    { id: 3, label: 'Casa  →  Trabalho', startedAt: '2026-09-23T08:00:00.000Z', seconds: 23 * 60 },
+    { id: 3, label: 'Casa  →  Trabalho', startedAt: '2026-09-23T08:00:00.000Z', seconds: 23 * 60, millis: 23 * MIN + 300 },
     { id: 4, label: 'Lavar a louça', startedAt: '2026-09-24T20:00:00.000Z', seconds: 12 * 60 },
     { id: 5, label: '   ', startedAt: '2026-09-24T21:00:00.000Z', seconds: 60 },
   ];
@@ -68,7 +71,7 @@ console.log('\n--- resumo por atividade ---');
   igual(r[0].rotulo, 'Lavar a louça', 'a usada mais recentemente vem primeiro');
   igual(
     { vezes: r[1].vezes, ultimo: r[1].ultimo, media: r[1].media, melhor: r[1].melhor },
-    { vezes: 3, ultimo: 23 * 60, media: 23 * 60, melhor: 21 * 60 },
+    { vezes: 3, ultimo: 23 * MIN + 300, media: 23 * MIN + 100, melhor: 21 * MIN },
     'última, média e melhor de uma rota',
   );
   igual(r[1].rotulo, 'Casa  →  Trabalho', 'mostra o nome como foi escrito da última vez');

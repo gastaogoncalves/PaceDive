@@ -21,6 +21,7 @@ import { guardarCronometro, lerCronometro } from '../data/cronometroSalvo';
 import {
   continuar,
   decorrido,
+  duracaoEmMs,
   formatarDuracao,
   formatarRelogio,
   iniciar,
@@ -65,12 +66,19 @@ export function ContadorScreen() {
   }, []);
 
   // O relógio só redesenha; quem sabe o tempo são as marcas no cronômetro.
+  // Com milésimos na tela, redesenha a cada quadro (requestAnimationFrame,
+  // ~60 por segundo) — o intervalo de 250 ms de antes faria os milésimos
+  // pularem de 250 em 250. Só enquanto roda: parado, não gasta nada.
   const rodando = crono !== null && crono.rodandoDesde !== null;
   useEffect(() => {
     if (!rodando) return;
-    setAgora(Date.now());
-    const id = setInterval(() => setAgora(Date.now()), 250);
-    return () => clearInterval(id);
+    let quadro = 0;
+    const redesenhar = () => {
+      setAgora(Date.now());
+      quadro = requestAnimationFrame(redesenhar);
+    };
+    quadro = requestAnimationFrame(redesenhar);
+    return () => cancelAnimationFrame(quadro);
   }, [rodando]);
 
   const resumos = useMemo(() => resumir(registros), [registros]);
@@ -105,11 +113,14 @@ export function ContadorScreen() {
     const parado = pausar(crono, Date.now());
     mudar(parado);
 
-    const segundos = Math.round(decorrido(parado, Date.now()) / 1000);
-    if (segundos < 1) {
+    // O tempo exato, em ms, vai junto; `seconds` segue arredondado (mínimo
+    // 1) pra quem só lê segundos. Toque acidental (menos de 0,1 s) não salva.
+    const millis = Math.round(decorrido(parado, Date.now()));
+    if (millis < 100) {
       mudar(null);
       return;
     }
+    const segundos = Math.max(1, Math.round(millis / 1000));
 
     setSalvando(true);
     setErroAoSalvar(null);
@@ -118,6 +129,7 @@ export function ContadorScreen() {
         label: rotulo.trim() || 'Sem nome',
         startedAt: new Date(parado.inicio).toISOString(),
         seconds: segundos,
+        millis,
       });
       setData([novo, ...registros]);
       mudar(null);
@@ -143,7 +155,7 @@ export function ContadorScreen() {
   }
 
   function apagar(r: Registro) {
-    Alert.alert('Apagar medição', `${r.label} · ${formatarDuracao(r.seconds)}`, [
+    Alert.alert('Apagar medição', `${r.label} · ${formatarDuracao(duracaoEmMs(r))}`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Apagar',
@@ -173,7 +185,15 @@ export function ContadorScreen() {
       )}
 
       <Card>
-        <Txt variant="cronometro" center color={rodando ? colors.onSurface : colors.onSurfaceVariant}>
+        {/* Com milésimos, "1:02:03,456" passa da largura da tela no tamanho
+            grande: encolhe pra caber numa linha em vez de quebrar. */}
+        <Txt
+          variant="cronometro"
+          center
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          color={rodando ? colors.onSurface : colors.onSurfaceVariant}
+        >
           {formatarRelogio(tempo)}
         </Txt>
         <Txt variant="callout" center color={colors.onSurfaceMuted}>
@@ -276,7 +296,7 @@ export function ContadorScreen() {
                     {new Date(r.startedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                   </Txt>
                 </View>
-                <Txt variant="numeric">{formatarDuracao(r.seconds)}</Txt>
+                <Txt variant="numeric">{formatarDuracao(duracaoEmMs(r))}</Txt>
                 <Pressable
                   onPress={() => apagar(r)}
                   style={styles.lixeira}

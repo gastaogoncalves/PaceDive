@@ -42,24 +42,31 @@ export function decorrido(c: Cronometro, agora: number): number {
   return c.acumulado + trecho;
 }
 
-/** Relógio do cronômetro: "0:07", "12:34", "1:02:03". */
+/**
+ * Relógio do cronômetro, com milésimos: "0:07,123", "12:34,560",
+ * "1:02:03,004". Vírgula decimal, como se escreve em português.
+ */
 export function formatarRelogio(ms: number): string {
-  const total = Math.floor(Math.max(0, ms) / 1000);
+  const inteiro = Math.floor(Math.max(0, ms));
+  const total = Math.floor(inteiro / 1000);
+  const mil = String(inteiro % 1000).padStart(3, '0');
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
   const dois = (n: number) => String(n).padStart(2, '0');
-  return h > 0 ? `${h}:${dois(m)}:${dois(s)}` : `${m}:${dois(s)}`;
+  return h > 0 ? `${h}:${dois(m)}:${dois(s)},${mil}` : `${m}:${dois(s)},${mil}`;
 }
 
-/** Duração pra ler de relance: "45 s", "23 min", "1 h 05 min". */
-export function formatarDuracao(segundos: number): string {
-  const s = Math.max(0, Math.round(segundos));
-  if (s < 60) return `${s} s`;
-  const minutos = Math.round(s / 60);
-  if (minutos < 60) return `${minutos} min`;
-  const h = Math.floor(minutos / 60);
-  return `${h} h ${String(minutos % 60).padStart(2, '0')} min`;
+/**
+ * Duração de uma medição, também com milésimos (pedido do dono): "45,123 s"
+ * abaixo de um minuto; daí pra cima, o mesmo formato do relógio.
+ */
+export function formatarDuracao(ms: number): string {
+  const inteiro = Math.floor(Math.max(0, ms));
+  if (inteiro < 60_000) {
+    return `${Math.floor(inteiro / 1000)},${String(inteiro % 1000).padStart(3, '0')} s`;
+  }
+  return formatarRelogio(inteiro);
 }
 
 export interface Registro {
@@ -67,13 +74,22 @@ export interface Registro {
   label: string;
   /** ISO — quando a medição começou. */
   startedAt: string;
+  /** Arredondado, pra quem só lê segundos. */
   seconds: number;
+  /** O tempo exato. `null` nas medições feitas antes dos milésimos. */
+  millis?: number | null;
+}
+
+/** A duração de uma medição em ms — exata quando existe, senão pelos segundos. */
+export function duracaoEmMs(r: Pick<Registro, 'seconds' | 'millis'>): number {
+  return typeof r.millis === 'number' ? r.millis : r.seconds * 1000;
 }
 
 export interface Resumo {
   /** Como o nome foi escrito da última vez. */
   rotulo: string;
   vezes: number;
+  /** Os três em ms. */
   ultimo: number;
   media: number;
   melhor: number;
@@ -101,7 +117,7 @@ export function resumir(registros: Registro[]): Resumo[] {
   const resumos: Resumo[] = [];
   for (const lista of grupos.values()) {
     const ordenada = [...lista].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-    const tempos = ordenada.map((r) => r.seconds);
+    const tempos = ordenada.map(duracaoEmMs);
     resumos.push({
       rotulo: ordenada[0].label.trim(),
       vezes: ordenada.length,

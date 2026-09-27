@@ -17,6 +17,7 @@ export const GET = route(async (req) => {
       label: timings.label,
       startedAt: timings.startedAt,
       seconds: timings.seconds,
+      millis: timings.millis,
     })
     .from(timings)
     .where(eq(timings.profileId, profileId))
@@ -25,7 +26,7 @@ export const GET = route(async (req) => {
   return NextResponse.json(rows);
 });
 
-// POST /api/timings — body: { label, startedAt: ISO, seconds }
+// POST /api/timings — body: { label, startedAt: ISO, seconds, millis? }
 export const POST = route(async (req) => {
   const body = await readJson(req);
   const profileId = await currentProfileId(req);
@@ -38,17 +39,27 @@ export const POST = route(async (req) => {
     throw new BadRequest('duração inválida');
   }
 
+  // Opcional: app antigo manda só segundos.
+  const millis = body.millis;
+  if (
+    millis !== undefined &&
+    (typeof millis !== 'number' || !Number.isInteger(millis) || millis < 1 || millis > MAXIMO_SEGUNDOS * 1000)
+  ) {
+    throw new BadRequest('duração inválida');
+  }
+
   const startedAt = new Date(String(body.startedAt ?? ''));
   if (Number.isNaN(startedAt.getTime())) throw new BadRequest('início inválido');
 
   const [created] = await getDb()
     .insert(timings)
-    .values({ profileId, label, startedAt, seconds })
+    .values({ profileId, label, startedAt, seconds, millis: millis ?? null })
     .returning({
       id: timings.id,
       label: timings.label,
       startedAt: timings.startedAt,
       seconds: timings.seconds,
+      millis: timings.millis,
     });
   return NextResponse.json(created, { status: 201 });
 });
