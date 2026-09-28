@@ -40,7 +40,8 @@ import type { FinanceiroStackParamList } from '../navigation/types';
 import { paraNumero, type CampoEdicao } from '../components';
 import { radius, spacing, useCores, useTema } from '../theme';
 import type { Paleta } from '../theme/paletas';
-import { money, todayISO } from '../lib/date';
+import { addDays, money, todayISO } from '../lib/date';
+import { extrairDataPassada } from '../lib/comandoVoz';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert } from '../components';
 
@@ -745,6 +746,9 @@ function LancamentoSheet({
   const [tipo, setTipo] = useState<ExpenseType>('variavel');
   const [recorrente, setRecorrente] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  // Quando foi: lançar depois do dia também é lançar (gasto retroativo).
+  const [quando, setQuando] = useState<'hoje' | 'ontem' | 'outro'>('hoje');
+  const [outroDia, setOutroDia] = useState('');
 
   async function salvar() {
     // aceita "1.234,56" e "1234.56"
@@ -753,16 +757,27 @@ function LancamentoSheet({
       Alert.alert('Faltou preencher', 'Informe uma descrição e um valor maior que zero.');
       return;
     }
+    // "25/09" é o 25/09 mais recente — a mesma regra do comando de voz.
+    const date =
+      quando === 'hoje'
+        ? todayISO()
+        : quando === 'ontem'
+          ? addDays(todayISO(), -1)
+          : extrairDataPassada(/^\d{1,2}$/.test(outroDia.trim()) ? `dia ${outroDia.trim()}` : outroDia.trim()).date;
+    if (!date) {
+      Alert.alert('Data não entendida', 'Escreva o dia como 25/09 (ou 25/09/2026).');
+      return;
+    }
     setSalvando(true);
     try {
       if (kind === 'entrada') {
-        await createIncome({ desc: desc.trim(), amount, date: todayISO(), recurring: recorrente });
+        await createIncome({ desc: desc.trim(), amount, date, recurring: recorrente });
       } else {
         await createExpense({
           desc: desc.trim(),
           amount,
           type: tipo,
-          date: todayISO(),
+          date,
           recurring: recorrente,
         });
       }
@@ -792,6 +807,28 @@ function LancamentoSheet({
           autoFocus
         />
         <Input label="Valor (R$)" placeholder="0,00" value={valor} onChangeText={setValor} keyboardType="decimal-pad" />
+
+        <View style={styles.chips}>
+          {(
+            [
+              ['hoje', 'Hoje'],
+              ['ontem', 'Ontem'],
+              ['outro', 'Outro dia'],
+            ] as const
+          ).map(([q, rotulo]) => (
+            <Chip key={q} label={rotulo} selected={quando === q} onPress={() => setQuando(q)} />
+          ))}
+        </View>
+        {quando === 'outro' && (
+          <Input
+            label="Dia"
+            placeholder="25/09"
+            value={outroDia}
+            onChangeText={setOutroDia}
+            keyboardType="numbers-and-punctuation"
+            autoFocus
+          />
+        )}
 
         {!entrada && (
           <View style={styles.chips}>

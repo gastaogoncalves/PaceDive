@@ -113,6 +113,10 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   agora (`corNaTela`). Tipo que já tem cor não pergunta de novo (`corDoTipo`,
   o mais recente vence). Âmbar saiu da lista; os antigos aparecem petróleo.
   Tocar num compromisso edita (numa série, edita a série).
+- Data de lançamento (voz e "Outro dia" no Novo gasto): `extrairDataPassada`
+  em `lib/comandoVoz.ts` olha **pra trás** ("dia 25", "sexta", "25/09" = o
+  mais recente) e sai da frase **antes** do valor — o 25 de "dia 25/09" já
+  virou o valor. Tarefa e compromisso continuam olhando pra frente.
 - Avatar fica no banco (`settings.avatarData`), sobrevive a reinstalar.
 - `api/src/lib/http.ts` — valida antes do banco; erro 22001 vira 400.
 

@@ -110,6 +110,9 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const HOJE = iso(hoje);
 const ONTEM = iso(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1));
 const AMANHA = iso(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1));
+const [, MES_ONTEM, DIA_ONTEM] = ONTEM.split('-');
+const NOME_MES_ONTEM = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro',
+  'outubro', 'novembro', 'dezembro'][Number(MES_ONTEM) - 1];
 
 type Esperado = { tipo: 'gasto' | 'entrada'; desc: string; valor: number; fixo?: boolean; date?: string | null };
 const LIVRE: [string, Esperado][] = [
@@ -129,6 +132,13 @@ const LIVRE: [string, Esperado][] = [
   ['a academia é 120 por mês', { tipo: 'gasto', desc: 'Academia', valor: 120, fixo: true }],
   ['coloquei 50 de gasolina', { tipo: 'gasto', desc: 'Gasolina', valor: 50 }],
   ['deu 23 o lanche', { tipo: 'gasto', desc: 'Lanche', valor: 23 }],
+  // Gasto retroativo: a data sai antes do valor (o "25" de "dia 25/09" virava
+  // o valor) e olha pra trás — o dia dito é o mais recente, não o próximo.
+  [`gasto de 4,19 em cerveja para a minha sogra no dia ${DIA_ONTEM}/${MES_ONTEM}`, { tipo: 'gasto', desc: 'Cerveja para a minha sogra', valor: 4.19, date: ONTEM }],
+  [`gastei 30 no mercado dia ${DIA_ONTEM}`, { tipo: 'gasto', desc: 'Mercado', valor: 30, date: ONTEM }],
+  [`paguei 20 de uber em ${DIA_ONTEM} de ${NOME_MES_ONTEM}`, { tipo: 'gasto', desc: 'Uber', valor: 20, date: ONTEM }],
+  [`o almoço saiu 35 reais dia ${DIA_ONTEM}/${MES_ONTEM}`, { tipo: 'gasto', desc: 'Almoço', valor: 35, date: ONTEM }],
+  [`recebi 100 de pix dia ${DIA_ONTEM}`, { tipo: 'entrada', desc: 'Pix', valor: 100, date: ONTEM }],
 ];
 let lok = 0;
 for (const [frase, e] of LIVRE) {

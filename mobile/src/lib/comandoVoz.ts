@@ -416,13 +416,92 @@ const SERVICOS = new Set([
 
 const POSSESSIVO = /^(meu|minha|meus|minhas|o|a|os|as)\s+/;
 
-/** "hoje", "ontem", "anteontem", "amanhã" ditos em qualquer lugar da frase. */
-function dataDita(texto: string): string | null {
-  if (/\banteontem\b/.test(texto)) return addDays(todayISO(), -2);
-  if (/\bontem\b/.test(texto)) return addDays(todayISO(), -1);
-  if (/\bamanha\b/.test(texto)) return addDays(todayISO(), 1);
-  if (/\bhoje\b/.test(texto)) return todayISO();
-  return null;
+const MESES = [
+  'janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+
+const doisDigitos = (n: number) => String(n).padStart(2, '0');
+
+/** Data válida (31/02 não existe) em ISO, ou null. `mes` começa em 0. */
+function dataValida(ano: number, mes: number, dia: number): string | null {
+  const d = new Date(ano, mes, dia);
+  if (d.getMonth() !== mes || d.getDate() !== dia) return null;
+  return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
+}
+
+// "no dia", "em", "dia" — o que vem antes da data e sai junto com ela.
+const ANTES_DA_DATA = String.raw`\b(?:(?:no|em)\s+)?(?:dia\s+)?`;
+
+/**
+ * A data de um lançamento dita em qualquer lugar da frase, e a frase sem ela.
+ *
+ * Dinheiro que se lança quase sempre JÁ foi gasto: "dia 25" e "sexta" são o
+ * dia 25 e a sexta mais recentes, não os próximos (ao contrário de tarefa e
+ * compromisso, que olham pra frente). E a data sai da frase ANTES do valor:
+ * antes, em "4,19 de cerveja no dia 25/09", o 25 virava o valor.
+ */
+export function extrairDataPassada(texto: string): { date: string | null; resto: string } {
+  const hoje = todayISO();
+  const [ano, mes, dia] = hoje.split('-').map(Number);
+  const achou = (date: string | null, trecho: string) =>
+    date ? { date, resto: texto.replace(trecho, ' ') } : null;
+
+  const relativos: [RegExp, number][] = [
+    [/\banteontem\b/, -2],
+    [/\bontem\b/, -1],
+    [/\bamanha\b/, 1],
+    [/\bhoje\b/, 0],
+  ];
+  for (const [re, delta] of relativos) {
+    const m = texto.match(re);
+    if (m) return { date: addDays(hoje, delta), resto: texto.replace(m[0], ' ') };
+  }
+
+  // "25/09", "dia 25/9/2026". Só barra e hífen: ponto é decimal ("10.5").
+  let m = texto.match(new RegExp(`${ANTES_DA_DATA}(\\d{1,2})\\s*[/-]\\s*(\\d{1,2})(?:\\s*[/-]\\s*(\\d{4}|\\d{2}))?\\b`));
+  if (m) {
+    const d = Number(m[1]);
+    const mm = Number(m[2]) - 1;
+    let a = m[3] ? Number(m[3]) : ano;
+    if (m[3] && m[3].length === 2) a += 2000;
+    let date = dataValida(a, mm, d);
+    // Sem ano e ainda por vir: é do ano passado ("30/12" dito em janeiro).
+    if (date && !m[3] && date > hoje) date = dataValida(a - 1, mm, d);
+    const r = achou(date, m[0]);
+    if (r) return r;
+  }
+
+  // "25 de setembro", "dia 25 de setembro de 2026"
+  m = texto.match(new RegExp(`${ANTES_DA_DATA}(\\d{1,2})\\s+de\\s+(${MESES.join('|')})(?:\\s+de\\s+(\\d{4}))?\\b`));
+  if (m) {
+    const d = Number(m[1]);
+    const mm = MESES.indexOf(m[2]);
+    let date = dataValida(m[3] ? Number(m[3]) : ano, mm, d);
+    if (date && !m[3] && date > hoje) date = dataValida(ano - 1, mm, d);
+    const r = achou(date, m[0]);
+    if (r) return r;
+  }
+
+  // "dia 25": deste mês, ou do mês passado se ainda não chegou.
+  m = texto.match(/\b(?:(?:no|em)\s+)?dia\s+(\d{1,2})\b/);
+  if (m) {
+    const d = Number(m[1]);
+    const r = achou(d > dia ? dataValida(ano, mes - 2, d) : dataValida(ano, mes - 1, d), m[0]);
+    if (r) return r;
+  }
+
+  // "sexta", "na sexta-feira", "sábado passado": o mais recente, antes de hoje.
+  m = texto.match(
+    /\b(?:(?:no|na|nesse|nessa|esse|essa|este|esta|ultimo|ultima)\s+)?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:\s*-?\s*feira)?(?:\s+passad[oa])?\b/,
+  );
+  if (m) {
+    const atual = new Date(ano, mes - 1, dia).getDay();
+    const delta = (atual - DIAS_SEMANA[m[1]] + 7) % 7 || 7;
+    return { date: addDays(hoje, -delta), resto: texto.replace(m[0], ' ') };
+  }
+
+  return { date: null, resto: texto };
 }
 
 /**
@@ -455,7 +534,9 @@ function nomeEmVolta(resto: string, marca: string, falado: string): string {
   return nome ? comoFoiDito(nome, falado) : '';
 }
 
-function interpretarDinheiro(texto: string, falado: string): Intencao | null {
+function interpretarDinheiro(frase: string, falado: string): Intencao | null {
+  // A data sai primeiro: o número dela não pode virar valor.
+  const { date, resto: texto } = extrairDataPassada(frase);
   const ganho = new RegExp(VERBO_DE_GANHO.source).test(texto);
   const semGanho = texto.replace(VERBO_DE_GANHO, ' ');
   const gasto = VERBO_DE_GASTO.test(semGanho);
@@ -470,7 +551,6 @@ function interpretarDinheiro(texto: string, falado: string): Intencao | null {
   if (valor === null) return null;
 
   const desc = nomeEmVolta(resto, MARCA, falado);
-  const date = dataDita(texto);
 
   if (ganho && !gasto) {
     return { tipo: 'entrada', desc: desc || 'Entrada', valor, date };
@@ -504,7 +584,10 @@ export function interpretar(falado: string): Intencao | null {
       // fica no texto de propósito: é dele que sai a marcação de gasto fixo
       // logo abaixo, e removê-lo junto com o verbo apagaria a informação antes
       // de ela ser lida.
-      const semVerbo = semParcelas
+      // A data sai antes do valor — o "25" de "dia 25/09" não é dinheiro.
+      const { date, resto: semData } = extrairDataPassada(semParcelas);
+      const semVerbo = semData
+        .trim()
         .replace(/^(gastei|paguei|comprei|adicionar gasto|novo gasto|lancar gasto|gasto|despesa)\b/, ' ')
         .trim();
       const { valor, resto } = extrairValor(semVerbo);
@@ -525,15 +608,16 @@ export function interpretar(falado: string): Intencao | null {
         desc: nome ? (qtd ? `${qtd}x ${nome}` : comoFoiDito(nome, falado)) : 'Gasto',
         valor,
         fixo,
-        date: dataDita(texto),
+        date,
         ...(parcelas ? { parcelas } : {}),
       };
     }
     case 'entrada': {
-      const { valor, resto } = extrairValor(semGatilho, '§');
+      const { date, resto: semData } = extrairDataPassada(semGatilho);
+      const { valor, resto } = extrairValor(semData.trim(), '§');
       if (valor === null) return null;
       const desc = nomeEmVolta(resto, '§', falado);
-      return { tipo: 'entrada', desc: desc || 'Entrada', valor, date: dataDita(texto) };
+      return { tipo: 'entrada', desc: desc || 'Entrada', valor, date };
     }
     case 'evento': {
       const { date, resto } = extrairData(semGatilho);
