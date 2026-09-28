@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { Txt } from './Txt';
 import { ALTURA_DO_SELO, alturaDaLinha, criarGota, type QuadroDaGota } from '../lib/gotaNaBarra';
 import { definirGotaAtiva, ouvirLancamento } from '../data/avisoFinanceiro';
@@ -103,19 +103,27 @@ export function GotaNaBarra() {
 
   return (
     <View pointerEvents="none" style={styles.camada}>
-      {quadro && (
-        <Svg width={width} height={ACIMA + 3} style={styles.desenho}>
-          <Path d={corpo} fill={colors.surfaceLow} />
-          <Path d={linha} stroke={colors.outlineVariant} strokeWidth={espessura} fill="none" />
-          {quadro.raio > 0 && (
-            <Circle
-              cx={cx}
-              cy={Y - quadro.gotaY}
-              r={quadro.raio}
-              fill={misturarCores(colors.outlineVariant, colors.novidade, quadro.cor)}
-            />
-          )}
-        </Svg>
+      {/* Montado sempre (vazio em repouso): no Android, um SVG que só nasce no
+          meio da animação não aparecia. */}
+      <Svg width={width} height={ACIMA + 3} style={styles.desenho}>
+        <Path d={corpo} fill={colors.surfaceLow} />
+        <Path d={linha} stroke={colors.outlineVariant} strokeWidth={espessura} fill="none" />
+      </Svg>
+      {/* A gota é uma View redonda comum, como o selo — desenhada do mesmo
+          jeito que já funciona no celular. */}
+      {quadro && quadro.raio > 0 && (
+        <View
+          style={[
+            styles.gota,
+            {
+              left: cx - quadro.raio,
+              top: Y - quadro.gotaY - quadro.raio,
+              width: quadro.raio * 2,
+              height: quadro.raio * 2,
+              backgroundColor: misturarCores(colors.outlineVariant, colors.novidade, quadro.cor),
+            },
+          ]}
+        />
       )}
       <Animated.View
         style={[
@@ -141,8 +149,20 @@ export function GotaNaBarra() {
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
-    // Presa em cima da barra: o fundo dela é a linha da barra.
-    camada: { position: 'absolute', left: 0, right: 0, top: -ACIMA, height: ACIMA + 3, overflow: 'visible' },
+    // Presa em cima da barra: o fundo dela é a linha da barra. No Android a
+    // barra de abas tem elevação 8, e elevação manda na ordem de desenho —
+    // sem uma maior aqui, a barra ficava por cima da animação.
+    camada: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      top: -ACIMA,
+      height: ACIMA + 3,
+      overflow: 'visible',
+      zIndex: 10,
+      elevation: 12,
+    },
+    gota: { position: 'absolute', borderRadius: radius.pill },
     desenho: { position: 'absolute', left: 0, top: 0 },
     selo: {
       position: 'absolute',
