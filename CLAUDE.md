@@ -128,7 +128,8 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   fica por cima da linha (o dono viu a diferença); durante a animação a borda
   da barra some (`useGotaAtiva`) e a linha é redesenhada no mesmo lugar. A
   volta da linha entra no máximo ~1,5 px na barra (teste); o resto é
-  turbulência de ~2 px. Aprovada numa prévia HTML depois de 4 tentativas
+  turbulência de ~2 px. Roda mesmo com "reduzir movimento" do sistema ligado
+  (com ele, o Android do dono só mostrava o "+1"). Aprovada numa prévia HTML depois de 4 tentativas
   (bola cheia, bolha, "goo" do v0: rejeitados).
 - Avatar fica no banco (`settings.avatarData`), sobrevive a reinstalar.
 - `api/src/lib/http.ts` — valida antes do banco; erro 22001 vira 400.

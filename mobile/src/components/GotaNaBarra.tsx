@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Txt } from './Txt';
 import { ALTURA_DO_SELO, alturaDaLinha, criarGota, type QuadroDaGota } from '../lib/gotaNaBarra';
@@ -49,13 +49,11 @@ export function GotaNaBarra() {
       ]).start();
     }
 
-    return ouvirLancamento(async () => {
+    return ouvirLancamento(() => {
       if (raf.current !== null) cancelAnimationFrame(raf.current);
-      // Quem pediu menos movimento no sistema vê só o selo aparecer e sumir.
-      if (await AccessibilityInfo.isReduceMotionEnabled().catch(() => false)) {
-        mostrarSelo();
-        return;
-      }
+      // A gota roda SEMPRE, mesmo com "reduzir movimento" ligado no sistema:
+      // o dono pediu a animação, e com a opção ligada (comum em Samsung) o
+      // celular dele mostrava só o "+1" — parecia que a gota não existia.
       const avancar = criarGota();
       let antes: number | null = null;
       let seloMostrado = false;
