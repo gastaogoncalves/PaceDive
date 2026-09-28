@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Txt } from './Txt';
-import { ALTURA_DO_SELO, alturaDaLinha, roteiroDaGota } from '../lib/gotaNaBarra';
-import { ouvirLancamento } from '../data/avisoFinanceiro';
+import { ALTURA_DO_SELO, alturaDaLinha, roteiroDaGota, SELO_ENTRA_MS, SELO_SAI_MS } from '../lib/gotaNaBarra';
+import { ouvirAvisos, type AbaDaBarra, type AvisoNaBarra } from '../data/avisoNaBarra';
 import { radius, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
-// A gota com "+1" que sai da linha da barra de abas, em cima do Financeiro,
-// quando entra um gasto ou uma entrada. A física está em lib/gotaNaBarra.ts.
+// A gota com "+1" que sai da linha da barra de abas, em cima da aba onde algo
+// entrou (gasto, tarefa, nota…), fica ~2 s como selo e volta pra linha pelo
+// mesmo caminho. Tirar algo pelo microfone mostra "−1" em vermelho. A física
+// está em lib/gotaNaBarra.ts; quem avisa é data/avisoNaBarra.ts.
 //
 // Tudo aqui roda no MOTOR NATIVO de animação (useNativeDriver), o mesmo do
 // selo. A primeira versão desenhava a linha quadro a quadro pelo JavaScript,
@@ -19,8 +21,7 @@ import type { Paleta } from '../theme/paletas';
 // Em repouso nada fica por cima da linha: ela é a borda normal da barra.
 
 const ACIMA = 72; // espaço acima da linha
-const ABAS = 5;
-const INDICE_DO_FINANCEIRO = 3; // Tarefas · Rotina · Home · Financeiro · Notas
+const ORDEM_DAS_ABAS: AbaDaBarra[] = ['Tarefas', 'Rotina', 'Home', 'Financeiro', 'Notas'];
 const ALCANCE = 64; // fatias de −64 a +64 px do centro da aba
 const RAIO_BASE = 8;
 // A folha do "Novo gasto" desliza por cima da barra enquanto fecha: a gota
@@ -33,10 +34,14 @@ export function GotaNaBarra() {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { width } = useWindowDimensions();
-  const cx = Math.round((width / ABAS) * (INDICE_DO_FINANCEIRO + 0.5));
   const fio = StyleSheet.hairlineWidth;
 
   const [rodada, setRodada] = useState(0);
+  const [aviso, setAviso] = useState<AvisoNaBarra>({ aba: 'Financeiro', sinal: 1 });
+  const indice = ORDEM_DAS_ABAS.indexOf(aviso.aba);
+  const cx = Math.round((width / ORDEM_DAS_ABAS.length) * (indice + 0.5));
+  // Entrou = verde; saiu = vermelho (o vermelho de gasto/perigo do app).
+  const corDoSinal = aviso.sinal > 0 ? colors.novidade : colors.gasto;
   const t = useRef(new Animated.Value(0)).current;
   const selo = useRef(new Animated.Value(0)).current;
   const anel = useRef(new Animated.Value(0)).current;
@@ -44,9 +49,14 @@ export function GotaNaBarra() {
 
   useEffect(
     () =>
-      ouvirLancamento(() => {
+      ouvirAvisos((a) => {
         esperas.current.forEach(clearTimeout);
-        esperas.current = [setTimeout(() => setRodada((n) => n + 1), ESPERA_MS)];
+        esperas.current = [
+          setTimeout(() => {
+            setAviso(a);
+            setRodada((n) => n + 1);
+          }, ESPERA_MS),
+        ];
       }),
     [],
   );
@@ -66,14 +76,16 @@ export function GotaNaBarra() {
     linha.start(({ finished }) => {
       if (finished) setRodada(0);
     });
+    // Tempos fixos, sem mola: no Android a mola não "terminava" e o selo
+    // ficava preso na tela. Entra, fica ~2 s, sai — e a gota volta.
     const seloAnim = Animated.sequence([
       Animated.delay(ROTEIRO.seloEm),
       Animated.parallel([
-        Animated.spring(selo, { toValue: 1, stiffness: 280, damping: 14, mass: 1, useNativeDriver: true }),
+        Animated.timing(selo, { toValue: 1, duration: SELO_ENTRA_MS, easing: Easing.out(Easing.back(1.8)), useNativeDriver: true }),
         Animated.timing(anel, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
       ]),
-      Animated.delay(700),
-      Animated.timing(selo, { toValue: 0, duration: 240, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+      Animated.delay(ROTEIRO.seloSai - ROTEIRO.seloEm - SELO_ENTRA_MS),
+      Animated.timing(selo, { toValue: 0, duration: SELO_SAI_MS, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
     ]);
     seloAnim.start();
     return () => {
@@ -146,7 +158,7 @@ export function GotaNaBarra() {
           <Animated.View
             style={[
               styles.gota,
-              { left: cx - RAIO_BASE, top: ACIMA + fio / 2 - RAIO_BASE, backgroundColor: colors.novidade },
+              { left: cx - RAIO_BASE, top: ACIMA + fio / 2 - RAIO_BASE, backgroundColor: corDoSinal },
               { opacity: pelo(gota.verde), transform: [{ translateY: pelo(gota.sobe) }, { scale: pelo(gota.escala) }] },
             ]}
           />
@@ -155,19 +167,19 @@ export function GotaNaBarra() {
       <Animated.View
         style={[
           styles.anel,
-          { left: cx - 15, opacity: anel.interpolate({ inputRange: [0, 0.01, 1], outputRange: [0, 0.5, 0] }) },
+          { left: cx - 15, borderColor: corDoSinal, opacity: anel.interpolate({ inputRange: [0, 0.01, 1], outputRange: [0, 0.5, 0] }) },
           { transform: [{ scale: anel.interpolate({ inputRange: [0, 1], outputRange: [1, 2.1] }) }] },
         ]}
       />
       <Animated.View
         style={[
           styles.selo,
-          { left: cx - 17, opacity: selo.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }) },
+          { left: cx - 17, backgroundColor: corDoSinal, opacity: selo.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }) },
           { transform: [{ scale: selo.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }] },
         ]}
       >
         <Txt variant="caption" color={colors.onNovidade}>
-          +1
+          {aviso.sinal > 0 ? '+1' : '−1'}
         </Txt>
       </Animated.View>
     </View>
@@ -198,7 +210,6 @@ const criarEstilos = (colors: Paleta) =>
       width: 34,
       height: 22,
       borderRadius: radius.pill,
-      backgroundColor: colors.novidade,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -209,7 +220,6 @@ const criarEstilos = (colors: Paleta) =>
       height: 20,
       borderRadius: radius.pill,
       borderWidth: 2,
-      borderColor: colors.novidade,
       opacity: 0,
     },
   });

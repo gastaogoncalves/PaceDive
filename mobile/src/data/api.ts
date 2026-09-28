@@ -27,6 +27,7 @@ import {
   TreinoDeAmigo,
 } from './types';
 import { tokenAtual } from './session';
+import { avisarNaBarra, type AbaDaBarra } from './avisoNaBarra';
 import { API_KEY, API_URL, apiIsConfigured } from './endereco';
 import type { Registro } from '../lib/contador';
 import {
@@ -214,7 +215,7 @@ export async function getTasks(): Promise<Task[]> {
   return request<Task[]>('/api/tasks');
 }
 
-export async function createTask(input: Omit<Task, 'id' | 'done'>): Promise<Task> {
+async function createTaskSemAviso(input: Omit<Task, 'id' | 'done'>): Promise<Task> {
   if (!apiIsConfigured) {
     const task: Task = { ...input, id: nextId(local.tasks), done: false };
     local.tasks = [task, ...local.tasks];
@@ -276,7 +277,7 @@ export async function getEvents(): Promise<AppEvent[]> {
   return request<AppEvent[]>('/api/events');
 }
 
-export async function createEvent(input: Omit<AppEvent, 'id'>): Promise<AppEvent> {
+async function createEventSemAviso(input: Omit<AppEvent, 'id'>): Promise<AppEvent> {
   if (!apiIsConfigured) {
     const ev: AppEvent = { ...input, id: nextId(local.events) };
     local.events = [...local.events, ev];
@@ -310,7 +311,7 @@ export async function getNotes(): Promise<Note[]> {
   return request<Note[]>('/api/notes');
 }
 
-export async function createNote(input: Omit<Note, 'id' | 'updatedAt'>): Promise<Note> {
+async function createNoteSemAviso(input: Omit<Note, 'id' | 'updatedAt'>): Promise<Note> {
   if (!apiIsConfigured) {
     const note: Note = { ...input, id: nextId(local.notes), updatedAt: new Date().toISOString() };
     local.notes = [note, ...local.notes];
@@ -354,7 +355,7 @@ export async function getExpenses(mes?: string): Promise<Expense[]> {
   return (await request<Raw<Expense, 'amount'>[]>(`/api/expenses${q}`)).map(toExpense);
 }
 
-export async function createExpense(input: Omit<Expense, 'id'>): Promise<Expense> {
+async function createExpenseSemAviso(input: Omit<Expense, 'id'>): Promise<Expense> {
   if (!apiIsConfigured) {
     const exp: Expense = { ...input, id: nextId(local.expenses) };
     local.expenses = [exp, ...local.expenses];
@@ -498,7 +499,7 @@ export async function getIncomes(mes?: string): Promise<Income[]> {
   return (await request<Raw<Income, 'amount'>[]>(`/api/incomes${q}`)).map(toIncome);
 }
 
-export async function createIncome(input: Omit<Income, 'id'>): Promise<Income> {
+async function createIncomeSemAviso(input: Omit<Income, 'id'>): Promise<Income> {
   if (!apiIsConfigured) {
     const inc: Income = { ...input, id: nextId(local.incomes) };
     local.incomes = [inc, ...local.incomes];
@@ -812,7 +813,7 @@ export async function getWorkoutLogs(desde?: string): Promise<WorkoutLog[]> {
   return request<WorkoutLog[]>(`/api/workout/logs${q}`);
 }
 
-export async function registrarTreino(
+async function registrarTreinoSemAviso(
   day: string,
   date?: string,
   note?: string,
@@ -985,7 +986,7 @@ export async function algumPerfilExiste(): Promise<boolean> {
  * `valor` é o de CADA parcela, não o total — é assim que se fala ("quatro de
  * 155,69") e é assim que vem na fatura.
  */
-export async function criarParcelado(input: {
+async function criarParceladoSemAviso(input: {
   desc: string;
   valor: number;
   parcelas: number;
@@ -1132,3 +1133,23 @@ export async function getConversa(perfilId: number, depois?: number): Promise<Me
 export async function enviarMensagem(perfilId: number, text: string): Promise<Mensagem> {
   return request<Mensagem>(`/api/amigos/conversa/${perfilId}`, { method: 'POST', body: JSON.stringify({ text }) });
 }
+
+// ------------------------------------------------------------- aviso na barra
+// Criou alguma coisa: a barra de abas solta a gota com "+1" em cima da aba
+// onde ela foi parar (components/GotaNaBarra.tsx). Fica aqui, no salvar, pra
+// valer em toda tela sem cada uma lembrar de avisar.
+function comAviso<A extends unknown[], R>(fn: (...a: A) => Promise<R>, aba: AbaDaBarra) {
+  return async (...a: A): Promise<R> => {
+    const r = await fn(...a);
+    avisarNaBarra(aba);
+    return r;
+  };
+}
+
+export const createTask = comAviso(createTaskSemAviso, 'Tarefas');
+export const createEvent = comAviso(createEventSemAviso, 'Tarefas');
+export const createNote = comAviso(createNoteSemAviso, 'Notas');
+export const createExpense = comAviso(createExpenseSemAviso, 'Financeiro');
+export const createIncome = comAviso(createIncomeSemAviso, 'Financeiro');
+export const criarParcelado = comAviso(criarParceladoSemAviso, 'Financeiro');
+export const registrarTreino = comAviso(registrarTreinoSemAviso, 'Rotina');

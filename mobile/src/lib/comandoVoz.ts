@@ -29,7 +29,18 @@ export type Intencao =
     }
   | { tipo: 'entrada'; desc: string; valor: number; date?: string | null }
   | { tipo: 'nota'; titulo: string }
-  | { tipo: 'evento'; titulo: string; date: string; time: string | null };
+  | { tipo: 'evento'; titulo: string; date: string; time: string | null }
+  | {
+      /** "tirar o gasto de 50 do mercado", "apagar a tarefa comprar pão". */
+      tipo: 'remover';
+      /** O que tirar. Nulo = não disse; com valor, procura em gasto e entrada. */
+      alvo: AlvoDeRemocao | null;
+      /** As palavras pra achar o item ("mercado", "comprar pão"). */
+      busca: string;
+      valor: number | null;
+    };
+
+export type AlvoDeRemocao = 'gasto' | 'entrada' | 'tarefa' | 'nota' | 'compromisso';
 
 export interface Parcelamento {
   /** Quantas parcelas no total. */
@@ -344,6 +355,38 @@ const GATILHOS: { tipo: Intencao['tipo']; re: RegExp }[] = [
   { tipo: 'tarefa', re: /^(adicionar tarefa|nova tarefa|tarefa|adicionar|lembrar de|lembrar|preciso de|preciso|tenho que)\b/ },
 ];
 
+// ------------------------------------------------------------------ remover
+//
+// "Tirar"/"apagar"/"excluir" só vira remoção quando a frase diz O QUE tirar
+// (gasto, tarefa, nota…) ou traz um valor — senão "tirar o lixo amanhã" é
+// uma tarefa, não um pedido pra apagar alguma coisa.
+const VERBO_REMOVER = /^(tirar|tira|tire|remover|remove|remova|apagar|apaga|apague|excluir|exclui|exclua|deletar|deleta|delete|cancelar|cancela)\b/;
+const ALVOS: [RegExp, AlvoDeRemocao][] = [
+  [/\b(gastos?|despesas?|compras?)\b/, 'gasto'],
+  [/\b(entradas?|recebimentos?)\b/, 'entrada'],
+  [/\b(tarefas?)\b/, 'tarefa'],
+  [/\b(notas?|anotac(ao|oes))\b/, 'nota'],
+  [/\b(compromissos?|eventos?|reuni(ao|oes))\b/, 'compromisso'],
+];
+
+function interpretarRemocao(texto: string, falado: string): Intencao | null {
+  if (!VERBO_REMOVER.test(texto)) return null;
+  let resto = texto.replace(VERBO_REMOVER, ' ');
+  let alvo: AlvoDeRemocao | null = null;
+  for (const [re, a] of ALVOS) {
+    if (re.test(resto)) {
+      alvo = a;
+      resto = resto.replace(re, ' ');
+      break;
+    }
+  }
+  const { valor, resto: semValor } = /\d/.test(resto) ? extrairValor(resto) : { valor: null, resto };
+  if (!alvo && valor === null) return null;
+  const busca = arrumar(semValor.replace(/\b(o|a|os|as|aquele|aquela|meu|minha|ultimo|ultima|reais|real)\b/g, ' '));
+  if (!busca && valor === null) return null;
+  return { tipo: 'remover', alvo, busca: busca ? comoFoiDito(busca, falado) : '', valor };
+}
+
 // ------------------------------------------------------ dinheiro em fala livre
 //
 // Os gatilhos acima só valem no COMEÇO da frase ("gastei…", "recebi…"). Fala
@@ -566,6 +609,9 @@ export function interpretar(falado: string): Intencao | null {
   const texto = limpar(falado);
   if (!texto) return null;
 
+  const remocao = interpretarRemocao(texto, falado);
+  if (remocao) return remocao;
+
   const gatilho = GATILHOS.find((g) => g.re.test(texto));
   // Nenhum gatilho no começo: tenta achar dinheiro na frase inteira antes de
   // desistir. Vem DEPOIS dos gatilhos de propósito — tudo que já era entendido
@@ -641,6 +687,8 @@ export function interpretar(falado: string): Intencao | null {
       const titulo = arrumar(semCat);
       return titulo ? { tipo: 'tarefa', titulo: comoFoiDito(titulo, falado), categoria, dueDate: date } : null;
     }
+    case 'remover':
+      return null; // remoção é resolvida antes dos gatilhos
   }
 }
 
@@ -653,8 +701,22 @@ function quando(date: string | null | undefined): string {
   return ` · ${date.split('-').reverse().slice(0, 2).join('/')}`;
 }
 
+const NOME_DO_ALVO: Record<AlvoDeRemocao, string> = {
+  gasto: 'gasto',
+  entrada: 'entrada',
+  tarefa: 'tarefa',
+  nota: 'nota',
+  compromisso: 'compromisso',
+};
+
 export function descrever(i: Intencao): string {
   switch (i.tipo) {
+    case 'remover': {
+      const oque = i.alvo ? NOME_DO_ALVO[i.alvo] : 'lançamento';
+      const busca = i.busca ? ` "${i.busca}"` : '';
+      const valor = i.valor !== null ? ` de R$ ${i.valor.toFixed(2)}` : '';
+      return `Tirar ${oque}${busca}${valor}`;
+    }
     case 'tarefa':
       return `Tarefa "${i.titulo}"${i.dueDate ? ` para ${i.dueDate.split('-').reverse().slice(0, 2).join('/')}` : ''}`;
     case 'gasto': {

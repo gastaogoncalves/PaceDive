@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { getNovidadesDeAmigos } from './api';
 import { chave, gravar, ler } from './cofre';
+import { avisarNaBarra } from './avisoNaBarra';
 
 // A bolinha de "tem novidade" nos amigos: pedido de amizade esperando você ou
 // mensagem que você ainda não abriu. Sem notificação ainda, é assim que um
@@ -23,6 +24,9 @@ const INTERVALO_MS = 60_000;
 const CHAVE_VISTAS = chave('mensagensVistas');
 
 let atual: Novidades = VAZIO;
+// null = ainda não perguntou nenhuma vez (a primeira resposta não é "novidade":
+// é o que já estava lá quando o app abriu).
+let totalAnterior: number | null = null;
 let ultimas: { perfilId: number; ultimoId: number }[] = [];
 let vistas: Record<string, number> | null = null;
 const ouvintes = new Set<(n: Novidades) => void>();
@@ -41,6 +45,10 @@ function publicar(pedidos: number) {
   const v = vistas ?? {};
   const conversas = ultimas.filter((m) => m.ultimoId > (v[m.perfilId] ?? 0)).map((m) => m.perfilId);
   atual = { pedidos, conversas, total: pedidos + conversas.length };
+  // Chegou pedido ou mensagem desde a última olhada: a gota do "+1" sobe da
+  // barra em cima da Home (os amigos moram no Perfil, que não é aba).
+  if (totalAnterior !== null && atual.total > totalAnterior) avisarNaBarra('Home');
+  totalAnterior = atual.total;
   ouvintes.forEach((f) => f(atual));
 }
 

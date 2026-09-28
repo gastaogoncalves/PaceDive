@@ -1,4 +1,4 @@
-import { alturaDaLinha, ALTURA_DO_SELO, criarGota, roteiroDaGota } from '../gotaNaBarra';
+import { alturaDaLinha, ALTURA_DO_SELO, criarGota, roteiroDaGota, SELO_SAI_MS } from '../gotaNaBarra';
 
 // A gota que sai da linha da barra: o que o dono aprovou na prévia.
 //  - a linha quase não entra na barra (pediu "no máximo uma turbulência");
@@ -60,6 +60,16 @@ const reta = (q: (typeof r.quadros)[number]) => [-60, -20, 0, 20, 60].every((dx)
 conferir(reta(r.quadros[0]) && reta(r.quadros[r.quadros.length - 1]), 'começa e termina com a linha reta e sem gota');
 conferir(r.seloEm > 500 && r.seloEm < r.duracao, `o selo entra no meio (${r.seloEm} de ${r.duracao} ms)`);
 conferir(r.quadros.some((q) => q.raio > 5), 'a gota aparece no roteiro');
+const naTela = r.seloSai + SELO_SAI_MS - r.seloEm;
+conferir(naTela >= 1800 && naTela <= 2200, `o selo fica ~2 s na tela (${naTela} ms)`);
+// A volta: depois de o selo sair, a gota reaparece e desce até a linha.
+const iSai = r.tempos.findIndex((x) => x * r.duracao >= r.seloSai);
+const volta = r.quadros.slice(iSai);
+conferir(volta.some((q) => q.raio > 5) && volta.some((q) => q.raio > 0 && q.gotaY < 5), 'na volta a gota reaparece e desce até a linha');
+conferir(volta.some((q) => q.onda > 1), 'na chegada a linha balança');
+let desceVolta = 0;
+for (const q of volta) for (let dx = -120; dx <= 120; dx++) desceVolta = Math.max(desceVolta, -alturaDaLinha(q, dx));
+conferir(desceVolta <= 2.1, `na volta a linha não mergulha na barra (${desceVolta.toFixed(2)} px)`);
 
 console.log(`\n${falhas.length ? `${falhas.length} falha(s)` : 'tudo certo'}`);
 process.exit(falhas.length ? 1 : 0);

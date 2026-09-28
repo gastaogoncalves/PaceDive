@@ -125,47 +125,84 @@ export function alturaDaLinha(q: QuadroDaGota, dx: number): number {
 }
 
 export interface RoteiroDaGota {
-  /** Duração total, em ms. */
+  /** Duração total, em ms (ida, selo na tela e volta). */
   duracao: number;
   /** Tempo de cada amostra, de 0 a 1 (pra `interpolate`). */
   tempos: number[];
   quadros: QuadroDaGota[];
-  /** Quando o selo "+1" entra, em ms. */
+  /** Quando o selo começa a entrar e quando começa a sair, em ms. */
   seloEm: number;
+  seloSai: number;
 }
 
+/** Quanto tempo o selo fica na tela (pedido do dono: ~2 s e some). */
+export const SELO_NA_TELA_MS = 2000;
+/** A entrada e a saída do selo (tempos fixos: a mola do Android não "terminava"
+ *  e o selo ficava preso na tela). */
+export const SELO_ENTRA_MS = 280;
+export const SELO_SAI_MS = 220;
+
+const REPOUSO: QuadroDaGota = { altura: 0, largura: 16, gotaY: 0, raio: 0, cor: 0, onda: 0, fase: 0, selo: false, fim: false };
+
 /**
- * A animação inteira calculada de antemão, em amostras.
+ * A animação inteira calculada de antemão, em amostras: ida, selo parado e
+ * VOLTA (a mesma animação ao contrário — o selo vira gota, desce, entra na
+ * linha e ela balança).
  *
  * No celular, desenhar quadro a quadro pelo JavaScript não apareceu. Com o
  * roteiro pronto, o componente entrega tudo ao motor nativo de animação
- * (`useNativeDriver`), o mesmo que já anima o selo — e ele só segue as
- * amostras, sem depender do JavaScript durante a animação.
+ * (`useNativeDriver`), o mesmo que anima o selo — ele só segue as amostras.
  */
 export function roteiroDaGota(passoSimulacaoMs = 8, passoAmostraMs = 24): RoteiroDaGota {
+  // Ida: a simulação, amostrada.
   const avancar = criarGota();
-  const quadros: QuadroDaGota[] = [];
-  const ms: number[] = [];
+  const ida: { ms: number; q: QuadroDaGota }[] = [{ ms: 0, q: REPOUSO }];
   let seloEm = -1;
   let proxima = 0;
   let t = 0;
-  // O primeiro quadro é o repouso (linha reta, sem gota).
-  quadros.push({ altura: 0, largura: 16, gotaY: 0, raio: 0, cor: 0, onda: 0, fase: 0, selo: false, fim: false });
-  ms.push(0);
-  for (; t < 5000; ) {
+  while (t < 5000) {
     t += passoSimulacaoMs;
     const q = avancar(passoSimulacaoMs);
     if (q.selo && seloEm < 0) seloEm = t;
     if (t >= proxima + passoAmostraMs || q.fim) {
       proxima = t;
-      quadros.push(q);
-      ms.push(t);
+      ida.push({ ms: t, q });
     }
     if (q.fim) break;
   }
-  // E termina no repouso de novo, sem resto nenhum.
-  quadros.push({ altura: 0, largura: 16, gotaY: 0, raio: 0, cor: 1, onda: 0, fase: 0, selo: true, fim: true });
-  ms.push(t + passoAmostraMs);
+  const fimDaIda = t;
+
+  // Selo na tela ~2 s: entra em `seloEm`, começa a sair em `seloSai`.
+  const seloSai = seloEm + SELO_NA_TELA_MS - SELO_SAI_MS;
+
+  // Volta: o trecho da ida do fio subindo até a gota sumir sob o selo, de
+  // trás pra frente — sem a turbulência (ela é da soltura, não da chegada).
+  const corte = seloEm + 180;
+  const trecho = ida.filter((x) => x.ms <= corte);
+  const quadros: QuadroDaGota[] = [];
+  const ms: number[] = [];
+  for (const x of ida) {
+    quadros.push(x.q);
+    ms.push(x.ms);
+  }
+  // Parado (linha reta, gota escondida) até a volta.
+  const inicioVolta = Math.max(seloSai, fimDaIda + passoAmostraMs);
+  quadros.push({ ...REPOUSO, cor: 1, selo: true });
+  ms.push(inicioVolta);
+  for (let i = trecho.length - 1; i >= 0; i--) {
+    quadros.push({ ...trecho[i].q, onda: 0, fase: 0 });
+    ms.push(inicioVolta + (corte - trecho[i].ms));
+  }
+  // A chegada: a linha balança (a mesma turbulência da ida) e assenta.
+  const chegada = ms[ms.length - 1];
+  for (let d = passoAmostraMs; d <= 560; d += passoAmostraMs) {
+    const ds = d / 1000;
+    quadros.push({ ...REPOUSO, onda: 2 * Math.exp(-ds / 0.28), fase: ds * 38 });
+    ms.push(chegada + d);
+  }
+  quadros.push({ ...REPOUSO, cor: 1, selo: true, fim: true });
+  ms.push(chegada + 560 + passoAmostraMs);
+
   const duracao = ms[ms.length - 1];
-  return { duracao, tempos: ms.map((x) => x / duracao), quadros, seloEm };
+  return { duracao, tempos: ms.map((x) => x / duracao), quadros, seloEm, seloSai };
 }

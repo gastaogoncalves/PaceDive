@@ -120,20 +120,27 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
 - Editar gasto: a linha inteira toca (Financeiro) e os itens da categoria no
   Gráfico também; os dois usam `data/editarGasto.ts` (descrição, valor,
   fixo/variável em chips, data — menos no gasto que repete, que é projetado).
-- **Gota do "+1"** (`components/GotaNaBarra.tsx`, física pura em
-  `lib/gotaNaBarra.ts` + `gotaNaBarra.test`): salvar gasto/entrada (Novo gasto
-  ou microfone) chama `avisarLancamento()` e a própria linha da barra levanta
-  em cima do Financeiro, afina num fio, solta uma gota que vira o selo verde
-  "+1" (`colors.novidade` = #4CAF50, pedido do dono) e some. **Tudo no motor
+- **Gota do "+1"/"−1"** (`components/GotaNaBarra.tsx`, física pura em
+  `lib/gotaNaBarra.ts` + `gotaNaBarra.test`): a própria linha da barra
+  levanta em cima da aba, afina num fio, solta uma gota que vira o selo
+  "+1" verde (`colors.novidade` #4CAF50), fica **~2 s** e **volta pelo mesmo
+  caminho** (vira gota, desce, a linha balança). Quem avisa:
+  `data/avisoNaBarra.ts` (`avisarNaBarra(aba, sinal)`), chamado pelo próprio
+  `data/api.ts` ao criar (tarefa/compromisso → Tarefas, nota → Notas,
+  gasto/entrada/parcelado → Financeiro, treino → Rotina) e por
+  `data/novidades.ts` (pedido/mensagem de amigo novo → Home). Tirar pelo
+  microfone da Home ("tirar o gasto de 50 do mercado", intenção `remover`
+  em `comandoVoz`, busca em `lib/remocao.ts` + `remocao.test`, confirma antes
+  de apagar) mostra **"−1" vermelho** (`colors.gasto`). **Tudo no motor
   nativo** (`useNativeDriver`): a física vira um roteiro de amostras
   (`roteiroDaGota`) e a linha é uma fileira de fatias de 1 px, cada uma com
   seu `interpolate`. A 1ª versão desenhava SVG quadro a quadro pelo JS e no
-  Android do dono só o selo aparecia — não voltar a isso. Espera 450 ms (a
-  folha do Novo gasto fecha por cima da barra). Em repouso NADA fica por cima
-  da linha; durante, uma faixa cobre a borda só no trecho que se mexe. A
-  volta entra no máximo ~1,5 px na barra (teste); o resto é turbulência de
-  ~2 px. Roda mesmo com "reduzir movimento". Aprovada numa prévia HTML depois
-  de 4 tentativas (bola cheia, bolha, "goo" do v0: rejeitados).
+  Android do dono só o selo aparecia — não voltar a isso. O selo usa tempos
+  fixos (a mola nativa não "terminava" e ele ficava preso na tela). Espera
+  450 ms (a folha do Novo gasto fecha por cima da barra). Em repouso NADA
+  fica por cima da linha. A linha entra no máximo ~1,7 px na barra (teste).
+  Aprovada numa prévia HTML depois de 4 tentativas (bola cheia, bolha, "goo"
+  do v0: rejeitados).
 - Avatar fica no banco (`settings.avatarData`), sobrevive a reinstalar.
 - `api/src/lib/http.ts` — valida antes do banco; erro 22001 vira 400.
 
