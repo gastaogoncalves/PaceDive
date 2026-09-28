@@ -124,13 +124,16 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   `lib/gotaNaBarra.ts` + `gotaNaBarra.test`): salvar gasto/entrada (Novo gasto
   ou microfone) chama `avisarLancamento()` e a própria linha da barra levanta
   em cima do Financeiro, afina num fio, solta uma gota que vira o selo verde
-  "+1" (`colors.novidade` = #4CAF50, pedido do dono) e some. Em repouso NADA
-  fica por cima da linha (o dono viu a diferença); durante a animação a borda
-  da barra some (`useGotaAtiva`) e a linha é redesenhada no mesmo lugar. A
-  volta da linha entra no máximo ~1,5 px na barra (teste); o resto é
-  turbulência de ~2 px. Roda mesmo com "reduzir movimento" do sistema ligado
-  (com ele, o Android do dono só mostrava o "+1"). Aprovada numa prévia HTML depois de 4 tentativas
-  (bola cheia, bolha, "goo" do v0: rejeitados).
+  "+1" (`colors.novidade` = #4CAF50, pedido do dono) e some. **Tudo no motor
+  nativo** (`useNativeDriver`): a física vira um roteiro de amostras
+  (`roteiroDaGota`) e a linha é uma fileira de fatias de 1 px, cada uma com
+  seu `interpolate`. A 1ª versão desenhava SVG quadro a quadro pelo JS e no
+  Android do dono só o selo aparecia — não voltar a isso. Espera 450 ms (a
+  folha do Novo gasto fecha por cima da barra). Em repouso NADA fica por cima
+  da linha; durante, uma faixa cobre a borda só no trecho que se mexe. A
+  volta entra no máximo ~1,5 px na barra (teste); o resto é turbulência de
+  ~2 px. Roda mesmo com "reduzir movimento". Aprovada numa prévia HTML depois
+  de 4 tentativas (bola cheia, bolha, "goo" do v0: rejeitados).
 - Avatar fica no banco (`settings.avatarData`), sobrevive a reinstalar.
 - `api/src/lib/http.ts` — valida antes do banco; erro 22001 vira 400.
 

@@ -123,3 +123,49 @@ export function alturaDaLinha(q: QuadroDaGota, dx: number): number {
   const turbulencia = q.onda * Math.sin(ad / 5 - q.fase) * Math.exp(-(ad / 40) * (ad / 40));
   return q.altura * Math.exp(-d * d) + turbulencia;
 }
+
+export interface RoteiroDaGota {
+  /** Duração total, em ms. */
+  duracao: number;
+  /** Tempo de cada amostra, de 0 a 1 (pra `interpolate`). */
+  tempos: number[];
+  quadros: QuadroDaGota[];
+  /** Quando o selo "+1" entra, em ms. */
+  seloEm: number;
+}
+
+/**
+ * A animação inteira calculada de antemão, em amostras.
+ *
+ * No celular, desenhar quadro a quadro pelo JavaScript não apareceu. Com o
+ * roteiro pronto, o componente entrega tudo ao motor nativo de animação
+ * (`useNativeDriver`), o mesmo que já anima o selo — e ele só segue as
+ * amostras, sem depender do JavaScript durante a animação.
+ */
+export function roteiroDaGota(passoSimulacaoMs = 8, passoAmostraMs = 24): RoteiroDaGota {
+  const avancar = criarGota();
+  const quadros: QuadroDaGota[] = [];
+  const ms: number[] = [];
+  let seloEm = -1;
+  let proxima = 0;
+  let t = 0;
+  // O primeiro quadro é o repouso (linha reta, sem gota).
+  quadros.push({ altura: 0, largura: 16, gotaY: 0, raio: 0, cor: 0, onda: 0, fase: 0, selo: false, fim: false });
+  ms.push(0);
+  for (; t < 5000; ) {
+    t += passoSimulacaoMs;
+    const q = avancar(passoSimulacaoMs);
+    if (q.selo && seloEm < 0) seloEm = t;
+    if (t >= proxima + passoAmostraMs || q.fim) {
+      proxima = t;
+      quadros.push(q);
+      ms.push(t);
+    }
+    if (q.fim) break;
+  }
+  // E termina no repouso de novo, sem resto nenhum.
+  quadros.push({ altura: 0, largura: 16, gotaY: 0, raio: 0, cor: 1, onda: 0, fase: 0, selo: true, fim: true });
+  ms.push(t + passoAmostraMs);
+  const duracao = ms[ms.length - 1];
+  return { duracao, tempos: ms.map((x) => x / duracao), quadros, seloEm };
+}

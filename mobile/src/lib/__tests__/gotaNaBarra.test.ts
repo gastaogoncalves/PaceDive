@@ -1,4 +1,4 @@
-import { alturaDaLinha, ALTURA_DO_SELO, criarGota } from '../gotaNaBarra';
+import { alturaDaLinha, ALTURA_DO_SELO, criarGota, roteiroDaGota } from '../gotaNaBarra';
 
 // A gota que sai da linha da barra: o que o dono aprovou na prévia.
 //  - a linha quase não entra na barra (pediu "no máximo uma turbulência");
@@ -49,6 +49,17 @@ const avancar = criarGota();
 const a = avancar(50);
 const b = avancar(-500);
 conferir(b.altura === a.altura || Math.abs(b.altura - a.altura) < 1, 'tempo negativo não faz a animação voltar');
+
+// O roteiro (o que vai pro motor nativo): tempos crescentes de 0 a 1,
+// começa e termina com a linha reta, e o selo entra no meio.
+console.log('\n--- roteiro ---');
+const r = roteiroDaGota();
+const crescente = r.tempos.every((x, i) => i === 0 || x > r.tempos[i - 1]);
+conferir(crescente && r.tempos[0] === 0 && r.tempos[r.tempos.length - 1] === 1, `tempos crescentes de 0 a 1 (${r.tempos.length} amostras)`);
+const reta = (q: (typeof r.quadros)[number]) => [-60, -20, 0, 20, 60].every((dx) => Math.abs(alturaDaLinha(q, dx)) < 0.05) && q.raio === 0;
+conferir(reta(r.quadros[0]) && reta(r.quadros[r.quadros.length - 1]), 'começa e termina com a linha reta e sem gota');
+conferir(r.seloEm > 500 && r.seloEm < r.duracao, `o selo entra no meio (${r.seloEm} de ${r.duracao} ms)`);
+conferir(r.quadros.some((q) => q.raio > 5), 'a gota aparece no roteiro');
 
 console.log(`\n${falhas.length ? `${falhas.length} falha(s)` : 'tudo certo'}`);
 process.exit(falhas.length ? 1 : 0);
