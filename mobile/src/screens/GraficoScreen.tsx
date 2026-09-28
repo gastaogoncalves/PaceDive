@@ -2,7 +2,8 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Banner, Card, Chip, Loading, Screen, SectionLabel, Txt } from '../components';
+import { Banner, Card, Chip, EditarValor, Loading, Screen, SectionLabel, Txt } from '../components';
+import { camposDoGasto, salvarGasto } from '../data/editarGasto';
 import {
   AreaGradiente,
   BarrasGradiente,
@@ -17,7 +18,7 @@ import { getCategorias, getExpenses, getResumoMensal } from '../data/api';
 import type { Expense } from '../data/types';
 import { useResource } from '../data/useResource';
 import { money } from '../lib/date';
-import { spacing, useCores } from '../theme';
+import { spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import type { FinanceiroStackParamList } from '../navigation/types';
 
@@ -46,6 +47,8 @@ export function GraficoScreen({ route }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [aba, setAba] = useState<Aba>('dia');
+  // Tocar num gasto da categoria edita, igual no Financeiro.
+  const [editando, setEditando] = useState<Expense | null>(null);
   const [mes, setMes] = useState(route.params?.mes ?? new Date().toISOString().slice(0, 7));
   const [largura, setLargura] = useState(0);
   const [diaTocado, setDiaTocado] = useState<number | null>(null);
@@ -287,7 +290,13 @@ export function GraficoScreen({ route }: Props) {
               {categoriaAberta === i && (
                 <View style={[styles.itens, { borderLeftColor: f.cor }]}>
                   {itensDa(detalhe.categorias[i]?.categoria).map((g) => (
-                    <View key={`${g.id}-${g.date}`} style={styles.item}>
+                    <Pressable
+                      key={`${g.id}-${g.date}`}
+                      style={({ pressed }) => [styles.item, pressed && { opacity: 0.6 }]}
+                      onPress={() => setEditando(g)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Editar ${g.desc}`}
+                    >
                       <Txt variant="callout" numberOfLines={1} style={styles.flex}>
                         {g.desc}
                       </Txt>
@@ -297,7 +306,7 @@ export function GraficoScreen({ route }: Props) {
                       <Txt variant="numeric" color={colors.onSurfaceVariant}>
                         {money(g.amount)}
                       </Txt>
-                    </View>
+                    </Pressable>
                   ))}
                   {itensDa(detalhe.categorias[i]?.categoria).length === 0 && (
                     <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -353,6 +362,17 @@ export function GraficoScreen({ route }: Props) {
           <LegendaSeries series={[{ nome: 'Saídas', cor: fluxo.saida }, { nome: 'Entradas', cor: fluxo.entrada }]} />
         </Card>
       )}
+      <EditarValor
+        key={editando ? `gasto-${editando.id}` : 'fechado'}
+        titulo="Editar gasto"
+        campos={editando ? camposDoGasto(editando) : null}
+        onFechar={() => setEditando(null)}
+        onSalvar={async (v) => {
+          if (!editando) return;
+          await salvarGasto(editando, v);
+          reload();
+        }}
+      />
     </Screen>
   );
 }
@@ -383,7 +403,7 @@ const criarEstilos = (colors: Paleta) =>
       borderLeftWidth: 2,
       gap: spacing.xs,
     },
-    item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 4 },
+    item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, minHeight: touch.min },
     divisor: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: colors.outlineVariant,

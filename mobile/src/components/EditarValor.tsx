@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Txt } from './Txt';
 import { Input } from './Input';
 import { Button } from './Button';
+import { Chip } from './Chip';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { useAlturaTeclado } from '../lib/useTeclado';
@@ -12,8 +13,10 @@ export interface CampoEdicao {
   chave: string;
   rotulo: string;
   valor: string;
-  tipo?: 'texto' | 'dinheiro' | 'senha';
+  tipo?: 'texto' | 'dinheiro' | 'senha' | 'data';
   placeholder?: string;
+  /** Escolha entre poucas opções (fixo/variável): vira chips, não campo de texto. */
+  opcoes?: { valor: string; rotulo: string }[];
   /** Pode ficar em branco. Sem isto, todo campo é obrigatório. */
   opcional?: boolean;
 }
@@ -86,7 +89,24 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
         <View style={styles.grabber} />
         <Txt variant="title">{titulo}</Txt>
 
-        {(campos ?? []).map((c, i) => (
+        {(campos ?? []).map((c, i) =>
+          c.opcoes ? (
+            <View key={c.chave} style={styles.opcoes}>
+              <Txt variant="caption" color={colors.onSurfaceVariant}>
+                {c.rotulo}
+              </Txt>
+              <View style={styles.chips}>
+                {c.opcoes.map((o) => (
+                  <Chip
+                    key={o.valor}
+                    label={o.rotulo}
+                    selected={valores[c.chave] === o.valor}
+                    onPress={() => setValores((v) => ({ ...v, [c.chave]: o.valor }))}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : (
           <Input
             key={c.chave}
             // Folha de um campo só (o nome, no Perfil): o teclado já abre.
@@ -95,7 +115,9 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
             placeholder={c.placeholder}
             value={valores[c.chave] ?? ''}
             onChangeText={(t) => setValores((v) => ({ ...v, [c.chave]: t }))}
-            keyboardType={c.tipo === 'dinheiro' ? 'decimal-pad' : 'default'}
+            keyboardType={
+              c.tipo === 'dinheiro' ? 'decimal-pad' : c.tipo === 'data' ? 'numbers-and-punctuation' : 'default'
+            }
             // Campo de senha esconde o texto e, no Android, desliga a
             // sugestão do teclado — senão a senha entra no dicionário do
             // aparelho e reaparece como sugestão em qualquer outro campo.
@@ -103,7 +125,8 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
             autoCapitalize={c.tipo === 'senha' ? 'none' : 'sentences'}
             autoCorrect={c.tipo !== 'senha'}
           />
-        ))}
+          ),
+        )}
 
         <View style={styles.acoes}>
           <Button label="Cancelar" variant="secondary" onPress={onFechar} style={styles.flex} />
@@ -157,4 +180,6 @@ const criarEstilos = (colors: Paleta) =>
   },
   grabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.outline, alignSelf: 'center' },
   acoes: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.sm },
+  opcoes: { gap: spacing.xs },
+  chips: { flexDirection: 'row', gap: spacing.sm },
 });

@@ -28,7 +28,6 @@ import {
   getIncomes,
   getInvestments,
   getResumoMensal,
-  updateExpense,
   updateIncome,
   reajustarEntrada,
   updateInvestment,
@@ -42,6 +41,7 @@ import { radius, spacing, useCores, useTema } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { addDays, money, todayISO } from '../lib/date';
 import { extrairDataPassada } from '../lib/comandoVoz';
+import { camposDoGasto, salvarGasto } from '../data/editarGasto';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert } from '../components';
 
@@ -179,12 +179,9 @@ export function FinanceiroScreen({ navigation }: Props) {
   const editarGasto = (e: Expense) =>
     setEditando({
       titulo: 'Editar gasto',
-      campos: [
-        { chave: 'desc', rotulo: 'Descrição', valor: e.desc },
-        { chave: 'amount', rotulo: 'Valor (R$)', valor: String(e.amount).replace('.', ','), tipo: 'dinheiro' },
-      ],
+      campos: camposDoGasto(e),
       salvar: async (v) => {
-        await updateExpense(e.id, { desc: v.desc.trim(), amount: paraNumero(v.amount) });
+        await salvarGasto(e, v);
         reload();
       },
     });
@@ -610,14 +607,14 @@ export function FinanceiroScreen({ navigation }: Props) {
             ordenar(data.incomes).map((inc, i) => (
               <View key={inc.id}>
                 {i > 0 && <View style={styles.divisorH} />}
-                <View style={styles.linha}>
+                <Pressable
+                  style={({ pressed }) => [styles.linha, pressed && { backgroundColor: colors.surfaceHigh }]}
+                  onPress={() => editarEntrada(inc)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Editar ${inc.desc}`}
+                >
                   <IconBadge icon="arrow-down" color={colors.green} size={34} />
-                  <Pressable
-                    style={styles.flex}
-                    onPress={() => editarEntrada(inc)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Editar ${inc.desc}`}
-                  >
+                  <View style={styles.flex}>
                     <Txt variant="bodyMedium" numberOfLines={1}>
                       {inc.desc}
                     </Txt>
@@ -626,7 +623,7 @@ export function FinanceiroScreen({ navigation }: Props) {
                         todo mês
                       </Txt>
                     )}
-                  </Pressable>
+                  </View>
                   <Txt variant="numeric" color={colors.success}>
                     {money(inc.amount)}
                   </Txt>
@@ -638,7 +635,7 @@ export function FinanceiroScreen({ navigation }: Props) {
                   >
                     <Ionicons name="trash-outline" size={18} color={colors.onSurfaceMuted} />
                   </Pressable>
-                </View>
+                </Pressable>
               </View>
             ))
           )}
@@ -665,7 +662,14 @@ export function FinanceiroScreen({ navigation }: Props) {
                 g.itens.map((e, i) => (
                   <View key={e.id}>
                     {i > 0 && <View style={styles.divisorH} />}
-                    <View style={styles.linha}>
+                    {/* A linha inteira edita — antes só o nome, e quem tocava
+                        no valor ou no ícone achava que não dava pra editar. */}
+                    <Pressable
+                      style={({ pressed }) => [styles.linha, pressed && { backgroundColor: colors.surfaceHigh }]}
+                      onPress={() => editarGasto(e)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Editar ${e.desc}`}
+                    >
                       <IconBadge
                         // Seta pra cima = saiu dinheiro. O carrinho dizia
                         // "compra de mercado", e gasto variável é qualquer
@@ -674,19 +678,14 @@ export function FinanceiroScreen({ navigation }: Props) {
                         color={g.cor}
                         size={34}
                       />
-                      <Pressable
-                        style={styles.flex}
-                        onPress={() => editarGasto(e)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Editar ${e.desc}`}
-                      >
+                      <View style={styles.flex}>
                         <Txt variant="bodyMedium" numberOfLines={1}>
                           {e.desc}
                         </Txt>
                         <Txt variant="caption" color={colors.onSurfaceMuted}>
                           {e.recurring ? 'todo mês' : e.date.split('-').reverse().slice(0, 2).join('/')}
                         </Txt>
-                      </Pressable>
+                      </View>
                       <Txt variant="numeric" color={colors.onSurfaceVariant}>
                         {money(e.amount)}
                       </Txt>
@@ -698,7 +697,7 @@ export function FinanceiroScreen({ navigation }: Props) {
                       >
                         <Ionicons name="trash-outline" size={18} color={colors.onSurfaceMuted} />
                       </Pressable>
-                    </View>
+                    </Pressable>
                   </View>
                 ))
               )}

@@ -6,6 +6,7 @@ import {
   amount,
   BadRequest,
   EXPENSE_TYPES,
+  isoDate,
   numericId,
   oneOf,
   readJson,
@@ -26,6 +27,8 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
     ...(body.desc !== undefined ? { desc: str(body, 'desc')! } : {}),
     ...(body.amount !== undefined ? { amount: amount(body, 'amount')!.toFixed(2) } : {}),
     ...(body.type !== undefined ? { type: oneOf(body, 'type', EXPENSE_TYPES)! } : {}),
+    // Corrigir a data: gasto lançado no dia errado, ou retroativo.
+    ...(body.date !== undefined ? { date: isoDate(body, 'date')! } : {}),
     ...(body.category !== undefined ? { category: str(body, 'category', false) ?? null } : {}),
   };
   if (Object.keys(patch).length === 0) throw new BadRequest('nenhum campo pra atualizar');

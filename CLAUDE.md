@@ -117,6 +117,9 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   em `lib/comandoVoz.ts` olha **pra trás** ("dia 25", "sexta", "25/09" = o
   mais recente) e sai da frase **antes** do valor — o 25 de "dia 25/09" já
   virou o valor. Tarefa e compromisso continuam olhando pra frente.
+- Editar gasto: a linha inteira toca (Financeiro) e os itens da categoria no
+  Gráfico também; os dois usam `data/editarGasto.ts` (descrição, valor,
+  fixo/variável em chips, data — menos no gasto que repete, que é projetado).
 - Avatar fica no banco (`settings.avatarData`), sobrevive a reinstalar.
 - `api/src/lib/http.ts` — valida antes do banco; erro 22001 vira 400.
 
