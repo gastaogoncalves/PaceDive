@@ -41,6 +41,9 @@ export interface Paleta {
   onIdentity: string;
   /** Preenchimento de gasto nos gráficos: o vermelho da paleta do dono, igual nos dois temas. */
   gasto: string;
+  /** O selo "+1" e a gota que sai da barra quando entra um lançamento (#4CAF50, escolha do dono). */
+  novidade: string;
+  onNovidade: string;
   /** Fundo escurecido atrás de diálogos e folhas. */
   scrim: string;
   /** Escurecido quase opaco, pra quando o conteúdo por cima é o foco (a animação do exercício). */
@@ -57,6 +60,10 @@ const VEUS = { scrim: 'rgba(0,0,0,0.55)', scrimForte: 'rgba(0,0,0,0.8)' } as con
 // precisa de 4,5:1. Barra de gráfico é forma, cujo piso é 3:1 — e ali o
 // vermelho da paleta, #E63946, passa nos dois temas e é o vivo que o dono quer.
 const GASTO = { gasto: '#E63946' } as const;
+
+// O verde da gota/selo de lançamento novo: o #4CAF50 que o dono pediu, igual
+// nos dois temas. É forma (selo), não texto corrido; o "+1" por cima é branco.
+const NOVIDADE = { novidade: '#4CAF50', onNovidade: '#FFFFFF' } as const;
 
 // As cores de identidade NÃO são derivadas da semente, e isso é de propósito.
 //
@@ -120,6 +127,7 @@ export function construirPaleta(semente: string, esquema: 'dark' | 'light'): Pal
     ...(esquema === 'dark' ? IDENTIDADE_ESCURA : IDENTIDADE_CLARA),
     ...VEUS,
     ...GASTO,
+    ...NOVIDADE,
     esquema,
   };
 }

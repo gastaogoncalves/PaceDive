@@ -120,6 +120,16 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
 - Editar gasto: a linha inteira toca (Financeiro) e os itens da categoria no
   Gráfico também; os dois usam `data/editarGasto.ts` (descrição, valor,
   fixo/variável em chips, data — menos no gasto que repete, que é projetado).
+- **Gota do "+1"** (`components/GotaNaBarra.tsx`, física pura em
+  `lib/gotaNaBarra.ts` + `gotaNaBarra.test`): salvar gasto/entrada (Novo gasto
+  ou microfone) chama `avisarLancamento()` e a própria linha da barra levanta
+  em cima do Financeiro, afina num fio, solta uma gota que vira o selo verde
+  "+1" (`colors.novidade` = #4CAF50, pedido do dono) e some. Em repouso NADA
+  fica por cima da linha (o dono viu a diferença); durante a animação a borda
+  da barra some (`useGotaAtiva`) e a linha é redesenhada no mesmo lugar. A
+  volta da linha entra no máximo ~1,5 px na barra (teste); o resto é
+  turbulência de ~2 px. Aprovada numa prévia HTML depois de 4 tentativas
+  (bola cheia, bolha, "goo" do v0: rejeitados).
 - Avatar fica no banco (`settings.avatarData`), sobrevive a reinstalar.
 - `api/src/lib/http.ts` — valida antes do banco; erro 22001 vira 400.
 

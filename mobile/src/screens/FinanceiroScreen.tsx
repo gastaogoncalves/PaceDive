@@ -42,6 +42,7 @@ import type { Paleta } from '../theme/paletas';
 import { addDays, money, todayISO } from '../lib/date';
 import { extrairDataPassada } from '../lib/comandoVoz';
 import { camposDoGasto, salvarGasto } from '../data/editarGasto';
+import { avisarLancamento } from '../data/avisoFinanceiro';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert } from '../components';
 
@@ -782,6 +783,7 @@ function LancamentoSheet({
       }
       onClose();
       onSalvo();
+      avisarLancamento();
     } catch (e) {
       Alert.alert('Não consegui salvar', e instanceof Error ? e.message : 'Tente de novo.');
     } finally {

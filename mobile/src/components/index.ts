@@ -32,3 +32,4 @@ export { EscolherLocal } from './EscolherLocal';
 export { LinhaDeAjuste, ListaDeAjustes, IconeNeutro } from './LinhaDeAjuste';
 export { OlhoDosValores } from './OlhoDosValores';
 export { PrateleiraDeConquistas } from './PrateleiraDeConquistas';
+export { GotaNaBarra } from './GotaNaBarra';

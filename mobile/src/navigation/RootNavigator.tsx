@@ -1,11 +1,12 @@
 import React from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme, Theme } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { AvatarPerfil, OlhoDosValores } from '../components';
+import { AvatarPerfil, GotaNaBarra, OlhoDosValores } from '../components';
+import { useGotaAtiva } from '../data/avisoFinanceiro';
 import { HojeScreen } from '../screens/HojeScreen';
 import { TarefasScreen } from '../screens/TarefasScreen';
 import { MercadoScreen } from '../screens/MercadoScreen';
@@ -175,17 +176,26 @@ function Abas() {
   const navTheme = criarNavTheme(colors);
   const headerOptions = criarHeaderOptions(colors);
   const estilosTab = criarEstilosTab(colors);
+  // Enquanto a gota do "+1" anima, a borda some: a linha é desenhada pela
+  // animação, no mesmo lugar, levantando (components/GotaNaBarra.tsx).
+  const gotaAtiva = useGotaAtiva();
 
   return (
     <Tab.Navigator
         initialRouteName="Home"
+        tabBar={(props) => (
+          <View>
+            <BottomTabBar {...props} />
+            <GotaNaBarra />
+          </View>
+        )}
         screenOptions={({ route }) => ({
           ...headerOptions,
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.onSurfaceMuted,
           tabBarStyle: {
             backgroundColor: colors.surfaceLow,
-            borderTopColor: colors.outlineVariant,
+            borderTopColor: gotaAtiva ? 'transparent' : colors.outlineVariant,
             borderTopWidth: StyleSheet.hairlineWidth,
             // No navegador o rótulo mede um pouco mais que no Android e saía
             // cortado embaixo; a folga extra é só pra web.

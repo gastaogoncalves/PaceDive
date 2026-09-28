@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { avisarLancamento } from '../data/avisoFinanceiro';
 import * as Haptics from 'expo-haptics';
 import { Txt } from './Txt';
 import { Card } from './Card';
@@ -73,9 +74,11 @@ export function ComandoRapido({ onCriado }: Props) {
               recurring: i.fixo,
             });
           }
+          avisarLancamento();
           break;
         case 'entrada':
           await createIncome({ desc: i.desc, amount: i.valor, date: i.date ?? todayISO(), recurring: false });
+          avisarLancamento();
           break;
         case 'nota':
           await createNote({ title: i.titulo, category: 'pessoal', content: '' });

@@ -74,6 +74,18 @@ export function comAlfa(hex: string, alfa: number): string {
   return `rgba(${canal(0)},${canal(2)},${canal(4)},${alfa})`;
 }
 
+/** Mistura duas cores #RRGGBB: t = 0 é `de`, t = 1 é `para`. */
+export function misturarCores(de: string, para: string, t: number): string {
+  const canais = (hex: string) => {
+    const n = hex.replace('#', '');
+    return [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16));
+  };
+  const a = canais(de);
+  const b = canais(para);
+  const k = Math.min(1, Math.max(0, t));
+  return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * k)).join(',')})`;
+}
+
 /** Luminância relativa da WCAG 2.2 — não é o L do HSL. */
 export function luminancia(hex: string): number {
   const n = hex.replace('#', '');
