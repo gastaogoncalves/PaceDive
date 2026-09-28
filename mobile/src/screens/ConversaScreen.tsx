@@ -8,6 +8,7 @@ import { useAuth } from '../data/AuthContext';
 import type { Mensagem } from '../data/types';
 import type { RootStackParamList } from '../navigation/types';
 import { humanDate } from '../lib/date';
+import { marcarConversaVista } from '../data/novidades';
 import { radius, spacing, touch, type, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
@@ -54,7 +55,9 @@ export function ConversaScreen() {
       ultimoId.current = tudo.reduce((m, x) => Math.max(m, x.id), 0);
       return tudo;
     });
-  }, []);
+    // Com a conversa aberta, tudo que chegou já foi visto: apaga a bolinha.
+    marcarConversaVista(perfilId, novas.reduce((m, x) => Math.max(m, x.id), 0));
+  }, [perfilId]);
 
   useFocusEffect(
     useCallback(() => {

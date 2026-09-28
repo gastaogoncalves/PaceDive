@@ -17,6 +17,7 @@ import {
 import { useResource } from '../data/useResource';
 import { getHabits, getLocal, getSettings, getTasks, getTimings, getWorkoutLogs, updateSettings } from '../data/api';
 import { useAuth } from '../data/AuthContext';
+import { useNovidades } from '../data/novidades';
 import type { Local, Settings } from '../data/types';
 import type { RootStackParamList } from '../navigation/types';
 import { useTema } from '../theme';
@@ -56,6 +57,7 @@ async function buscarNumeros(): Promise<Numeros> {
 export function PerfilScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { profile, sair } = useAuth();
+  const novidades = useNovidades();
   const { atualizar: atualizarAparencia } = useTema();
   const { data, primeiraCarga, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
 
@@ -132,7 +134,14 @@ export function PerfilScreen() {
         <LinhaDeAjuste
           icone="people-outline"
           titulo="Amigos"
-          legenda="Treinos, conquistas e conversa"
+          legenda={
+            novidades.pedidos > 0
+              ? `${novidades.pedidos} ${novidades.pedidos === 1 ? 'pedido de amizade' : 'pedidos de amizade'}`
+              : novidades.conversas.length > 0
+                ? 'Mensagem nova'
+                : 'Treinos, conquistas e conversa'
+          }
+          selo={novidades.total}
           onPress={() => navigation.navigate('Amigos')}
         />
         <LinhaDeAjuste

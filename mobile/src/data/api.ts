@@ -1109,6 +1109,14 @@ export async function salvarCompartilho(patch: Partial<Compartilho>): Promise<Co
   return request<Compartilho>('/api/amigos/compartilho', { method: 'PUT', body: JSON.stringify(patch) });
 }
 
+export async function getNovidadesDeAmigos(): Promise<{
+  pedidos: number;
+  mensagens: { perfilId: number; ultimoId: number }[];
+}> {
+  if (!apiIsConfigured) return { pedidos: 0, mensagens: [] };
+  return request('/api/amigos/novidades');
+}
+
 export async function getFeedDeAmigos(): Promise<TreinoDeAmigo[]> {
   return request<TreinoDeAmigo[]>('/api/amigos/feed');
 }

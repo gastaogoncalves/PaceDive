@@ -41,6 +41,7 @@ export function LinhaDeAjuste({
   perigo,
   direita,
   acessibilidade,
+  selo,
 }: {
   icone: Icone;
   titulo: string;
@@ -50,6 +51,8 @@ export function LinhaDeAjuste({
   perigo?: boolean;
   direita?: React.ReactNode;
   acessibilidade?: { role?: 'button' | 'switch'; checked?: boolean };
+  /** Quantas novidades ("+1"): um selo laranja antes da seta. */
+  selo?: number;
 }) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
@@ -74,6 +77,13 @@ export function LinhaDeAjuste({
       </View>
       {direita ?? (
         <>
+          {selo ? (
+            <View style={styles.selo} accessibilityLabel={`${selo} ${selo === 1 ? 'novidade' : 'novidades'}`}>
+              <Txt variant="caption" color={colors.onPrimary}>
+                {`+${selo}`}
+              </Txt>
+            </View>
+          ) : null}
           {detalhe ? (
             <Txt variant="callout" color={colors.onSurfaceVariant}>
               {detalhe}
@@ -89,6 +99,14 @@ export function LinhaDeAjuste({
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
     flex: { flex: 1 },
+    selo: {
+      minWidth: 28,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      borderRadius: radius.pill,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+    },
     icone: {
       width: 36,
       height: 36,

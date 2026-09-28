@@ -243,6 +243,12 @@ tela aberta; sem notificação ainda). Balões neutros; laranja só no enviar.
   só amizade **aceita**; o resto é 403. Cada bloco do perfil só é
   consultado se o dono dele ligou aquilo. O relógio não entra (fora da
   allowlist). Código errado conta na trava `amigo:<perfil>`.
+- **Novidades** (`data/novidades.ts`, `GET /api/amigos/novidades`): pedido
+  esperando você ou mensagem não aberta acende uma **bolinha laranja na
+  foto** do cabeçalho (toda tela) e um selo "+N" na linha Amigos do Perfil e
+  no amigo com mensagem. Pergunta de minuto em minuto com o app aberto e ao
+  voltar pra frente. "Lida" fica no aparelho (cofre `mensagensVistas`, id da
+  última vista por amigo) — sem tabela. Notificação de verdade = item 2.
 - Regras puras em `api/src/lib/amigos.ts` (`amigos.test`); as medalhas do
   amigo saem do mesmo `conquistas()` do seu Perfil, a partir dos totais.
 

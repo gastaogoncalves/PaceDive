@@ -26,6 +26,7 @@ import {
 import { WORKOUT_DAY_LABEL, type Amigos, type Compartilho, type TreinoDeAmigo } from '../data/types';
 import type { RootStackParamList } from '../navigation/types';
 import { humanDate } from '../lib/date';
+import { atualizarNovidades, useNovidades } from '../data/novidades';
 import { spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
@@ -48,6 +49,7 @@ export function AmigosScreen() {
   const [erro, setErro] = useState<string | null>(null);
   const [codigo, setCodigo] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const { conversas } = useNovidades();
 
   const carregar = useCallback(async () => {
     try {
@@ -55,6 +57,7 @@ export function AmigosScreen() {
       setDados(a);
       setFeed(f);
       setErro(null);
+      atualizarNovidades();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não consegui carregar os amigos.');
     }
@@ -191,6 +194,8 @@ export function AmigosScreen() {
             key={p.amizadeId}
             icone="person-outline"
             titulo={p.nome}
+            legenda={conversas.includes(p.perfilId) ? 'Mensagem nova' : undefined}
+            selo={conversas.includes(p.perfilId) ? 1 : undefined}
             onPress={() => navigation.navigate('Amigo', { perfilId: p.perfilId, nome: p.nome, amizadeId: p.amizadeId })}
           />
         ))}
