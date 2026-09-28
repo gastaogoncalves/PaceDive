@@ -30,6 +30,8 @@ export interface QuadroDaGota {
 }
 
 export const ALTURA_DO_SELO = 26;
+/** Onde o selo acaba, por baixo (ele tem 22 px de altura, centrado a 26). */
+export const BASE_DO_SELO = ALTURA_DO_SELO - 11;
 const PREPARO_MS = 110;
 const SOLTA_MS = 520;
 const ALTURA_DO_FIO = 15;
@@ -177,6 +179,11 @@ export function roteiroDaGota(passoSimulacaoMs = 8, passoAmostraMs = 24): Roteir
 
   // Volta: o trecho da ida do fio subindo até a gota sumir sob o selo, de
   // trás pra frente — sem a turbulência (ela é da soltura, não da chegada).
+  //
+  // Sem bolinha em cima do número: na ida a gota vira o selo, mas na volta
+  // ela aparecia inteira no lugar dele enquanto o selo sumia (o dono viu uma
+  // bolinha por cima do "+1" antes de descer). Agora a gota só existe abaixo
+  // do selo: o selo encolhe e some, e é a linha que sobe até ele e recolhe.
   const corte = seloEm + 180;
   const trecho = ida.filter((x) => x.ms <= corte);
   const quadros: QuadroDaGota[] = [];
@@ -190,7 +197,9 @@ export function roteiroDaGota(passoSimulacaoMs = 8, passoAmostraMs = 24): Roteir
   quadros.push({ ...REPOUSO, cor: 1, selo: true });
   ms.push(inicioVolta);
   for (let i = trecho.length - 1; i >= 0; i--) {
-    quadros.push({ ...trecho[i].q, onda: 0, fase: 0 });
+    const q = trecho[i].q;
+    const abaixoDoSelo = limitar((BASE_DO_SELO + 2 - q.gotaY) / 4);
+    quadros.push({ ...q, raio: q.raio * abaixoDoSelo, onda: 0, fase: 0 });
     ms.push(inicioVolta + (corte - trecho[i].ms));
   }
   // A chegada: a linha balança (a mesma turbulência da ida) e assenta.

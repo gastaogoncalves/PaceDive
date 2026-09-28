@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { AppState, Modal, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { SecurityLevel } from 'expo-local-authentication';
 import { EditarValor, ListaDeAjustes, LinhaDeAjuste, Screen, SectionLabel, Txt, type CampoEdicao } from '../components';
 import {
@@ -13,6 +13,7 @@ import { desconectarRelogios, gerarCodigoDoRelogio, getRelogios, trocarSenha } f
 import { Button } from '../components';
 import { radius, spacing, useCores } from '../theme';
 import { Alerta as Alert } from '../components';
+import { abrirPermissaoDoLeitor, leitorExiste, leitorTemPermissao } from '../data/leitorBanco';
 
 // Perfil → Configurações: o que protege a conta — digital e senha.
 export function ConfiguracoesScreen() {
@@ -34,6 +35,38 @@ export function ConfiguracoesScreen() {
   }, []);
 
   const [trocando, setTrocando] = useState<CampoEdicao[] | null>(null);
+
+  // Leitor do Nubank: a permissão é ligada nos ajustes do Android, fora do
+  // app — então confere de novo toda vez que o app volta pra frente.
+  const [lendoBanco, setLendoBanco] = useState(leitorTemPermissao);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') setLendoBanco(leitorTemPermissao());
+    });
+    return () => sub.remove();
+  }, []);
+
+  function explicarLeitor() {
+    if (lendoBanco) {
+      Alert.alert(
+        'Lendo o Nubank',
+        'Compra no cartão e Pix que chegam como notificação do Nubank viram lançamento no Financeiro na hora, mesmo com o app fechado. O que eu não souber ler aparece no Financeiro pra você me mostrar.\n\nPra desligar, tire o PaceDive de "Acesso a notificações".',
+        [
+          { text: 'Fechar', style: 'cancel' },
+          { text: 'Abrir ajustes', onPress: abrirPermissaoDoLeitor },
+        ],
+      );
+      return;
+    }
+    Alert.alert(
+      'Ler as notificações do Nubank',
+      'Na próxima tela, ligue o PaceDive em "Acesso a notificações". Ele só lê as do Nubank; as outras são ignoradas na hora, sem guardar nada.\n\nSe a opção estiver cinza ("configuração restrita"): Ajustes do Android → Aplicativos → PaceDive → ⋮ (canto de cima) → "Permitir configurações restritas", e tente de novo.',
+      [
+        { text: 'Agora não', style: 'cancel' },
+        { text: 'Continuar', onPress: abrirPermissaoDoLeitor },
+      ],
+    );
+  }
 
   // Relógio: quantos estão conectados (null = não deu pra saber) e o código
   // aberto na tela, quando houver. A seção aparece SEMPRE: escondida quando o
@@ -186,6 +219,36 @@ A trava não foi ativada.`);
           Este aparelho não tem leitor de digital.
         </Txt>
       )}
+
+      {/* Aparece SEMPRE (lição do relógio): quando não dá, diz o porquê. */}
+      <SectionLabel>Nubank</SectionLabel>
+      <ListaDeAjustes>
+        {Platform.OS !== 'android' ? (
+          <LinhaDeAjuste
+            icone="notifications-outline"
+            titulo="Ler notificações do Nubank"
+            legenda="Só no Android: o iPhone não deixa um app ler as notificações de outro"
+          />
+        ) : !leitorExiste ? (
+          <LinhaDeAjuste
+            icone="notifications-outline"
+            titulo="Ler notificações do Nubank"
+            legenda="Precisa do APK novo (gerado no PC) — esta versão instalada ainda não tem o leitor"
+          />
+        ) : (
+          <LinhaDeAjuste
+            icone="notifications-outline"
+            titulo="Ler notificações do Nubank"
+            legenda={
+              lendoBanco
+                ? 'Ligado: compras e Pix viram lançamento na hora'
+                : 'Desligado — toque pra permitir'
+            }
+            detalhe={lendoBanco ? 'Ligado' : undefined}
+            onPress={explicarLeitor}
+          />
+        )}
+      </ListaDeAjustes>
 
       <SectionLabel>Relógio</SectionLabel>
       <ListaDeAjustes>

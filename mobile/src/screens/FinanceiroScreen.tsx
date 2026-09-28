@@ -12,6 +12,7 @@ import {
   IconBadge,
   Input,
   Loading,
+  NaoLidasDoBanco,
   Screen,
   SectionLabel,
   Txt,
@@ -43,6 +44,7 @@ import { addDays, money, todayISO } from '../lib/date';
 import { extrairDataPassada } from '../lib/comandoVoz';
 import { camposDoGasto, salvarGasto } from '../data/editarGasto';
 import { useAlturaTeclado } from '../lib/useTeclado';
+import { quandoChegarDoBanco } from '../data/leitorBanco';
 import { Alerta as Alert } from '../components';
 
 interface Financeiro {
@@ -165,6 +167,8 @@ export function FinanceiroScreen({ navigation }: Props) {
       recarregar.current();
     }, []),
   );
+  // Gasto que o leitor do Nubank lançou com a tela aberta: aparece na hora.
+  useEffect(() => quandoChegarDoBanco((status) => status === 'lancada' && recarregar.current()), []);
   const [novo, setNovo] = useState<'entrada' | 'saida' | null>(null);
 
   // Edição: guarda o que está sendo editado e como salvar. Antes só dava pra
@@ -329,6 +333,7 @@ export function FinanceiroScreen({ navigation }: Props) {
           <Banner tone="warning" message="Dados de exemplo — configure EXPO_PUBLIC_API_URL no .env." />
         )}
         {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
+        <NaoLidasDoBanco />
 
         {/* --------------------------------------------------- navegar mês */}
         <View style={styles.mesNav}>

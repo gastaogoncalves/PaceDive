@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme, Theme } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -6,6 +6,10 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AvatarPerfil, GotaNaBarra, OlhoDosValores } from '../components';
+import { chegouDoBanco, ouvirLeitor } from '../data/leitorBanco';
+import { limparCache } from '../data/api';
+import { avisarNaBarra } from '../data/avisoNaBarra';
+import { tokenAtual } from '../data/session';
 import { HojeScreen } from '../screens/HojeScreen';
 import { TarefasScreen } from '../screens/TarefasScreen';
 import { MercadoScreen } from '../screens/MercadoScreen';
@@ -175,6 +179,19 @@ function Abas() {
   const navTheme = criarNavTheme(colors);
   const headerOptions = criarHeaderOptions(colors);
   const estilosTab = criarEstilosTab(colors);
+
+  // Notificação do Nubank que o leitor do celular mandou pro servidor com o
+  // app aberto: virou gasto/entrada → "+1" no Financeiro; e quem está na
+  // tela recarrega.
+  useEffect(
+    () =>
+      ouvirLeitor(tokenAtual, (status) => {
+        limparCache();
+        if (status === 'lancada') avisarNaBarra('Financeiro');
+        chegouDoBanco(status);
+      }),
+    [],
+  );
 
   return (
     <Tab.Navigator

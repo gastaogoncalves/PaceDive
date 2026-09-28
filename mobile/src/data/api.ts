@@ -1153,3 +1153,22 @@ export const createExpense = comAviso(createExpenseSemAviso, 'Financeiro');
 export const createIncome = comAviso(createIncomeSemAviso, 'Financeiro');
 export const criarParcelado = comAviso(criarParceladoSemAviso, 'Financeiro');
 export const registrarTreino = comAviso(registrarTreinoSemAviso, 'Rotina');
+
+// Notificações do banco (Nubank) que o leitor do celular repassou e o
+// servidor NÃO soube ler — aparecem no Financeiro pra classificar depois.
+export interface NotificacaoNaoLida {
+  id: number;
+  app: string;
+  titulo: string;
+  texto: string;
+  quando: string;
+}
+
+export async function notificacoesNaoLidas(): Promise<NotificacaoNaoLida[]> {
+  if (!apiIsConfigured) return [];
+  return request('/api/banco/notificacoes');
+}
+
+export async function descartarNotificacao(id: number): Promise<void> {
+  await request(`/api/banco/notificacoes/${id}`, { method: 'DELETE' });
+}

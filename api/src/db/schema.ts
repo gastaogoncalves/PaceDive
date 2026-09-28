@@ -403,3 +403,28 @@ export const friendMessages = pgTable('friend_messages', {
   text: varchar('text', { length: 1000 }).notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+// ---------------------------------------------------------- notificações do banco
+// Toda notificação do app do Nubank que o celular repassa (o APK lê as
+// notificações com a permissão "Acesso a notificações"). O texto é lido aqui
+// no servidor por `lib/notificacaoBanco.ts`:
+//  - lancada: virou gasto/entrada (o id fica em expense_id/income_id);
+//  - ignorada: sabemos o que é e não é dinheiro (ex.: cartão verificado);
+//  - nao_lida: não soube ler — aparece no Financeiro pra classificar depois;
+//  - descartada: o dono tirou da lista.
+// `key` = hash do perfil + identidade da notificação: a mesma notificação
+// chegando duas vezes (o celular reenvia as que estão na bandeja ao religar)
+// não vira dois gastos.
+export const bankNotifications = pgTable('bank_notifications', {
+  id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull(),
+  key: varchar('key', { length: 64 }).notNull().unique(),
+  app: varchar('app', { length: 64 }).notNull(),
+  title: varchar('title', { length: 200 }).notNull(),
+  text: varchar('text', { length: 1000 }).notNull(),
+  postedAt: timestamp('posted_at').notNull(),
+  status: varchar('status', { length: 12 }).notNull(),
+  expenseId: integer('expense_id'),
+  incomeId: integer('income_id'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});

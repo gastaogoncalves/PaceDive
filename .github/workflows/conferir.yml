@@ -57,3 +57,31 @@ jobs:
           name: pacedive-relogio
           path: watch/app/build/outputs/apk/debug/*.apk
           retention-days: 30
+
+  # O leitor de notificações do Nubank (mobile/modules/leitor-banco) é Kotlin
+  # e só compila com o Android SDK — que a nuvem do Claude não tem. Aqui ele
+  # é compilado antes de o dono gerar o APK no PC (`npm run apk`), pra erro
+  # de digitação não aparecer só lá.
+  leitor-banco:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+        working-directory: mobile
+      - name: Gerar o projeto Android
+        run: npx expo prebuild -p android --no-install
+        working-directory: mobile
+      - name: Compilar o leitor
+        run: ./gradlew :leitor-banco:compileDebugKotlin --no-daemon
+        working-directory: mobile/android

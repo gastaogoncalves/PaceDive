@@ -33,3 +33,4 @@ export { LinhaDeAjuste, ListaDeAjustes, IconeNeutro } from './LinhaDeAjuste';
 export { OlhoDosValores } from './OlhoDosValores';
 export { PrateleiraDeConquistas } from './PrateleiraDeConquistas';
 export { GotaNaBarra } from './GotaNaBarra';
+export { NaoLidasDoBanco } from './NaoLidasDoBanco';

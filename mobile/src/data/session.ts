@@ -1,5 +1,6 @@
 import { apagar, chave, gravar, ler } from './cofre';
 import type { Profile } from './types';
+import { sessaoDoLeitor } from './leitorBanco';
 
 // O token de sessão vive no keystore do sistema (expo-secure-store), não em
 // AsyncStorage: AsyncStorage é texto puro no sandbox do app, e qualquer backup
@@ -45,6 +46,7 @@ export async function carregarSessao(): Promise<{ token: string; profile: Profil
       const bruto = await ler(CHAVE_PERFIL);
       if (!token || !bruto) return null; // não é erro: é a primeira vez
       tokenEmMemoria = token;
+      sessaoDoLeitor(token);
       return { token, profile: JSON.parse(bruto) as Profile };
     } catch (e) {
       if (tentativa === 0) {
@@ -76,12 +78,14 @@ export async function carregarSessao(): Promise<{ token: string; profile: Profil
 
 export async function salvarSessao(token: string, profile: Profile): Promise<void> {
   tokenEmMemoria = token;
+  sessaoDoLeitor(token);
   await gravar(CHAVE_TOKEN, token);
   await gravar(CHAVE_PERFIL, JSON.stringify(profile));
 }
 
 export async function limparSessao(): Promise<void> {
   tokenEmMemoria = null;
+  sessaoDoLeitor(null);
   await apagar(CHAVE_TOKEN);
   await apagar(CHAVE_PERFIL);
 }

@@ -14,6 +14,9 @@ const CASOS: [string, Categoria | null][] = [
   ['99APP *99APP', 'transporte'],
   ['POSTO IPIRANGA LTDA', 'transporte'],
   ['ESTAPAR ESTACIONAMENTO', 'transporte'],
+  ['SUHAI SEGURO*Suhai Seg', 'transporte'],   // notificação do Nubank (seguro da moto/carro)
+  ['AUTO POSTO VOVO RAPHA', 'transporte'],
+  ['Wellhub Giovanna Gumie', 'academia'],
   ['DROGASIL 456', 'saude'],
   ['DROGA RAIA FILIAL', 'saude'],
   ['LABORATORIO FLEURY', 'saude'],

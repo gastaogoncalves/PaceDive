@@ -68,6 +68,7 @@ const REGRAS: { categoria: Categoria; termos: string[] }[] = [
       'ESTACIONAMENTO', 'ESTAPAR', 'AUTOPASS', 'SEM PARAR', 'CONECTCAR',
       'VELOE', 'METRO ', 'CPTM', 'BILHETE UNICO', 'PEDAGIO', 'LOCALIZA',
       'MOVIDA', 'UNIDAS', 'PASSAGEM', 'LATAM', 'GOL LINHAS', 'AZUL LINHAS',
+      'SUHAI', 'SEGURO AUTO',
     ],
   },
   {

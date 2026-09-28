@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <application>
+    <!-- Lê as notificações do app do banco (Nubank). Só funciona depois que o
+         dono liga "Acesso a notificações" pro PaceDive nas configurações. -->
+    <service
+      android:name="expo.modules.leitorbanco.LeitorDeNotificacoes"
+      android:label="PaceDive"
+      android:exported="true"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

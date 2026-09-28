@@ -124,7 +124,9 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   `lib/gotaNaBarra.ts` + `gotaNaBarra.test`): a própria linha da barra
   levanta em cima da aba, afina num fio, solta uma gota que vira o selo
   "+1" verde (`colors.novidade` #4CAF50), fica **~2 s** e **volta pelo mesmo
-  caminho** (vira gota, desce, a linha balança). Quem avisa:
+  caminho** (o selo some e a linha sobe até ele e recolhe — **sem bolinha
+  por cima do número**: na volta a gota só existe abaixo de `BASE_DO_SELO`,
+  pedido do dono; a linha balança no fim). Quem avisa:
   `data/avisoNaBarra.ts` (`avisarNaBarra(aba, sinal)`), chamado pelo próprio
   `data/api.ts` ao criar (tarefa/compromisso → Tarefas, nota → Notas,
   gasto/entrada/parcelado → Financeiro, treino → Rotina) e por
@@ -273,6 +275,33 @@ tela aberta; sem notificação ainda). Balões neutros; laranja só no enviar.
 - Regras puras em `api/src/lib/amigos.ts` (`amigos.test`); as medalhas do
   amigo saem do mesmo `conquistas()` do seu Perfil, a partir dos totais.
 
+## Leitor do Nubank (notificações)
+
+Compra e Pix do Nubank viram lançamento **na hora**, sem digitar. O APK tem
+um leitor de notificações (`mobile/modules/leitor-banco`, módulo Expo local
+em Kotlin: `LeitorDeNotificacoes` = NotificationListenerService, `Fila` =
+fila no aparelho + envio). Ele lê **só** o pacote `com.nu.production` e manda
+título e texto crus pra `POST /api/banco/notificacoes`, **direto, mesmo com o
+app fechado** (endereço, chave e token chegam por `configurar`, chamado em
+`data/session.ts`). Sem internet ou deslogado, fica na fila e vai depois.
+
+- Quem **entende** o texto é o servidor (`api/src/lib/notificacaoBanco.ts`,
+  `notificacaoBanco.test`): regra nova = só deploy, sem APK. Formatos
+  confirmados em print: "Compra no crédito aprovada" / "Compra de R$ X
+  APROVADA em LOJA para o cartão com final NNNN." e "Cartão verificado"
+  (ignorada). Débito e Pix são **palpites cautelosos** — confirmar com print.
+- Tabela `bank_notifications` (status `lancada` | `ignorada` | `nao_lida` |
+  `descartada`; `key` = hash do perfil + identidade da notificação, pra não
+  lançar duas vezes). Gasto entra como variável, categoria pelo classificador.
+- O que não souber ler aparece no topo do Financeiro
+  (`components/NaoLidasDoBanco.tsx`, pedido do dono) com o texto inteiro, pra
+  ele mandar print e a regra ser escrita. Propaganda (ex.: "NuCel") cai aí.
+- Com o app aberto, o leitor avisa (`aoEnviar`) e a barra mostra o "+1".
+- Ligar: Perfil → Configurações → Nubank (a linha aparece SEMPRE; no APK
+  antigo diz que precisa do APK novo; no iPhone, que não dá). Android 13+
+  com APK de fora da loja: "Permitir configurações restritas" antes.
+- O Kotlin só compila no GitHub (job `leitor-banco` em conferir.yml).
+
 ## Buscar atualização (Perfil)
 
 O manifesto OTA leva `extra.pacedive = { versao, bytes: {hash: tamanho} }`
@@ -361,15 +390,16 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 
 ## O que falta
 
-0. **Próximo APK** (`npm run apk`, no PC) — sem pressa: leva o fundo
-   #F9F9FB da abertura e o `userInterfaceStyle: light`, já no `app.json`.
+0. **Próximo APK** (`npm run apk`, no PC) — leva o **leitor do Nubank**
+   (versionCode 14), o fundo #F9F9FB da abertura e o
+   `userInterfaceStyle: light`.
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.
 2. **Notificações locais** (`expo-notifications`).
 3. **Cache offline** (AsyncStorage).
 4. **Gastos fixos do dono** — faltam os valores (Claude Code, Wellhub Basic+,
    Spotify estudante, academia da namorada). Não inventar.
 5. **Parser do extrato Nubank em PDF** — classificador pronto; parser espera
-   um PDF real.
+   um PDF real. (As notificações já lançam na hora — veja "Leitor do Nubank".)
 6. Versão web: offline (service worker) e notificações ainda não existem.
 7. **App do relógio — próximas fases**: batimento cardíaco (Health
    Services), atalho na tela do relógio (tile), gravar a sessão no Samsung
