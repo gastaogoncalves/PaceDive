@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import {
   Alerta as Alert,
@@ -8,40 +8,70 @@ import {
   Button,
   Card,
   Chip,
+  EditarValor,
   EmptyState,
   Input,
   Loading,
   Screen,
   SectionLabel,
   Txt,
+  type CampoEdicao,
 } from '../components';
 import { useResource } from '../data/useResource';
-import { createTiming, deleteTiming, getTimings } from '../data/api';
+import { createTiming, deleteTiming, getTimings, updateTiming } from '../data/api';
 import { guardarCronometro, lerCronometro } from '../data/cronometroSalvo';
 import {
+  MEIOS,
   continuar,
   decorrido,
   duracaoEmMs,
+  ehMeio,
   formatarDuracao,
   formatarRelogio,
   iniciar,
+  lerDuracao,
+  marcar,
+  meioPrincipal,
   pausar,
+  pontasDoRotulo,
   resumir,
+  resumirTrechos,
+  rotuloDoMeio,
+  trechosDe,
   type Cronometro,
+  type Meio,
   type Registro,
+  type Trecho,
 } from '../lib/contador';
 import { shortStamp } from '../lib/date';
-import { spacing, touch, useCores } from '../theme';
+import { radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
 // Contador: quanto tempo leva ir a um lugar ou fazer alguma coisa.
 //
-// Você dá um nome ("Casa → trabalho"), inicia, e ao chegar para e salva. Com
-// algumas medições do mesmo nome, a tela passa a responder a pergunta que
-// importa: quanto isso costuma levar.
+// Você dá um nome ("Casa → Faculdade"), escolhe como vai (moto, carro, a pé…),
+// inicia e, ao chegar, para e salva. No caminho dá pra MARCAR PONTOS
+// ("Estação"): o trecho até ali fica guardado com o meio dele, e o próximo
+// começa com outro meio se for o caso (pedido do dono). Com algumas medições,
+// a tela responde quanto cada rota — e cada trecho — costuma levar.
+// Tocar numa medição edita (nome, tempo, meio e cada trecho).
 
 const mesmoNome = (a: string, b: string) =>
   a.trim().toLowerCase().replace(/\s+/g, ' ') === b.trim().toLowerCase().replace(/\s+/g, ' ');
+
+const ICONE_DO_MEIO: Record<Meio, keyof typeof MaterialCommunityIcons.glyphMap> = {
+  a_pe: 'walk',
+  bicicleta: 'bicycle',
+  moto: 'motorbike',
+  carro: 'car',
+  onibus: 'bus',
+  trem: 'train',
+};
+
+function IconeMeio({ meio, cor }: { meio: Meio | null | undefined; cor: string }) {
+  if (!meio) return null;
+  return <MaterialCommunityIcons name={ICONE_DO_MEIO[meio]} size={16} color={cor} />;
+}
 
 export function ContadorScreen() {
   const colors = useCores();
@@ -51,9 +81,12 @@ export function ContadorScreen() {
 
   const [crono, setCrono] = useState<Cronometro | null>(null);
   const [rotulo, setRotulo] = useState('');
+  const [meio, setMeio] = useState<Meio | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
   const [salvando, setSalvando] = useState(false);
   const [erroAoSalvar, setErroAoSalvar] = useState<string | null>(null);
+  const [marcando, setMarcando] = useState(false);
+  const [editando, setEditando] = useState<Registro | null>(null);
 
   // Um cronômetro que ficou rodando com o app fechado continua de onde parou.
   useEffect(() => {
@@ -61,13 +94,12 @@ export function ContadorScreen() {
       if (!c) return;
       setCrono(c);
       setRotulo(c.rotulo);
+      setMeio(c.meio ?? null);
       setAgora(Date.now());
     });
   }, []);
 
   // O relógio só redesenha; quem sabe o tempo são as marcas no cronômetro.
-  // A tela mostra segundos, então 4 redesenhos por segundo bastam pra virada
-  // do segundo não atrasar; a medição salva continua exata em ms.
   const rodando = crono !== null && crono.rodandoDesde !== null;
   useEffect(() => {
     if (!rodando) return;
@@ -77,8 +109,22 @@ export function ContadorScreen() {
   }, [rodando]);
 
   const resumos = useMemo(() => resumir(registros), [registros]);
-  const doNomeAtual = rotulo.trim() ? resumos.find((r) => mesmoNome(r.rotulo, rotulo)) : undefined;
+  const trechos = useMemo(() => resumirTrechos(registros), [registros]);
+  const doNomeAtual = rotulo.trim()
+    ? resumos.find((r) => mesmoNome(r.rotulo, rotulo) && (!meio || r.meio === meio))
+    : undefined;
   const tempo = crono ? decorrido(crono, agora) : 0;
+  const marcas = crono?.marcas ?? [];
+
+  // Pontos já usados nesta rota, pra marcar com um toque.
+  const pontosConhecidos = useMemo(() => {
+    const nomes = new Set<string>();
+    for (const r of registros) {
+      if (!rotulo.trim() || !mesmoNome(r.label, rotulo)) continue;
+      for (const t of r.segments ?? []) if (t.ate) nomes.add(t.ate);
+    }
+    return [...nomes].slice(0, 6);
+  }, [registros, rotulo]);
 
   function mudar(c: Cronometro | null) {
     setCrono(c);
@@ -91,13 +137,36 @@ export function ContadorScreen() {
 
   function escolherNome(nome: string) {
     setRotulo(nome);
+    // Rota conhecida: já vem com o meio da última vez.
+    if (!crono) {
+      // Com trechos, começa com o meio do PRIMEIRO (moto até a estação),
+      // não o principal (o trem, que é o trecho mais longo).
+      const ultima = registros.find((r) => mesmoNome(r.label, nome));
+      const primeiro = ultima?.segments?.[0]?.meio ?? ultima?.mode;
+      if (primeiro) setMeio(primeiro);
+    }
     if (crono) mudar({ ...crono, rotulo: nome });
+  }
+
+  function escolherMeio(m: Meio) {
+    const novo = meio === m ? null : m;
+    setMeio(novo);
+    // Rodando: muda o meio do trecho ATUAL.
+    if (crono) mudar({ ...crono, meio: novo });
   }
 
   function comecar() {
     tocar();
     setErroAoSalvar(null);
-    mudar(iniciar(rotulo.trim(), Date.now()));
+    mudar(iniciar(rotulo.trim(), Date.now(), meio));
+  }
+
+  function marcarPonto(nome: string, proximo: Meio | null) {
+    if (!crono) return;
+    tocar();
+    setMarcando(false);
+    setMeio(proximo);
+    mudar(marcar(crono, nome, proximo, Date.now()));
   }
 
   async function pararESalvar() {
@@ -108,14 +177,14 @@ export function ContadorScreen() {
     const parado = pausar(crono, Date.now());
     mudar(parado);
 
-    // O tempo exato, em ms, vai junto; `seconds` segue arredondado (mínimo
-    // 1) pra quem só lê segundos. Toque acidental (menos de 0,1 s) não salva.
     const millis = Math.round(decorrido(parado, Date.now()));
     if (millis < 100) {
       mudar(null);
       return;
     }
     const segundos = Math.max(1, Math.round(millis / 1000));
+    const partes = trechosDe(parado, millis);
+    const comPontos = (parado.marcas ?? []).length > 0;
 
     setSalvando(true);
     setErroAoSalvar(null);
@@ -125,6 +194,8 @@ export function ContadorScreen() {
         startedAt: new Date(parado.inicio).toISOString(),
         seconds: segundos,
         millis,
+        mode: comPontos ? meioPrincipal(partes) : (parado.meio ?? null),
+        segments: comPontos ? partes : null,
       });
       setData([novo, ...registros]);
       mudar(null);
@@ -149,19 +220,65 @@ export function ContadorScreen() {
     ]);
   }
 
-  function apagar(r: Registro) {
-    Alert.alert('Apagar medição', `${r.label} · ${formatarDuracao(duracaoEmMs(r))}`, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Apagar',
-        style: 'destructive',
-        onPress: () =>
-          mutate(
-            (prev) => prev.filter((x) => x.id !== r.id),
-            () => deleteTiming(r.id),
-          ),
-      },
-    ]);
+  // ---------------------------------------------------------------- edição
+  const OPCOES_DE_MEIO = MEIOS.map((m) => ({ valor: m.valor, rotulo: m.rotulo }));
+
+  function camposDe(r: Registro): CampoEdicao[] {
+    const campos: CampoEdicao[] = [{ chave: 'nome', rotulo: 'Nome', valor: r.label }];
+    const partes = r.segments ?? [];
+    if (partes.length > 1) {
+      const { destino } = pontasDoRotulo(r.label);
+      partes.forEach((t, i) => {
+        const ate = t.ate ?? destino;
+        campos.push({
+          chave: `t${i}`,
+          rotulo: `Tempo até ${ate}`,
+          valor: formatarRelogio(t.ms),
+          placeholder: '00:12:30 ou 12 (minutos)',
+        });
+        campos.push({ chave: `m${i}`, rotulo: `Como foi até ${ate}`, valor: t.meio ?? '', opcoes: OPCOES_DE_MEIO, opcional: true });
+      });
+    } else {
+      campos.push({
+        chave: 'tempo',
+        rotulo: 'Tempo',
+        valor: formatarRelogio(duracaoEmMs(r)),
+        placeholder: '00:25:10 ou 25 (minutos)',
+      });
+      campos.push({ chave: 'meio', rotulo: 'Como foi', valor: r.mode ?? '', opcoes: OPCOES_DE_MEIO, opcional: true });
+    }
+    return campos;
+  }
+
+  async function salvarEdicao(v: Record<string, string>) {
+    const r = editando;
+    if (!r) return;
+    const partes = r.segments ?? [];
+    let patch: Parameters<typeof updateTiming>[1];
+    if (partes.length > 1) {
+      const novas: Trecho[] = partes.map((t, i) => {
+        const ms = lerDuracao(v[`t${i}`] ?? '');
+        if (ms === null) throw new Error(`Não entendi o tempo até ${t.ate ?? 'a chegada'}. Use 00:12:30 ou só os minutos.`);
+        const m = v[`m${i}`];
+        return { ate: t.ate, ms, meio: ehMeio(m) ? m : null };
+      });
+      patch = { label: v.nome.trim(), segments: novas, mode: meioPrincipal(novas) };
+    } else {
+      const ms = lerDuracao(v.tempo ?? '');
+      if (ms === null) throw new Error('Não entendi o tempo. Use 00:25:10 ou só os minutos.');
+      patch = { label: v.nome.trim(), millis: ms, mode: ehMeio(v.meio) ? v.meio : null };
+    }
+    const salvo = await updateTiming(r.id, patch);
+    setData(registros.map((x) => (x.id === r.id ? { ...x, ...patch, ...salvo } : x)));
+    setEditando(null);
+  }
+
+  async function apagar(r: Registro) {
+    await mutate(
+      (prev) => prev.filter((x) => x.id !== r.id),
+      () => deleteTiming(r.id),
+    );
+    setEditando(null);
   }
 
   if (primeiraCarga) {
@@ -172,148 +289,312 @@ export function ContadorScreen() {
     );
   }
 
+  // Trecho em andamento: do último ponto (ou do início) até agora.
+  const inicioDoTrecho = marcas.length ? marcas[marcas.length - 1].ms : 0;
+  const { origem } = pontasDoRotulo(rotulo);
+
   return (
-    <Screen onRefresh={reload} refreshing={refreshing}>
-      {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
-      {erroAoSalvar && (
-        <Banner tone="danger" message={erroAoSalvar} onDismiss={() => setErroAoSalvar(null)} />
-      )}
+    <>
+      <Screen onRefresh={reload} refreshing={refreshing}>
+        {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
+        {erroAoSalvar && (
+          <Banner tone="danger" message={erroAoSalvar} onDismiss={() => setErroAoSalvar(null)} />
+        )}
 
-      <Card>
-        {/* Encolhe pra caber numa linha em qualquer tela, em vez de quebrar. */}
-        <Txt
-          variant="cronometro"
-          center
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          color={rodando ? colors.onSurface : colors.onSurfaceVariant}
-        >
-          {formatarRelogio(tempo)}
-        </Txt>
-        <Txt variant="callout" center color={colors.onSurfaceMuted}>
-          {!crono ? 'Parado' : rodando ? 'Contando' : 'Pausado'}
-          {doNomeAtual ? ` · costuma levar ${formatarDuracao(doNomeAtual.media)}` : ''}
-        </Txt>
+        <Card>
+          {/* Encolhe pra caber numa linha em qualquer tela, em vez de quebrar. */}
+          <Txt
+            variant="cronometro"
+            center
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            color={rodando ? colors.onSurface : colors.onSurfaceVariant}
+          >
+            {formatarRelogio(tempo)}
+          </Txt>
+          <Txt variant="callout" center color={colors.onSurfaceMuted}>
+            {!crono ? 'Parado' : rodando ? 'Contando' : 'Pausado'}
+            {doNomeAtual ? ` · costuma levar ${formatarDuracao(doNomeAtual.media)}` : ''}
+          </Txt>
 
-        <View style={{ height: spacing.lg }} />
-        <Input
-          label="O que você está medindo?"
-          placeholder="Ex.: Casa → trabalho"
-          value={rotulo}
-          onChangeText={escolherNome}
-          maxLength={60}
-          returnKeyType="done"
-        />
+          {/* Os pontos já marcados nesta medição, como uma linha do tempo. */}
+          {crono && marcas.length > 0 && (
+            <View style={styles.marcas}>
+              {marcas.map((m, i) => {
+                const antes = i === 0 ? 0 : marcas[i - 1].ms;
+                return (
+                  <View key={`${m.nome}-${i}`} style={styles.marca}>
+                    <IconeMeio meio={m.meio} cor={colors.onSurfaceVariant} />
+                    <Txt variant="caption" style={styles.flex} numberOfLines={1}>
+                      {i === 0 ? origem : marcas[i - 1].nome} → {m.nome}
+                    </Txt>
+                    <Txt variant="caption" color={colors.onSurfaceVariant}>
+                      {formatarRelogio(m.ms - antes)}
+                    </Txt>
+                  </View>
+                );
+              })}
+              <View style={styles.marca}>
+                <IconeMeio meio={crono.meio} cor={colors.primaryText} />
+                <Txt variant="caption" color={colors.primaryText} style={styles.flex} numberOfLines={1}>
+                  Agora: desde {marcas[marcas.length - 1].nome}
+                </Txt>
+                <Txt variant="caption" color={colors.primaryText}>
+                  {formatarRelogio(tempo - inicioDoTrecho)}
+                </Txt>
+              </View>
+            </View>
+          )}
 
-        {resumos.length > 0 && (
+          <View style={{ height: spacing.lg }} />
+          <Input
+            label="O que você está medindo?"
+            placeholder="Ex.: Casa → Faculdade"
+            value={rotulo}
+            onChangeText={escolherNome}
+            maxLength={60}
+            returnKeyType="done"
+          />
+
+          {resumos.length > 0 && !crono && (
+            <View style={styles.chips}>
+              {[...new Set(resumos.map((r) => r.rotulo))].slice(0, 6).map((nome) => (
+                <Chip key={nome} label={nome} selected={mesmoNome(nome, rotulo)} onPress={() => escolherNome(nome)} />
+              ))}
+            </View>
+          )}
+
+          <Txt variant="caption" color={colors.onSurfaceVariant} style={{ marginTop: spacing.md }}>
+            {crono && marcas.length > 0 ? 'Como está indo neste trecho' : 'Como você vai'}
+          </Txt>
           <View style={styles.chips}>
-            {resumos.slice(0, 6).map((r) => (
-              <Chip
-                key={r.rotulo}
-                label={r.rotulo}
-                selected={mesmoNome(r.rotulo, rotulo)}
-                onPress={() => escolherNome(r.rotulo)}
-              />
+            {MEIOS.map((m) => (
+              <Chip key={m.valor} label={m.rotulo} selected={meio === m.valor} onPress={() => escolherMeio(m.valor)} />
+            ))}
+          </View>
+
+          <View style={{ height: spacing.lg }} />
+          {!crono ? (
+            <Button label="Iniciar" icon="play" full onPress={comecar} />
+          ) : (
+            <>
+              <View style={styles.linha}>
+                <Button
+                  label={rodando ? 'Pausar' : 'Continuar'}
+                  icon={rodando ? 'pause' : 'play'}
+                  variant="secondary"
+                  style={styles.flex}
+                  onPress={() => {
+                    tocar();
+                    mudar(rodando ? pausar(crono, Date.now()) : continuar(crono, Date.now()));
+                  }}
+                />
+                <Button
+                  label={erroAoSalvar ? 'Salvar' : 'Parar e salvar'}
+                  icon="stop"
+                  style={styles.flex}
+                  loading={salvando}
+                  onPress={pararESalvar}
+                />
+              </View>
+              <View style={{ height: spacing.sm }} />
+              <Button label="Marcar ponto" icon="flag-outline" variant="secondary" full onPress={() => setMarcando(true)} />
+              <View style={{ height: spacing.sm }} />
+              <Button label="Descartar" variant="ghost" full onPress={descartar} />
+            </>
+          )}
+        </Card>
+
+        <SectionLabel>Seus tempos</SectionLabel>
+        {resumos.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon="stopwatch-outline"
+              title="Nenhuma medição ainda"
+              body="Dê um nome, escolha como vai e toque em Iniciar. No caminho, marque pontos (ex.: a estação) pra saber o tempo de cada trecho."
+            />
+          </Card>
+        ) : (
+          resumos.map((r) => (
+            <Card key={`${r.rotulo}|${r.meio ?? ''}`}>
+              <View style={styles.linhaResumo}>
+                <IconeMeio meio={r.meio} cor={colors.onSurfaceVariant} />
+                <Txt variant="bodyMedium" style={styles.flex} numberOfLines={1}>
+                  {r.rotulo}
+                  {r.meio ? ` · ${rotuloDoMeio(r.meio).toLowerCase()}` : ''}
+                </Txt>
+                <Txt variant="numeric">{formatarDuracao(r.media)}</Txt>
+              </View>
+              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                {r.vezes === 1
+                  ? 'média de 1 medição'
+                  : `média de ${r.vezes} medições · melhor ${formatarDuracao(r.melhor)} · última ${formatarDuracao(r.ultimo)}`}
+              </Txt>
+            </Card>
+          ))
+        )}
+
+        {trechos.length > 0 && (
+          <>
+            <SectionLabel>Por trecho</SectionLabel>
+            <Card padded={false}>
+              {trechos.map((t, i) => (
+                <View key={`${t.nome}|${t.meio ?? ''}`} style={[styles.registro, i > 0 && styles.divisor]}>
+                  <IconeMeio meio={t.meio} cor={colors.onSurfaceVariant} />
+                  <View style={styles.flex}>
+                    <Txt variant="body" numberOfLines={1}>
+                      {t.nome}
+                    </Txt>
+                    <Txt variant="caption" color={colors.onSurfaceMuted}>
+                      {t.meio ? `${rotuloDoMeio(t.meio)} · ` : ''}
+                      {t.vezes === 1 ? '1 vez' : `${t.vezes} vezes · melhor ${formatarDuracao(t.melhor)}`}
+                    </Txt>
+                  </View>
+                  <Txt variant="numeric" style={{ marginRight: spacing.lg }}>
+                    {formatarDuracao(t.media)}
+                  </Txt>
+                </View>
+              ))}
+            </Card>
+          </>
+        )}
+
+        {registros.length > 0 && (
+          <>
+            <SectionLabel>Últimas medições</SectionLabel>
+            <Card padded={false}>
+              {registros.slice(0, 15).map((r, i) => (
+                <Pressable
+                  key={r.id}
+                  onPress={() => setEditando(r)}
+                  style={[styles.registro, i > 0 && styles.divisor]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Editar medição ${r.label}`}
+                >
+                  <IconeMeio meio={r.mode} cor={colors.onSurfaceVariant} />
+                  <View style={styles.flex}>
+                    <Txt variant="body" numberOfLines={1}>
+                      {r.label}
+                    </Txt>
+                    <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
+                      {shortStamp(r.startedAt)} ·{' '}
+                      {new Date(r.startedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                      {(r.segments?.length ?? 0) > 1
+                        ? ` · via ${r.segments!.filter((t) => t.ate).map((t) => t.ate).join(', ')}`
+                        : ''}
+                    </Txt>
+                  </View>
+                  <Txt variant="numeric">{formatarDuracao(duracaoEmMs(r))}</Txt>
+                  <View style={styles.seta}>
+                    <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
+                  </View>
+                </Pressable>
+              ))}
+            </Card>
+          </>
+        )}
+      </Screen>
+
+      <MarcarPonto
+        visivel={marcando}
+        sugestoes={pontosConhecidos}
+        meioAtual={crono?.meio ?? meio}
+        aoFechar={() => setMarcando(false)}
+        aoMarcar={marcarPonto}
+      />
+
+      <EditarValor
+        key={editando ? `m${editando.id}` : 'fechado'}
+        titulo="Editar medição"
+        campos={editando ? camposDe(editando) : null}
+        onFechar={() => setEditando(null)}
+        onSalvar={salvarEdicao}
+        onExcluir={editando ? () => apagar(editando) : undefined}
+        rotuloExcluir="Apagar medição"
+      />
+    </>
+  );
+}
+
+// A folha de "Marcar ponto": nome do ponto (com os já usados nesta rota) e
+// como você segue daqui pra frente.
+function MarcarPonto({
+  visivel,
+  sugestoes,
+  meioAtual,
+  aoFechar,
+  aoMarcar,
+}: {
+  visivel: boolean;
+  sugestoes: string[];
+  meioAtual: Meio | null;
+  aoFechar: () => void;
+  aoMarcar: (nome: string, proximo: Meio | null) => void;
+}) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const [nome, setNome] = useState('');
+  const [proximo, setProximo] = useState<Meio | null>(meioAtual);
+
+  useEffect(() => {
+    if (visivel) {
+      setNome('');
+      setProximo(meioAtual);
+    }
+  }, [visivel, meioAtual]);
+
+  return (
+    <Modal visible={visivel} transparent animationType="fade" onRequestClose={aoFechar}>
+      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} onPress={aoFechar} />
+      <View style={styles.folha}>
+        <Txt variant="title">Marcar ponto</Txt>
+        <Txt variant="callout" color={colors.onSurfaceVariant}>
+          O tempo até aqui vira um trecho. Ex.: Estação.
+        </Txt>
+        <Input label="Onde você está?" placeholder="Ex.: Estação" value={nome} onChangeText={setNome} maxLength={40} autoFocus />
+        {sugestoes.length > 0 && (
+          <View style={styles.chips}>
+            {sugestoes.map((s) => (
+              <Chip key={s} label={s} selected={mesmoNome(s, nome)} onPress={() => setNome(s)} />
             ))}
           </View>
         )}
-
-        <View style={{ height: spacing.lg }} />
-        {!crono ? (
-          <Button label="Iniciar" icon="play" full onPress={comecar} />
-        ) : (
-          <>
-            <View style={styles.linha}>
-              <Button
-                label={rodando ? 'Pausar' : 'Continuar'}
-                icon={rodando ? 'pause' : 'play'}
-                variant="secondary"
-                style={styles.flex}
-                onPress={() => {
-                  tocar();
-                  mudar(rodando ? pausar(crono, Date.now()) : continuar(crono, Date.now()));
-                }}
-              />
-              <Button
-                label={erroAoSalvar ? 'Salvar' : 'Parar e salvar'}
-                icon="stop"
-                style={styles.flex}
-                loading={salvando}
-                onPress={pararESalvar}
-              />
-            </View>
-            <View style={{ height: spacing.sm }} />
-            <Button label="Descartar" variant="ghost" full onPress={descartar} />
-          </>
-        )}
-      </Card>
-
-      <SectionLabel>Seus tempos</SectionLabel>
-      {resumos.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon="stopwatch-outline"
-            title="Nenhuma medição ainda"
-            body="Dê um nome, toque em Iniciar e, ao terminar, em Parar e salvar. Com algumas medições, aparece quanto cada coisa costuma levar."
-          />
-        </Card>
-      ) : (
-        resumos.map((r) => (
-          <Card key={r.rotulo}>
-            <View style={styles.linhaResumo}>
-              <Txt variant="bodyMedium" style={styles.flex} numberOfLines={1}>
-                {r.rotulo}
-              </Txt>
-              <Txt variant="numeric">{formatarDuracao(r.media)}</Txt>
-            </View>
-            <Txt variant="caption" color={colors.onSurfaceMuted}>
-              {r.vezes === 1
-                ? 'média de 1 medição'
-                : `média de ${r.vezes} medições · melhor ${formatarDuracao(r.melhor)} · última ${formatarDuracao(r.ultimo)}`}
-            </Txt>
-          </Card>
-        ))
-      )}
-
-      {registros.length > 0 && (
-        <>
-          <SectionLabel>Últimas medições</SectionLabel>
-          <Card padded={false}>
-            {registros.slice(0, 10).map((r, i) => (
-              <View key={r.id} style={[styles.registro, i > 0 && styles.divisor]}>
-                <View style={styles.flex}>
-                  <Txt variant="body" numberOfLines={1}>
-                    {r.label}
-                  </Txt>
-                  <Txt variant="caption" color={colors.onSurfaceMuted}>
-                    {shortStamp(r.startedAt)} ·{' '}
-                    {new Date(r.startedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                  </Txt>
-                </View>
-                <Txt variant="numeric">{formatarDuracao(duracaoEmMs(r))}</Txt>
-                <Pressable
-                  onPress={() => apagar(r)}
-                  style={styles.lixeira}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Apagar medição ${r.label}`}
-                >
-                  <Ionicons name="trash-outline" size={18} color={colors.onSurfaceMuted} />
-                </Pressable>
-              </View>
-            ))}
-          </Card>
-        </>
-      )}
-    </Screen>
+        <Txt variant="caption" color={colors.onSurfaceVariant}>
+          Daqui pra frente, como você vai?
+        </Txt>
+        <View style={styles.chips}>
+          {MEIOS.map((m) => (
+            <Chip
+              key={m.valor}
+              label={m.rotulo}
+              selected={proximo === m.valor}
+              onPress={() => setProximo(proximo === m.valor ? null : m.valor)}
+            />
+          ))}
+        </View>
+        <View style={styles.linha}>
+          <Button label="Cancelar" variant="secondary" style={styles.flex} onPress={aoFechar} />
+          <Button label="Marcar" icon="flag" style={styles.flex} disabled={!nome.trim()} onPress={() => aoMarcar(nome, proximo)} />
+        </View>
+      </View>
+    </Modal>
   );
 }
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
     flex: { flex: 1 },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
     linha: { flexDirection: 'row', gap: spacing.md },
-    linhaResumo: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: 2 },
+    linhaResumo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: 2 },
+    marcas: {
+      marginTop: spacing.md,
+      paddingTop: spacing.sm,
+      gap: spacing.xs,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.outlineVariant,
+    },
+    marca: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     registro: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -322,10 +603,15 @@ const criarEstilos = (colors: Paleta) =>
       minHeight: touch.min + spacing.md,
     },
     divisor: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outlineVariant },
-    lixeira: {
-      width: touch.min,
-      height: touch.min,
-      alignItems: 'center',
-      justifyContent: 'center',
+    seta: { width: touch.min - 8, height: touch.min, alignItems: 'center', justifyContent: 'center' },
+    folha: {
+      position: 'absolute',
+      left: spacing.lg,
+      right: spacing.lg,
+      top: '18%',
+      borderRadius: radius.xxl,
+      padding: spacing.xl,
+      gap: spacing.md,
+      backgroundColor: colors.surfaceHighest,
     },
   });

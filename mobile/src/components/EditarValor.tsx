@@ -186,5 +186,5 @@ const criarEstilos = (colors: Paleta) =>
   grabber: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.outline, alignSelf: 'center' },
   acoes: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.sm },
   opcoes: { gap: spacing.xs },
-  chips: { flexDirection: 'row', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

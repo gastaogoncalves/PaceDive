@@ -160,6 +160,19 @@ tabela ou coluna faltar, a API responde 503 (42P01/42703 em `http.ts`). A entrad
 **sempre** (antes se escondia sem aviso e o dono achou que não existia); a
 tela do Contador mostra o recado do servidor quando falha.
 
+**Meio e pontos marcados (2.37.0, pedido do dono):** escolhe-se como vai
+(A pé, Bicicleta, Moto, Carro, Ônibus, Trem/Metrô — `MEIOS` em
+`lib/contador.ts`, mesma lista em `api/src/lib/medicao.ts`). Rodando, "Marcar
+ponto" ("Estação") fecha o trecho até ali com o meio dele e o próximo começa
+com o meio escolhido (`marcar`, `trechosDe`). Salva `mode` (meio do trecho
+mais longo) e `segments` (jsonb `[{ ate, ms, meio }]`, `ate: null` = chegada).
+A tela mostra resumo por rota **e meio** e a seção **Por trecho**
+(`resumirTrechos`: "Estação → Faculdade · trem"; as pontas saem do nome da
+rota, "Casa → Faculdade"). **Tocar numa medição edita** (`PATCH
+/api/timings/:id`: nome, tempo — `lerDuracao` aceita 00:25:10, 25:10 ou "25"
+minutos —, meio e cada trecho; com trechos, o total é a soma). Sem as
+colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
+
 ## Feriados (Calendário) e local (Perfil)
 
 Flag "Mostrar feriados" embaixo da grade do calendário; ligar sem local abre
@@ -450,7 +463,9 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    (no fim de "Leitor do Nubank") e o de `app_ratings`:
    `CREATE TABLE IF NOT EXISTS app_ratings (profile_id integer PRIMARY KEY,
    stars integer NOT NULL, comment varchar(500), updated_at timestamp NOT
-   NULL DEFAULT now());`
+   NULL DEFAULT now());` e as colunas do Contador:
+   `ALTER TABLE timings ADD COLUMN IF NOT EXISTS mode varchar(12);
+   ALTER TABLE timings ADD COLUMN IF NOT EXISTS segments jsonb;`
    **Próximo APK** (`npm run apk`, no PC) — leva o **leitor do Nubank**, a
    **revelação do tema** (view-shot)
    (versionCode 14), o fundo #F9F9FB da abertura e o

@@ -10,6 +10,12 @@ import {
   iniciar,
   pausar,
   resumir,
+  marcar,
+  trechosDe,
+  resumirTrechos,
+  lerDuracao,
+  meioPrincipal,
+  pontasDoRotulo,
   type Registro,
 } from '../contador';
 
@@ -75,6 +81,66 @@ console.log('\n--- resumo por atividade ---');
   igual(r[1].rotulo, 'Casa  →  Trabalho', 'mostra o nome como foi escrito da última vez');
   igual(resumir([]), [], 'sem registros, sem resumo');
 }
+
+console.log('\n--- meio e pontos marcados (pedido do dono: casa → estação → faculdade) ---');
+{
+  // Sai de moto; na estação (12 min) marca o ponto e segue de trem; chega aos 40.
+  let c = iniciar('Casa → Faculdade', 0, 'moto');
+  c = marcar(c, 'Estação', 'trem', 12 * MIN);
+  igual(c.marcas, [{ nome: 'Estação', ms: 12 * MIN, meio: 'moto' }], 'o ponto guarda o tempo até ali e o meio do trecho');
+  igual(c.meio, 'trem', 'o próximo trecho começa com o meio escolhido');
+  const trechos = trechosDe(c, 40 * MIN);
+  igual(trechos, [
+    { ate: 'Estação', ms: 12 * MIN, meio: 'moto' },
+    { ate: null, ms: 28 * MIN, meio: 'trem' },
+  ], 'dois trechos: até a estação (moto) e da estação à chegada (trem)');
+  igual(meioPrincipal(trechos), 'trem', 'o meio da medição é o do trecho mais longo');
+  // Pausa não conta no trecho.
+  let p = iniciar('X', 0, 'a_pe');
+  p = pausar(p, 5 * MIN);
+  p = continuar(p, 20 * MIN);
+  p = marcar(p, 'Meio', 'a_pe', 25 * MIN);
+  igual(p.marcas?.[0].ms, 10 * MIN, 'pausa não entra no tempo do ponto');
+  igual(trechosDe(iniciar('Y', 0), 3 * MIN), [{ ate: null, ms: 3 * MIN, meio: null }], 'sem marcação: um trecho só');
+}
+
+console.log('\n--- nomes das pontas ---');
+igual(pontasDoRotulo('Casa → Faculdade'), { origem: 'Casa', destino: 'Faculdade' }, 'seta');
+igual(pontasDoRotulo('casa -> trabalho'), { origem: 'casa', destino: 'trabalho' }, 'seta de texto');
+igual(pontasDoRotulo('Casa até a academia'), { origem: 'Casa', destino: 'a academia' }, '"até"');
+igual(pontasDoRotulo('Corrida'), { origem: 'Início', destino: 'Chegada' }, 'sem pontas: Início/Chegada');
+
+console.log('\n--- média por trecho ---');
+{
+  const reg = (id: number, dia: string, estacao: number, total: number, meio2 = 'trem'): Registro => ({
+    id, label: 'Casa → Faculdade', startedAt: `2026-09-${dia}T07:00:00Z`, seconds: total / 1000, millis: total,
+    mode: 'trem',
+    segments: [
+      { ate: 'Estação', ms: estacao, meio: 'moto' },
+      { ate: null, ms: total - estacao, meio: meio2 as never },
+    ],
+  });
+  const t = resumirTrechos([reg(1, '28', 12 * MIN, 40 * MIN), reg(2, '29', 10 * MIN, 36 * MIN), reg(3, '27', 10 * MIN, 50 * MIN, 'a_pe')]);
+  const trem = t.find((x) => x.nome === 'Estação → Faculdade' && x.meio === 'trem');
+  igual(trem && { vezes: trem.vezes, media: trem.media, melhor: trem.melhor }, { vezes: 2, media: 27 * MIN, melhor: 26 * MIN }, 'estação → faculdade de trem: média das duas vezes');
+  igual(t.find((x) => x.nome === 'Casa → Estação')?.media, Math.round((12 + 10 + 10) / 3 * MIN), 'casa → estação de moto: média das três');
+  igual(t.some((x) => x.nome === 'Estação → Faculdade' && x.meio === 'a_pe'), true, 'a pé fica separado do trem');
+  const semPonto: Registro = { id: 9, label: 'Casa → Faculdade', startedAt: '2026-09-26T07:00:00Z', seconds: 60, millis: 60000 };
+  igual(resumirTrechos([semPonto]).length, 0, 'medição sem ponto marcado não vira trecho');
+  // Resumo por rota separa por meio.
+  const r = resumir([{ ...semPonto, mode: 'moto' }, { ...semPonto, id: 10, mode: 'a_pe', millis: 120000 }]);
+  igual(r.length, 2, 'mesma rota de moto e a pé: dois resumos');
+}
+
+console.log('\n--- tempo digitado na edição ---');
+igual(lerDuracao('00:25:10'), (25 * 60 + 10) * S, 'hh:mm:ss');
+igual(lerDuracao('25:10'), (25 * 60 + 10) * S, 'mm:ss');
+igual(lerDuracao('1:05:00'), 65 * MIN, 'uma hora e cinco');
+igual(lerDuracao('25'), 25 * MIN, 'só o número = minutos');
+igual(lerDuracao('2,5'), 150 * S, 'vírgula: 2,5 min');
+igual(lerDuracao('10:75'), null, 'segundo 75 não existe');
+igual(lerDuracao('abc'), null, 'texto: não lê');
+igual(lerDuracao('0'), null, 'zero não é medição');
 
 console.log(falhas === 0 ? '\nTODOS OS TESTES PASSARAM' : `\n${falhas} FALHA(S)`);
 process.exit(falhas === 0 ? 0 : 1);

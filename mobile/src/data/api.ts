@@ -1032,6 +1032,20 @@ export async function createTiming(input: Omit<Registro, 'id'>): Promise<Registr
   return request<Registro>('/api/timings', { method: 'POST', body: JSON.stringify(input) });
 }
 
+/** Editar uma medição: nome, tempo, meio ou os trechos (o total vira a soma). */
+export async function updateTiming(
+  id: number,
+  patch: Partial<Pick<Registro, 'label' | 'millis' | 'mode' | 'segments'>>,
+): Promise<Registro> {
+  if (!apiIsConfigured) {
+    const atual = local.timings.find((t) => t.id === id)!;
+    const novo = { ...atual, ...patch };
+    local.timings = local.timings.map((t) => (t.id === id ? novo : t));
+    return novo;
+  }
+  return request<Registro>(`/api/timings/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
 export async function deleteTiming(id: number): Promise<void> {
   if (!apiIsConfigured) {
     local.timings = local.timings.filter((t) => t.id !== id);

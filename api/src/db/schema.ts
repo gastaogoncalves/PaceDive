@@ -329,6 +329,12 @@ export const timings = pgTable('timings', {
   // O tempo exato, em ms (o contador mostra milésimos). Nulo nas medições
   // feitas antes dele; `seconds` continua preenchido em todas.
   millis: integer('millis'),
+  // Como foi (a_pe, bicicleta, moto, carro, onibus, trem) — o meio do trecho
+  // mais longo quando houve pontos marcados. Nulo nas medições antigas.
+  mode: varchar('mode', { length: 12 }),
+  // Os trechos entre pontos marcados no caminho ("Estação"):
+  // [{ ate: 'Estação' | null (chegada), ms, meio }]. Nulo sem marcação.
+  segments: jsonb('segments').$type<{ ate: string | null; ms: number; meio: string | null }[]>(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
