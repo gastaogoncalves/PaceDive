@@ -328,7 +328,9 @@ Tudo em `Animated` com `useNativeDriver` (lição da gota), via OTA.
 - **Pedidos do dono**: estrelas = tela **"Avaliar o app"** (Perfil),
   estrelas **laranja**, nota salva no servidor (tabela nova → SQL pro dono);
   **Baixar resumo** no Financeiro (PDF/HTML gerado no servidor e aberto no
-  navegador — sem APK; anel segue as etapas reais); **a foto do cabeçalho
+  navegador — sem APK; anel segue as etapas reais; arquivo com nome curto,
+  "set 26.pdf", pedido do dono); gráfico com Gastos (vermelho) / Entradas
+  (verde), barras nascendo do zero a cada troca; **a foto do cabeçalho
   abre o Perfil como gaveta lateral** (72%, véu 42%, itens em cascata; na
   prévia entra pela direita, lado da foto).
 - **Fora**: cartão que vira tela (shared element — Reanimated não está
