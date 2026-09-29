@@ -335,8 +335,12 @@ Tudo em `Animated` com `useNativeDriver` (lição da gota), via OTA.
   prévia entra pela direita, lado da foto).
 - **Fora**: cartão que vira tela (shared element — Reanimated não está
   instalado). A revelação circular do tema **já existe** (onda do dedo).
-- Deslizar pra excluir: o fundo vermelho só aparece enquanto puxa (em
-  repouso ele vazava um fio nas bordas do card — o dono viu na prévia).
+- Deslizar pra excluir: o card **encolhe pela direita** (não escorrega pra
+  fora — cortado reto ficava "quadrado", o dono reclamou duas vezes) e fica
+  redondo dos dois lados; "Excluir" é uma pílula vermelha redonda no espaço
+  que abre; texto longo vira "…". O vermelho só aparece enquanto puxa.
+- Tema: o sol/lua fica **por cima da onda** a animação inteira (o dono não
+  quer o ícone sumindo) — no app, desenhar o ícone na camada da onda.
 - Reduzir movimento: grandes (saldo, gráfico) respeitam; pequenas rodam
   sempre, como a gota (no celular do dono a opção apagava a animação).
 
