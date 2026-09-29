@@ -335,10 +335,11 @@ Tudo em `Animated` com `useNativeDriver` (lição da gota), via OTA.
 - **Fora**: cartão que vira tela (shared element — Reanimated não está
   instalado). A revelação circular do tema **já existe** (onda do dedo).
 - Deslizar pra excluir: o card **escorrega** e forma **uma peça só** com o
-  vermelho (o dono não quer pílula separada), pontas da linha redondas. O
-  vermelho existe **só no espaço que abre** (largura = quanto puxou) — com ele
-  inteiro por baixo do card aparecia um fio vermelho nas bordas, que era a
-  reclamação.
+  vermelho (o dono não quer pílula separada), **os dois redondos**: o card
+  mantém a ponta redonda por cima do vermelho, e o vermelho (também redondo)
+  entra só 14 px por baixo dela — largura = quanto puxou + 14. Com o vermelho
+  inteiro por baixo do card aparecia um fio vermelho nas bordas (a
+  reclamação original).
 - **Tema = revelação de verdade** (o dono recusou a onda de cor chapada que
   existe hoje em `theme/TransicaoDeTema.tsx`: "sumia tudo e mudava"): textos
   e elementos ficam no lugar e **só a cor muda** por onde o círculo passa
