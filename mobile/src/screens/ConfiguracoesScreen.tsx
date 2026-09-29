@@ -10,7 +10,7 @@ import {
   type EstadoBiometria,
 } from '../lib/biometria';
 import { desconectarRelogios, gerarCodigoDoRelogio, getRelogios, trocarSenha } from '../data/api';
-import { Button } from '../components';
+import { Button, avisar } from '../components';
 import { radius, spacing, useCores } from '../theme';
 import { Alerta as Alert } from '../components';
 import { abrirPermissaoDoLeitor, leitorExiste, leitorTemPermissao } from '../data/leitorBanco';
@@ -99,7 +99,7 @@ export function ConfiguracoesScreen() {
   useEffect(() => {
     if (codigo && relogios !== null && relogios > antes) {
       setCodigo(null);
-      Alert.alert('Relógio conectado', 'Pronto: o PaceDive já abre no relógio.');
+      avisar('Relógio conectado');
     }
   }, [codigo, relogios, antes]);
 
@@ -132,7 +132,7 @@ export function ConfiguracoesScreen() {
   const abrirTrocaDeSenha = () =>
     setTrocando([
       { chave: 'atual', rotulo: 'Senha atual', valor: '', tipo: 'senha' },
-      { chave: 'nova', rotulo: 'Senha nova', valor: '', tipo: 'senha', placeholder: 'mínimo 8 caracteres' },
+      { chave: 'nova', rotulo: 'Senha nova', valor: '', tipo: 'senha', placeholder: 'mínimo 8 caracteres', forca: true },
       { chave: 'confirma', rotulo: 'Repita a senha nova', valor: '', tipo: 'senha' },
     ]);
 
@@ -142,7 +142,7 @@ export function ConfiguracoesScreen() {
     if (v.nova !== v.confirma) throw new Error('As duas senhas novas não batem.');
     await trocarSenha(v.atual, v.nova);
     setTrocando(null);
-    Alert.alert('Senha trocada', 'Os outros aparelhos foram desconectados.');
+    avisar('Senha trocada · outros aparelhos saíram');
   }
 
   async function alternarBiometria() {

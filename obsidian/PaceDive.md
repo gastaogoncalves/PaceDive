@@ -1,7 +1,7 @@
 ---
 tipo: projeto
 status: ativo
-versao: 2.35.0
+versao: 2.36.0
 atualizado: 2026-09-29
 tags: [projeto, pacedive, app]
 ---
@@ -34,12 +34,12 @@ calendário, rotina/treino, financeiro e notas**. Tem também app no relógio
 - [ ] Ligar: Perfil → Configurações → Nubank → "Acesso a notificações"
   - Se a opção estiver cinza: Ajustes → Apps → PaceDive → ⋮ → "Permitir configurações restritas"
 - [ ] Mandar print de um Pix e de uma compra no débito
-- [ ] Aprovar a prévia das animações: https://claude.ai/artifact/T2fY1cmFAETYbJmZZ5vJxY
+- [ ] Colar no Neon o SQL da tabela `app_ratings` (Avaliar o app; está no `CLAUDE.md`)
 - [ ] Passar os valores dos gastos fixos (Claude Code, Wellhub Basic+, Spotify estudante, academia da namorada)
 
-## Próximas animações (em aprovação)
+## Animações novas (2.36.0, no app)
 
-Vão entrar:
+Já estão no app (a revelação do tema só com o APK novo):
 - Filtros de Tarefas deslizando
 - Deslizar pra excluir tarefa
 - Saldo rolando como odômetro
@@ -64,6 +64,7 @@ Ficaram de fora:
 
 ## Histórico recente
 
+- **2.36.0**: filtros deslizando, arrastar pra excluir, saldo rolando, gráfico crescendo, baixar resumo, avisos, força da senha, avaliar o app, Perfil em gaveta, sol/lua.
 - **2.35.0**: leitor do Nubank e gota sem bolinha na volta.
 - **2.34.0**: selo +1 fica ~2 s e volta; +1 em Tarefas, Notas, Rotina e Home; "tirar" pelo microfone com −1 vermelho.
 - **2.33.0**: gota passou pro motor nativo (enfim funcionou no Android).

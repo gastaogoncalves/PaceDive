@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, TextInputProps, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, TextInput, TextInputProps, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Txt } from './Txt';
 import { radius, spacing, touch, type, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
+import { SAIDA } from '../lib/movimento';
 
 interface Props extends TextInputProps {
   label?: string;
@@ -18,6 +19,10 @@ export function Input({ label, hint, flexible, style, secureTextEntry, ...rest }
   // Campo de senha sem olho é um convite a errar e não saber por quê — ainda
   // mais com teclado de celular, que troca letra sozinho.
   const [revelado, setRevelado] = useState(false);
+  const risco = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(risco, { toValue: revelado ? 1 : 0, duration: 300, easing: SAIDA, useNativeDriver: true }).start();
+  }, [revelado, risco]);
   const ehSenha = !!secureTextEntry;
 
   return (
@@ -47,10 +52,19 @@ export function Input({ label, hint, flexible, style, secureTextEntry, ...rest }
             accessibilityState={{ selected: revelado }}
             style={styles.olho}
           >
-            <Ionicons
-              name={revelado ? 'eye-off-outline' : 'eye-outline'}
-              size={20}
-              color={colors.onSurfaceVariant}
+            {/* Mostrando a senha, um risco diagonal se desenha sobre o olho
+                (300 ms) — aprovado na prévia do dono. */}
+            <Ionicons name="eye-outline" size={20} color={colors.onSurfaceVariant} />
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.risco,
+                {
+                  backgroundColor: colors.onSurfaceVariant,
+                  transformOrigin: 'left',
+                  transform: [{ rotate: '45deg' }, { scaleX: risco }],
+                },
+              ]}
             />
           </Pressable>
         )}
@@ -81,6 +95,9 @@ const criarEstilos = (colors: Paleta) =>
   },
   // espaço pro olho não cobrir o texto digitado
   comOlho: { paddingRight: touch.min },
+  // O risco sobre o olho: 20 px na diagonal, começando no canto de cima à
+  // esquerda do ícone (40×48 de alvo, ícone de 20 no meio).
+  risco: { position: 'absolute', left: 10, top: 13, width: 28, height: 2, borderRadius: 1 },
   olho: {
     position: 'absolute',
     right: spacing.sm,

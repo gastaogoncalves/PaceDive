@@ -41,9 +41,13 @@ export interface Paleta {
   onIdentity: string;
   /** Preenchimento de gasto nos gráficos: o vermelho da paleta do dono, igual nos dois temas. */
   gasto: string;
+  /** Texto sobre o vermelho de gasto (o "Excluir" da linha arrastada). */
+  onGasto: string;
   /** O selo "+1" e a gota que sai da barra quando entra um lançamento (#4CAF50, escolha do dono). */
   novidade: string;
   onNovidade: string;
+  /** Verde-claro da paleta do dono (#2DC653): a 3ª de 4 marcas da força da senha (forma, não texto). */
+  verdeClaro: string;
   /** Fundo escurecido atrás de diálogos e folhas. */
   scrim: string;
   /** Escurecido quase opaco, pra quando o conteúdo por cima é o foco (a animação do exercício). */
@@ -59,11 +63,11 @@ const VEUS = { scrim: 'rgba(0,0,0,0.55)', scrimForte: 'rgba(0,0,0,0.8)' } as con
 // O `danger` do tema claro é escurecido (#C1121F) porque também vira TEXTO e
 // precisa de 4,5:1. Barra de gráfico é forma, cujo piso é 3:1 — e ali o
 // vermelho da paleta, #E63946, passa nos dois temas e é o vivo que o dono quer.
-const GASTO = { gasto: '#E63946' } as const;
+const GASTO = { gasto: '#E63946', onGasto: '#FFFFFF' } as const;
 
 // O verde da gota/selo de lançamento novo: o #4CAF50 que o dono pediu, igual
 // nos dois temas. É forma (selo), não texto corrido; o "+1" por cima é branco.
-const NOVIDADE = { novidade: '#4CAF50', onNovidade: '#FFFFFF' } as const;
+const NOVIDADE = { novidade: '#4CAF50', onNovidade: '#FFFFFF', verdeClaro: '#2DC653' } as const;
 
 // As cores de identidade NÃO são derivadas da semente, e isso é de propósito.
 //

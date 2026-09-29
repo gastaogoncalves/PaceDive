@@ -13,9 +13,10 @@ import {
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { TrancaScreen } from './src/screens/TrancaScreen';
-import { ConviteBiometria, Dialogos } from './src/components';
+import { Avisos, ConviteBiometria, Dialogos } from './src/components';
 import { AuthProvider, useAuth } from './src/data/AuthContext';
 import { PALETA_CLARA, TemaProvider, TransicaoDeTema, useCores } from './src/theme';
+import { registrarRaizDoApp } from './src/theme/TransicaoDeTema';
 
 
 export default function App() {
@@ -63,6 +64,9 @@ function Raiz() {
       {Platform.OS === 'android' && (
         <NavigationBar hidden style={colors.esquema === 'light' ? 'dark' : 'light'} />
       )}
+      {/* A raiz fotografável: a revelação do tema tira foto dela (e não da
+          própria camada da revelação, que fica fora). */}
+      <View style={{ flex: 1 }} collapsable={false} ref={registrarRaizDoApp}>
       <Dialogos />
       {carregando ? (
         <View style={{ flex: 1, backgroundColor: colors.surface }} />
@@ -78,6 +82,9 @@ function Raiz() {
       ) : (
         <LoginScreen />
       )}
+
+      <Avisos />
+      </View>
 
       {/* Por último de propósito: a onda da troca de tema passa por cima de
           tudo, inclusive da tela de login e dos diálogos. */}

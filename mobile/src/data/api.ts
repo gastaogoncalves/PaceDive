@@ -1172,3 +1172,19 @@ export async function notificacoesNaoLidas(): Promise<NotificacaoNaoLida[]> {
 export async function descartarNotificacao(id: number): Promise<void> {
   await request(`/api/banco/notificacoes/${id}`, { method: 'DELETE' });
 }
+
+/** Link de 10 min pro arquivo do resumo do mês (abre no navegador). */
+export async function exportarResumo(mes: string, formato: 'pdf' | 'html'): Promise<{ url: string; nome: string }> {
+  if (!apiIsConfigured) throw new Error('Sem servidor configurado.');
+  return request('/api/financeiro/exportar', { method: 'POST', body: JSON.stringify({ mes, formato }) });
+}
+
+// "Avaliar o app" (Perfil).
+export async function getAvaliacao(): Promise<{ estrelas: number; comentario: string } | null> {
+  if (!apiIsConfigured) return null;
+  return request('/api/avaliacao');
+}
+
+export async function salvarAvaliacao(estrelas: number, comentario: string): Promise<void> {
+  await request('/api/avaliacao', { method: 'PUT', body: JSON.stringify({ estrelas, comentario }) });
+}

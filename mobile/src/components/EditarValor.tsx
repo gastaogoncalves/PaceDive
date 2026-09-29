@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Txt } from './Txt';
 import { Input } from './Input';
+import { ForcaDaSenha } from './ForcaDaSenha';
 import { Button } from './Button';
 import { Chip } from './Chip';
 import { radius, spacing, useCores } from '../theme';
@@ -14,6 +15,8 @@ export interface CampoEdicao {
   rotulo: string;
   valor: string;
   tipo?: 'texto' | 'dinheiro' | 'senha' | 'data';
+  /** Senha NOVA: mostra a força embaixo do campo. */
+  forca?: boolean;
   placeholder?: string;
   /** Escolha entre poucas opções (fixo/variável): vira chips, não campo de texto. */
   opcoes?: { valor: string; rotulo: string }[];
@@ -107,8 +110,8 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
               </View>
             </View>
           ) : (
+          <View key={c.chave}>
           <Input
-            key={c.chave}
             // Folha de um campo só (o nome, no Perfil): o teclado já abre.
             autoFocus={i === 0 && (campos ?? []).length === 1}
             label={c.rotulo}
@@ -125,6 +128,8 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
             autoCapitalize={c.tipo === 'senha' ? 'none' : 'sentences'}
             autoCorrect={c.tipo !== 'senha'}
           />
+          {c.forca && <ForcaDaSenha senha={valores[c.chave] ?? ''} />}
+          </View>
           ),
         )}
 

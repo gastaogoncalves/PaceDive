@@ -2,17 +2,19 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, LayoutAnimation, Modal, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  BaixarResumo,
   Banner,
   Button,
   Card,
   Chip,
   EditarValor,
   EmptyState,
-  GraficoEvolucao,
+  GraficoSeisMeses,
   IconBadge,
   Input,
   Loading,
   NaoLidasDoBanco,
+  Odometro,
   Screen,
   SectionLabel,
   Txt,
@@ -170,6 +172,7 @@ export function FinanceiroScreen({ navigation }: Props) {
   // Gasto que o leitor do Nubank lançou com a tela aberta: aparece na hora.
   useEffect(() => quandoChegarDoBanco((status) => status === 'lancada' && recarregar.current()), []);
   const [novo, setNovo] = useState<'entrada' | 'saida' | null>(null);
+  const [baixando, setBaixando] = useState(false);
 
   // Edição: guarda o que está sendo editado e como salvar. Antes só dava pra
   // criar e excluir — corrigir um valor exigia apagar e refazer.
@@ -377,13 +380,13 @@ export function FinanceiroScreen({ navigation }: Props) {
           </Txt>
           {/* Oculto, nem o sinal nem a cor aparecem: verde/vermelho já diria
               se sobrou ou faltou. */}
-          <Txt
-            variant="numericLarge"
-            color={valoresOcultos ? colors.onSurface : negativo ? colors.danger : colors.success}
-          >
-            {valoresOcultos ? '' : negativo ? '− ' : '+ '}
-            {money(Math.abs(resumo.saldo))}
-          </Txt>
+          <Odometro
+            texto={`${valoresOcultos ? '' : negativo ? '− ' : '+ '}${money(Math.abs(resumo.saldo))}`}
+            valor={valoresOcultos ? 0 : resumo.saldo}
+            cor={valoresOcultos ? colors.onSurface : negativo ? colors.danger : colors.success}
+            corSubiu={colors.success}
+            corCaiu={colors.danger}
+          />
 
           <View style={styles.fluxo}>
             <View style={styles.fluxoItem}>
@@ -451,10 +454,17 @@ export function FinanceiroScreen({ navigation }: Props) {
               Evolução
             </SectionLabel>
             <Card>
-              <GraficoEvolucao dados={data.resumo} mesAtivo={mes} onSelecionar={(m) => trocarMesAnimado(setMes, m)} />
+              <GraficoSeisMeses dados={data.resumo} mesAtivo={mes} onSelecionar={(m) => trocarMesAnimado(setMes, m)} />
             </Card>
           </>
         )}
+
+        <Button
+          label="Baixar resumo"
+          icon="download-outline"
+          variant="secondary"
+          onPress={() => setBaixando(true)}
+        />
 
         <View style={styles.acoes}>
           <Button
@@ -710,6 +720,7 @@ export function FinanceiroScreen({ navigation }: Props) {
           </View>
         ))}
       </Screen>
+      <BaixarResumo mes={mes} visivel={baixando} aoFechar={() => setBaixando(false)} />
 
       <EditarValor
         key={editando?.titulo ?? 'fechado'}

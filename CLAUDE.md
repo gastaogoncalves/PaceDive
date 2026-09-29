@@ -309,50 +309,54 @@ app fechado** (endereço, chave e token chegam por `configurar`, chamado em
   NULL, status varchar(12) NOT NULL, expense_id integer, income_id integer,
   created_at timestamp NOT NULL DEFAULT now());`
 
-## Animações novas (em aprovação — 29/09/2026)
+## Animações novas (2.36.0 — aprovadas numa prévia HTML)
 
-Prévia HTML: https://claude.ai/artifact/T2fY1cmFAETYbJmZZ5vJxY (o dono ainda
-não aprovou; nada disso está no app). Curvas: mola `(.34,1.56,.64,1)`, mola
-suave `(.3,1.3,.6,1)`, saída `(.22,1,.36,1)`, entra e sai `(.65,0,.35,1)`.
-Tudo em `Animated` com `useNativeDriver` (lição da gota), via OTA.
+Prévia: https://claude.ai/artifact/T2fY1cmFAETYbJmZZ5vJxY. Curvas em
+`lib/movimento.ts` (MOLA, MOLA_SUAVE, SAIDA, ENTRA_E_SAI — os números do
+protótipo CSS). Tudo em `Animated` com `useNativeDriver` (lição da gota);
+nada de SVG redesenhado pelo JS. "Reduzir movimento" (`useReduzirMovimento`):
+só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
 
-- **Entram**: filtros de Tarefas deslizando (os 4 de hoje: Abertas / Hoje /
-  Atrasadas / Todas); deslizar pra excluir (Tarefas); saldo que rola como
-  odômetro (mantém centavos; oculto = "R$ **,**" sem rolar); gráfico de
-  gastos que cresce (**sem rosa**: maior mês vermelho forte, os outros
-  claros); avisos empilhados (só onde a gota não aparece); força da senha
-  (criar perfil / trocar senha; vermelho → laranja → verde-claro → verde,
-  **sem amarelo**); ícone sol → lua no tema.
-- **Pedidos do dono**: estrelas = tela **"Avaliar o app"** (Perfil),
-  estrelas **laranja**, nota salva no servidor (tabela nova → SQL pro dono);
-  **Baixar resumo** no Financeiro (PDF/HTML gerado no servidor e aberto no
-  navegador — sem APK; anel segue as etapas reais; arquivo com nome curto,
-  "financ set 26.pdf" — área + mês, pedido do dono; o de treinos seria
-  "treino set 26"); gráfico com Gastos (vermelho) / Entradas
-  (verde), barras nascendo do zero a cada troca; **a foto do cabeçalho
-  abre o Perfil como gaveta lateral** (72%, véu 42%, itens em cascata; na
-  prévia entra pela direita, lado da foto).
-- **Fora**: cartão que vira tela (shared element — Reanimated não está
-  instalado). A revelação circular do tema **já existe** (onda do dedo).
-- Deslizar pra excluir: o card **escorrega** e forma **uma peça só** com o
-  vermelho (o dono não quer pílula separada), **os dois redondos**: o card
-  mantém a ponta redonda por cima do vermelho, e o vermelho entra só 14 px
-  por baixo dela (largura = quanto puxou + 14), com a **ponta de trás reta**
-  (redondo só no fim) — senão o começo arredondado dele aparecia nos cantos
-  do card. Com o vermelho
-  inteiro por baixo do card aparecia um fio vermelho nas bordas (a
-  reclamação original).
-- **Tema = revelação de verdade — APROVADO pelo dono ("perfeito!!!")** (recusou a onda de cor chapada que
-  existe hoje em `theme/TransicaoDeTema.tsx`: "sumia tudo e mudava"): textos
-  e elementos ficam no lugar e **só a cor muda** por onde o círculo passa
-  (720 ms, entra e sai, a partir do botão); o sol/lua nunca some. No app:
-  `react-native-view-shot` (nativo → **vai no próximo APK**, junto do
-  leitor do Nubank): foto da tela no tema velho por cima, troca o tema
-  embaixo, foto do novo dentro de um círculo (View redonda com
-  overflow hidden, escala no motor nativo com a imagem contra-escalada) que
-  cresce. APK antigo e site ficam com a onda atual.
-- Reduzir movimento: grandes (saldo, gráfico) respeitam; pequenas rodam
-  sempre, como a gota (no celular do dono a opção apagava a animação).
+- **Avisos** (`components/Avisos.tsx`, `avisar(texto)`, montado no App):
+  escuro embaixo, check verde, empilham (máx. 3), somem em 3,2 s. Só onde a
+  gota do +1 não aparece (senha trocada, relógio conectado, resumo baixado,
+  avaliação enviada).
+- **Tarefas**: `Segmentado` (fundo desliza, lista entra pelo lado) e
+  `LinhaDeslizavel` (arrastar pra excluir, usa o mesmo `remove` com
+  desfazer). Forma decidida em 5 rodadas com o dono: linha e vermelho
+  **encostados, os dois redondos**; o vermelho só existe no espaço que abre
+  (+14 px por baixo da ponta redonda), com a **ponta de trás reta** — senão
+  vazava fio vermelho / aparecia o começo do botão. O gesto é pego na fase
+  de CAPTURA e uma camada engole o clique do fim do arrasto (sem isso,
+  arrastar abria a edição).
+- **Financeiro**: saldo `Odometro` (dígitos rolando; pisca verde/vermelho
+  1,3 s; oculto não rola); `GraficoSeisMeses` substituiu o GraficoEvolucao
+  no card "Evolução" (Gastos vermelho / Entradas verde, barras crescendo,
+  maior mês forte com o valor; total contando). **Baixar resumo**
+  (`BaixarResumo`): PDF/HTML, anel de duas metades girando (sem SVG) que
+  segue as etapas reais; o servidor devolve um link assinado de 10 min
+  (`POST /api/financeiro/exportar` → `GET /api/exportar/<token>`, liberada
+  na porta em `auth.ts`; `lib/resumoArquivo.ts` + `resumoArquivo.test`,
+  PDF com `pdf-lib`), aberto no navegador. Nome **"financ set 26.pdf"**.
+- **Perfil = gaveta** (`components/Gaveta.tsx`): a rota `Perfil` é
+  `transparentModal`; entra pela direita (lado da foto), 72%, véu, blocos em
+  cascata (inclusive os que chegam depois de carregar); fechar anima antes
+  de sair (`beforeRemove`).
+- **Avaliar o app** (Perfil → Avaliar, `AvaliarScreen`): estrelas
+  **laranja** (âmbar recusado), tabela `app_ratings`, `/api/avaliacao`.
+- **Força da senha** (`ForcaDaSenha`, criar perfil e trocar senha via
+  `CampoEdicao.forca`): vermelho → laranja → verde-claro (`verdeClaro`,
+  só na barra) → verde, sem amarelo. O olho do `Input` ganha um risco
+  diagonal ao mostrar a senha.
+- **Tema**: botão sol/lua (`SolLua`) em Personalização. **Revelação de
+  verdade — APROVADA ("perfeito!!!")**: textos parados, só a cor muda por
+  onde o círculo passa (720 ms); o sol/lua nunca some (cópia do botão por
+  cima). Usa `react-native-view-shot` 5.1.0 (nativo → **só no próximo
+  APK**): foto da raiz (`registrarRaizDoApp` no App), troca por baixo, foto
+  nova dentro de um círculo escalado com a imagem contra-escalada. O módulo
+  só é carregado se a peça nativa existir (importar sem ela derruba o app);
+  APK antigo e site ficam com a onda antiga.
+- **Fora**: cartão que vira tela (shared element; Reanimated não instalado).
 
 ## Buscar atualização (Perfil)
 
@@ -443,9 +447,12 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 ## O que falta
 
 0. **Pendente do dono**: colar no Neon o SQL de `bank_notifications`
-   (CREATE TABLE IF NOT EXISTS, no fim de "Leitor do Nubank") e aprovar a
-   prévia das animações.
-   **Próximo APK** (`npm run apk`, no PC) — leva o **leitor do Nubank**
+   (no fim de "Leitor do Nubank") e o de `app_ratings`:
+   `CREATE TABLE IF NOT EXISTS app_ratings (profile_id integer PRIMARY KEY,
+   stars integer NOT NULL, comment varchar(500), updated_at timestamp NOT
+   NULL DEFAULT now());`
+   **Próximo APK** (`npm run apk`, no PC) — leva o **leitor do Nubank**, a
+   **revelação do tema** (view-shot)
    (versionCode 14), o fundo #F9F9FB da abertura e o
    `userInterfaceStyle: light`.
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.

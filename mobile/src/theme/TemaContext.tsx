@@ -16,6 +16,8 @@ export interface Revelacao {
   /** A cor de fundo do tema que está CHEGANDO. */
   cor: string;
   tema: Tema;
+  /** O botão de sol/lua, pra desenhar a cópia dele por cima da revelação. */
+  botao?: { x: number; y: number; largura: number; altura: number };
 }
 
 interface Estado {
@@ -25,7 +27,7 @@ interface Estado {
   atualizar: (patch: Partial<Settings>) => void;
   recarregar: () => void;
   /** Troca de tema com animação. `origem` é o ponto tocado. */
-  trocarTema: (tema: Tema, origem?: { x: number; y: number }) => void;
+  trocarTema: (tema: Tema, origem?: { x: number; y: number; botao?: Revelacao['botao'] }) => void;
   revelacao: Revelacao | null;
   /** Chamado pela animação quando a tela está coberta: é a hora de trocar. */
   cobrir: () => void;
@@ -105,7 +107,7 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
   const [revelacao, setRevelacao] = useState<Revelacao | null>(null);
 
   const trocarTema = useCallback(
-    (tema: Tema, origem?: { x: number; y: number }) => {
+    (tema: Tema, origem?: { x: number; y: number; botao?: Revelacao['botao'] }) => {
       setRevelacao((emCurso) => {
         if (emCurso) return emCurso; // uma onda por vez
         const chegando = construirPaleta(COR_DO_APP, tema === 'claro' ? 'light' : 'dark');
@@ -116,6 +118,7 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
           y: origem?.y ?? 0,
           cor: chegando.surface,
           tema,
+          botao: origem?.botao,
         };
       });
     },

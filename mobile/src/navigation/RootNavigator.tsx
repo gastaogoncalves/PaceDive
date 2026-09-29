@@ -29,6 +29,7 @@ import { PerfilScreen } from '../screens/PerfilScreen';
 import { PersonalizacaoScreen } from '../screens/PersonalizacaoScreen';
 import { ConfiguracoesScreen } from '../screens/ConfiguracoesScreen';
 import { SobreScreen } from '../screens/SobreScreen';
+import { AvaliarScreen } from '../screens/AvaliarScreen';
 import { AmigosScreen } from '../screens/AmigosScreen';
 import { AmigoScreen } from '../screens/AmigoScreen';
 import { ConversaScreen } from '../screens/ConversaScreen';
@@ -264,12 +265,12 @@ export function RootNavigator() {
           name="Perfil"
           component={PerfilScreen}
           options={{
-            ...headerOptions,
-            title: 'Perfil',
-            // Sem avatar no cabeçalho DESTA tela: o avatar leva pra cá.
-            headerRight: undefined,
-            presentation: 'card',
-            animation: 'slide_from_right',
+            // Gaveta lateral por cima das abas (components/Gaveta.tsx faz a
+            // animação e o véu; a rota só fica transparente por baixo).
+            headerShown: false,
+            presentation: 'transparentModal',
+            animation: 'none',
+            contentStyle: { backgroundColor: 'transparent' },
           }}
         />
         {(
@@ -277,6 +278,7 @@ export function RootNavigator() {
             ['Personalizacao', PersonalizacaoScreen, 'Personalização'],
             ['Configuracoes', ConfiguracoesScreen, 'Configurações'],
             ['Sobre', SobreScreen, 'Sobre'],
+            ['Avaliar', AvaliarScreen, 'Avaliar o app'],
             ['Amigos', AmigosScreen, 'Amigos'],
             ['Amigo', AmigoScreen, 'Amigo'],
             ['Conversa', ConversaScreen, 'Conversa'],

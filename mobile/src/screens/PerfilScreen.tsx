@@ -4,12 +4,12 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   Banner,
   EditarValor,
+  Gaveta,
   ListaDeAjustes,
   LinhaDeAjuste,
   Loading,
   PersonalizarPerfil,
   PrateleiraDeConquistas,
-  Screen,
   SectionLabel,
   Txt,
   type CampoEdicao,
@@ -81,7 +81,7 @@ export function PerfilScreen() {
     setEditandoNome(null);
   }
 
-  if (primeiraCarga) return <Screen><Loading /></Screen>;
+  if (primeiraCarga) return <Gaveta titulo="Perfil"><Loading /></Gaveta>;
 
   const hoje = todayISO();
   const n = numeros;
@@ -98,7 +98,7 @@ export function PerfilScreen() {
     : [];
 
   return (
-    <Screen>
+    <Gaveta titulo="Perfil">
       {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
 
       <PersonalizarPerfil
@@ -157,6 +157,12 @@ export function PerfilScreen() {
           onPress={() => navigation.navigate('Configuracoes')}
         />
         <LinhaDeAjuste
+          icone="star-outline"
+          titulo="Avaliar o app"
+          legenda="De 1 a 5 estrelas"
+          onPress={() => navigation.navigate('Avaliar')}
+        />
+        <LinhaDeAjuste
           icone="information-circle-outline"
           titulo="Sobre"
           legenda="Versão, atualização e créditos"
@@ -182,6 +188,6 @@ export function PerfilScreen() {
         onFechar={() => setEditandoNome(null)}
         onSalvar={salvarNome}
       />
-    </Screen>
+    </Gaveta>
   );
 }

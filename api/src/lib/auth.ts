@@ -54,6 +54,10 @@ export async function requireApiKey(req: NextRequest): Promise<NextResponse | nu
   // fora da trava. Ela só serve bundle público de JS — nenhum dado pessoal.
   if (caminho.startsWith('/api/updates/')) return null;
 
+  // O arquivo do "Baixar resumo" abre no navegador, sem chave nem sessão:
+  // quem autoriza é o link assinado (10 min), conferido na própria rota.
+  if (caminho.startsWith('/api/exportar/')) return null;
+
   const expected = process.env.API_KEY;
 
   if (!expected) {

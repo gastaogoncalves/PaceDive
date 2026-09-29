@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import {
   Banner,
@@ -9,15 +9,16 @@ import {
   Loading,
   Screen,
   SectionLabel,
+  SolLua,
   Txt,
   type CampoEdicao,
 } from '../components';
 import { useResource } from '../data/useResource';
 import { definirSalarioMensal, getLocal, getSettings, salvarLocal, updateSettings } from '../data/api';
-import { TEMAS, TEMA_LABEL, type Local, type Settings } from '../data/types';
+import type { Local, Settings } from '../data/types';
 import { paraCampo, paraNumero } from '../lib/numero';
 import { money } from '../lib/date';
-import { radius, spacing, useCores, useTema } from '../theme';
+import { radius, spacing, touch, useCores, useTema } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { Alerta as Alert } from '../components';
 
@@ -29,6 +30,17 @@ export function PersonalizacaoScreen() {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { trocarTema, settings: doTema } = useTema();
+
+  // O tema novo se espalha em círculo a partir do botão (theme/TransicaoDeTema).
+  const botaoTema = useRef<View>(null);
+  const alternarTema = () => {
+    const proximo = doTema.theme === 'escuro' ? 'claro' : 'escuro';
+    const b = botaoTema.current;
+    if (!b) return trocarTema(proximo);
+    b.measureInWindow((x, y, largura, altura) =>
+      trocarTema(proximo, { x: x + largura / 2, y: y + altura / 2, botao: { x, y, largura, altura } }),
+    );
+  };
   const { data, primeiraCarga, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
 
   // `undefined` = o servidor ainda não tem a tabela: a linha some.
@@ -69,27 +81,22 @@ export function PersonalizacaoScreen() {
       <SectionLabel>Aparência</SectionLabel>
       <ListaDeAjustes>
         <LinhaDeAjuste
-          icone={doTema.theme === 'escuro' ? 'moon-outline' : 'sunny-outline'}
-          titulo="Tema"
+          icone="contrast-outline"
+          titulo="Tema escuro"
+          legenda={doTema.theme === 'escuro' ? 'Ligado' : 'Desligado'}
+          onPress={alternarTema}
+          acessibilidade={{ role: 'switch', checked: doTema.theme === 'escuro' }}
           direita={
-            <View style={styles.segmentos}>
-              {TEMAS.map((t) => {
-                const ativo = doTema.theme === t;
-                return (
-                  <Pressable
-                    key={t}
-                    onPress={(e) => trocarTema(t, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: ativo }}
-                    style={[styles.segmento, ativo && styles.segmentoAtivo]}
-                  >
-                    <Txt variant="caption" color={ativo ? colors.onPrimary : colors.onSurfaceVariant}>
-                      {TEMA_LABEL[t]}
-                    </Txt>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <Pressable
+              ref={botaoTema}
+              onPress={alternarTema}
+              style={styles.botaoTema}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: doTema.theme === 'escuro' }}
+              accessibilityLabel="Tema escuro"
+            >
+              <SolLua escuro={doTema.theme === 'escuro'} cor={colors.onSurfaceVariant} />
+            </Pressable>
           }
         />
       </ListaDeAjustes>
@@ -148,17 +155,12 @@ export function PersonalizacaoScreen() {
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
-    segmentos: {
-      flexDirection: 'row',
-      padding: 3,
-      borderRadius: radius.pill,
+    botaoTema: {
+      width: touch.min,
+      height: touch.min,
+      borderRadius: radius.md,
       backgroundColor: colors.surfaceHigh,
-    },
-    segmento: {
-      paddingHorizontal: spacing.md,
-      minHeight: 32,
+      alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: radius.pill,
     },
-    segmentoAtivo: { backgroundColor: colors.primary },
   });

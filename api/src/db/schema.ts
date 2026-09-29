@@ -428,3 +428,12 @@ export const bankNotifications = pgTable('bank_notifications', {
   incomeId: integer('income_id'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+// "Avaliar o app" (Perfil): uma nota de 1 a 5 estrelas por perfil, com
+// comentário opcional. Avaliar de novo substitui a anterior.
+export const appRatings = pgTable('app_ratings', {
+  profileId: integer('profile_id').primaryKey(),
+  stars: integer('stars').notNull(),
+  comment: varchar('comment', { length: 500 }),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { TarefasStackParamList } from '../navigation/types';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -12,9 +12,11 @@ import {
   Chip,
   EmptyState,
   Input,
+  LinhaDeslizavel,
   Loading,
   Screen,
   SectionLabel,
+  Segmentado,
   Txt,
 } from '../components';
 import { useResource } from '../data/useResource';
@@ -28,6 +30,7 @@ import {
 import { catColor, radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, isOverdue, todayISO } from '../lib/date';
+import { SAIDA } from '../lib/movimento';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert, Calendario } from '../components';
 
@@ -53,6 +56,26 @@ export function TarefasScreen() {
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data: tasks, loading, refreshing, error, clearError, reload, mutate } = useResource(getTasks, [] as Task[]);
   const [filter, setFilter] = useState<Filter>('abertas');
+
+  // Trocar de filtro: a lista entra pelo lado pra onde você foi (28 px +
+  // fade, 440 ms) — aprovado na prévia.
+  const entradaDaLista = useRef(new Animated.Value(1)).current;
+  const ladoDaLista = useRef(new Animated.Value(0)).current;
+  const trocarFiltro = useCallback(
+    (novo: Filter) => {
+      if (novo === filter) return;
+      const ordem = FILTERS.map((f) => f.key);
+      const lado = ordem.indexOf(novo) > ordem.indexOf(filter) ? 28 : -28;
+      entradaDaLista.setValue(0);
+      ladoDaLista.setValue(lado);
+      setFilter(novo);
+      Animated.parallel([
+        Animated.timing(entradaDaLista, { toValue: 1, duration: 440, easing: SAIDA, useNativeDriver: true }),
+        Animated.timing(ladoDaLista, { toValue: 0, duration: 440, easing: SAIDA, useNativeDriver: true }),
+      ]).start();
+    },
+    [filter, entradaDaLista, ladoDaLista],
+  );
   const [editing, setEditing] = useState<Task | 'novo' | null>(null);
 
   const visible = useMemo(() => {
@@ -160,15 +183,11 @@ export function TarefasScreen() {
         )}
         {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filters}
-        >
-          {FILTERS.map((f) => (
-            <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => setFilter(f.key)} />
-          ))}
-        </ScrollView>
+        <Segmentado
+          opcoes={FILTERS.map((f) => ({ valor: f.key, rotulo: f.label }))}
+          valor={filter}
+          aoMudar={trocarFiltro}
+        />
 
         {desfazer && (
           <Pressable onPress={voltarAtras} accessibilityRole="button" style={styles.desfazer}>
@@ -201,6 +220,7 @@ export function TarefasScreen() {
           />
         </View>
 
+        <Animated.View style={{ opacity: entradaDaLista, transform: [{ translateX: ladoDaLista }] }}>
         {byCategory.length === 0 ? (
           <Card>
             <EmptyState
@@ -227,10 +247,11 @@ export function TarefasScreen() {
               >
                 {CATEGORY_LABEL[cat]}
               </SectionLabel>
-              <Card padded={false}>
+              <Card padded={false} style={styles.cardDaLista}>
                 {items.map((task, i) => (
                   <View key={task.id}>
                     {i > 0 && <View style={styles.divider} />}
+                    <LinhaDeslizavel rotulo={task.title} aoExcluir={() => remove(task)}>
                     <View style={styles.row}>
                       <Checkbox checked={task.done} onToggle={() => toggle(task)} label={task.title} />
                       <Pressable
@@ -266,12 +287,14 @@ export function TarefasScreen() {
                         <Ionicons name="trash-outline" size={18} color={colors.onSurfaceMuted} />
                       </Pressable>
                     </View>
+                    </LinhaDeslizavel>
                   </View>
                 ))}
               </Card>
             </View>
           ))
         )}
+        </Animated.View>
       </Screen>
 
       <TaskSheet
@@ -400,7 +423,8 @@ const criarEstilos = (colors: Paleta) =>
     paddingHorizontal: spacing.lg,
     minHeight: touch.min,
   },
-  filters: { gap: spacing.sm, paddingVertical: spacing.xs },
+  // Recorta as linhas nos cantos do cartão (a linha arrastada tem fundo próprio).
+  cardDaLista: { overflow: 'hidden' },
   group: { gap: spacing.sm },
   row: {
     flexDirection: 'row',
