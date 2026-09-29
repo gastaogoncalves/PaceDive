@@ -340,7 +340,7 @@ Tudo em `Animated` com `useNativeDriver` (lição da gota), via OTA.
   entra só 14 px por baixo dela — largura = quanto puxou + 14. Com o vermelho
   inteiro por baixo do card aparecia um fio vermelho nas bordas (a
   reclamação original).
-- **Tema = revelação de verdade** (o dono recusou a onda de cor chapada que
+- **Tema = revelação de verdade — APROVADO pelo dono ("perfeito!!!")** (recusou a onda de cor chapada que
   existe hoje em `theme/TransicaoDeTema.tsx`: "sumia tudo e mudava"): textos
   e elementos ficam no lugar e **só a cor muda** por onde o círculo passa
   (720 ms, entra e sai, a partir do botão); o sol/lua nunca some. No app:
