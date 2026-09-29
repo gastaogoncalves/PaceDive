@@ -301,6 +301,38 @@ app fechado** (endereço, chave e token chegam por `configurar`, chamado em
   antigo diz que precisa do APK novo; no iPhone, que não dá). Android 13+
   com APK de fora da loja: "Permitir configurações restritas" antes.
 - O Kotlin só compila no GitHub (job `leitor-banco` em conferir.yml).
+- SQL da tabela (conferido; o dono cola no Neon):
+  `CREATE TABLE IF NOT EXISTS bank_notifications (id serial PRIMARY KEY,
+  profile_id integer NOT NULL, key varchar(64) NOT NULL CONSTRAINT
+  bank_notifications_key_unique UNIQUE, app varchar(64) NOT NULL, title
+  varchar(200) NOT NULL, text varchar(1000) NOT NULL, posted_at timestamp NOT
+  NULL, status varchar(12) NOT NULL, expense_id integer, income_id integer,
+  created_at timestamp NOT NULL DEFAULT now());`
+
+## Animações novas (em aprovação — 29/09/2026)
+
+Prévia HTML: https://claude.ai/artifact/T2fY1cmFAETYbJmZZ5vJxY (o dono ainda
+não aprovou; nada disso está no app). Curvas: mola `(.34,1.56,.64,1)`, mola
+suave `(.3,1.3,.6,1)`, saída `(.22,1,.36,1)`, entra e sai `(.65,0,.35,1)`.
+Tudo em `Animated` com `useNativeDriver` (lição da gota), via OTA.
+
+- **Entram**: filtros de Tarefas deslizando (os 4 de hoje: Abertas / Hoje /
+  Atrasadas / Todas); deslizar pra excluir (Tarefas); saldo que rola como
+  odômetro (mantém centavos; oculto = "R$ **,**" sem rolar); gráfico de
+  gastos que cresce (**sem rosa**: maior mês vermelho forte, os outros
+  claros); avisos empilhados (só onde a gota não aparece); força da senha
+  (criar perfil / trocar senha; vermelho → laranja → verde-claro → verde,
+  **sem amarelo**); ícone sol → lua no tema.
+- **Pedidos do dono**: estrelas = tela **"Avaliar o app"** (Perfil),
+  estrelas **laranja**, nota salva no servidor (tabela nova → SQL pro dono);
+  **Baixar resumo** no Financeiro (PDF/HTML gerado no servidor e aberto no
+  navegador — sem APK; anel segue as etapas reais); **a foto do cabeçalho
+  abre o Perfil como gaveta lateral** (72%, véu 42%, itens em cascata; na
+  prévia entra pela direita, lado da foto).
+- **Fora**: revelação circular do tema (precisaria de lib nativa) e cartão
+  que vira tela (shared element — Reanimated não está instalado).
+- Reduzir movimento: grandes (saldo, gráfico) respeitam; pequenas rodam
+  sempre, como a gota (no celular do dono a opção apagava a animação).
 
 ## Buscar atualização (Perfil)
 
@@ -390,7 +422,10 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 
 ## O que falta
 
-0. **Próximo APK** (`npm run apk`, no PC) — leva o **leitor do Nubank**
+0. **Pendente do dono**: colar no Neon o SQL de `bank_notifications`
+   (CREATE TABLE IF NOT EXISTS, no fim de "Leitor do Nubank") e aprovar a
+   prévia das animações.
+   **Próximo APK** (`npm run apk`, no PC) — leva o **leitor do Nubank**
    (versionCode 14), o fundo #F9F9FB da abertura e o
    `userInterfaceStyle: light`.
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.
