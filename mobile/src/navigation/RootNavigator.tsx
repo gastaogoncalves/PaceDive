@@ -1,8 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme, Theme } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { Animated, AppState, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AvatarPerfil, GotaNaBarra, OlhoDosValores } from '../components';
@@ -14,6 +14,7 @@ import { processarGps } from '../data/medicaoAutomatica';
 import { quandoOGpsVir } from '../data/localizacao';
 import { avisar } from '../components';
 import { formatarRelogio } from '../lib/contador';
+import { MOLA, SAIDA } from '../lib/movimento';
 import { HojeScreen } from '../screens/HojeScreen';
 import { TarefasScreen } from '../screens/TarefasScreen';
 import { MercadoScreen } from '../screens/MercadoScreen';
@@ -256,13 +257,28 @@ function Abas() {
           // parou. É também mais barato que o antigo: volta a pilha ao topo
           // sem desmontar a tela, então não refaz as buscas ao sair.
           popToTopOnBlur: true,
+          // Trocar de aba ANIMA (pedido do dono: nada instantâneo): a tela que
+          // sai desliza 24 px pro lado de onde veio a nova e some; a nova
+          // entra do outro lado. 280 ms, curva de saída do app, motor nativo.
+          animation: 'shift',
+          transitionSpec: { animation: 'timing', config: { duration: 280, easing: SAIDA } },
+          sceneStyleInterpolator: ({ current }) => ({
+            sceneStyle: {
+              // A que sai some antes (até 60% do caminho) — sem as duas
+              // telas sobrepostas no meio, como um fantasma.
+              opacity: current.progress.interpolate({ inputRange: [-1, -0.6, 0, 0.6, 1], outputRange: [0, 0, 1, 0, 0] }),
+              transform: [
+                { translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-24, 0, 24] }) },
+              ],
+            },
+          }),
           // Indicador ACIMA do ícone, não em volta: a pílula envolvendo o
           // ícone o cobria e ficava pesada.
           tabBarIcon: ({ color, size, focused }) => {
             const [active, inactive] = ICONS[route.name];
             return (
               <View style={estilosTab.item}>
-                <View style={[estilosTab.marca, focused && estilosTab.marcaAtiva]} />
+                <MarcaDaAba ativa={focused} estilo={[estilosTab.marca, estilosTab.marcaAtiva]} />
                 <Ionicons name={focused ? active : inactive} size={size - 2} color={color} />
               </View>
             );
@@ -340,6 +356,23 @@ export function RootNavigator() {
       </RootStack.Navigator>
     </NavigationContainer>
   );
+}
+
+/**
+ * O tracinho laranja em cima do ícone da aba ativa: cresce do meio pra fora
+ * (mola) ao entrar e encolhe ao sair, em vez de aparecer/sumir de uma vez.
+ */
+function MarcaDaAba({ ativa, estilo }: { ativa: boolean; estilo: object[] }) {
+  const v = useRef(new Animated.Value(ativa ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(v, {
+      toValue: ativa ? 1 : 0,
+      duration: ativa ? 420 : 200,
+      easing: ativa ? MOLA : SAIDA,
+      useNativeDriver: true,
+    }).start();
+  }, [ativa, v]);
+  return <Animated.View style={[...estilo, { opacity: v, transform: [{ scaleX: v }] }]} />;
 }
 
 const criarEstilosTab = (colors: Paleta) =>

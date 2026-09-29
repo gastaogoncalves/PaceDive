@@ -440,6 +440,15 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
   nova dentro de um círculo escalado com a imagem contra-escalada. O módulo
   só é carregado se a peça nativa existir (importar sem ela derruba o app);
   APK antigo e site ficam com a onda antiga.
+- **Troca de aba (2.42.0, pedido do dono: "nada instantâneo")**: bottom
+  tabs com `animation: 'shift'` + interpolador próprio (24 px, 280 ms,
+  SAIDA; a tela que sai some até 60% do caminho — sem "fantasma" das duas
+  sobrepostas). O tracinho laranja da aba cresce com mola (`MarcaDaAba`).
+- **Gráfico do Financeiro**: o destaque (barra forte + valor) é o **mês que
+  você está vendo** (padrão: o atual), não mais o maior; muda de barra em
+  320 ms. **Saldo**: a cor anda junto com os dígitos — o `Odometro` desenha
+  o número duas vezes (cor de antes embaixo, nova em cima com opacidade
+  nativa), vermelho → verde sem corte.
 - **Fora**: cartão que vira tela (shared element; Reanimated não instalado).
 
 ## Buscar atualização (Perfil)

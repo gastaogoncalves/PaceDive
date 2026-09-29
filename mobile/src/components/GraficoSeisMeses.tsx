@@ -4,8 +4,8 @@ import { Txt } from './Txt';
 import { Chip } from './Chip';
 import { spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
-import { money } from '../lib/date';
-import { MOLA_SUAVE, useReduzirMovimento } from '../lib/movimento';
+import { money, todayISO } from '../lib/date';
+import { MOLA_SUAVE, SAIDA, useReduzirMovimento } from '../lib/movimento';
 import type { PontoMes } from './GraficoEvolucao';
 
 // Gastos (ou entradas) dos últimos meses, com as barras CRESCENDO de baixo
@@ -13,8 +13,11 @@ import type { PontoMes } from './GraficoEvolucao';
 // contando de 0 até o valor em 1,2 s. Aprovado na prévia do dono.
 //
 // Cor com significado: gasto é vermelho, entrada é verde (nada de rosa). O
-// maior mês fica forte, com o valor em cima; os outros, claros. É animação
-// grande: com "reduzir movimento" o gráfico já aparece pronto.
+// mês ATUAL (o que você está vendo no Financeiro) fica forte, com o valor em
+// cima; os outros, claros — pedido do dono (antes era o maior mês, que não
+// dizia nada de hoje). Trocar de mês faz o destaque passar de uma barra pra
+// outra em 320 ms, não de uma vez. É animação grande: com "reduzir
+// movimento" o gráfico já aparece pronto.
 
 const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const ALTURA = 150;
@@ -38,7 +41,7 @@ export function GraficoSeisMeses({
 
   const valores = dados.map((d) => (serie === 'gastos' ? d.saidas : d.entradas));
   const maior = Math.max(1, ...valores);
-  const iMaior = valores.indexOf(Math.max(...valores));
+  const destaque = mesAtivo ?? todayISO().slice(0, 7);
   const total = valores.reduce((a, b) => a + b, 0);
   const cor = serie === 'gastos' ? colors.gasto : colors.success;
 
@@ -57,6 +60,17 @@ export function GraficoSeisMeses({
       ),
     ).start();
   }, [serie, rodada, reduzir, escalas]);
+
+  // A força de cada barra (1 = o mês em destaque) anda até o novo destaque.
+  const forcas = useRef(dados.map((d) => new Animated.Value(d.mes === destaque ? 1 : 0))).current;
+  while (forcas.length < dados.length) forcas.push(new Animated.Value(0));
+  useEffect(() => {
+    dados.forEach((d, i) => {
+      const alvo = d.mes === destaque ? 1 : 0;
+      if (reduzir) forcas[i].setValue(alvo);
+      else Animated.timing(forcas[i], { toValue: alvo, duration: 320, easing: SAIDA, useNativeDriver: true }).start();
+    });
+  }, [destaque, dados, reduzir, forcas]);
 
   // O total conta de 0 até o valor (1,2 s, saída cúbica).
   const [contado, setContado] = useState(total);
@@ -93,7 +107,7 @@ export function GraficoSeisMeses({
 
       <Pressable style={s.barras} onLongPress={() => setRodada((r) => r + 1)}>
         {dados.map((d, i) => {
-          const forte = i === iMaior && valores[i] > 0;
+          const fraca = d.previsto ? 0.2 : 0.38;
           const ativo = d.mes === mesAtivo;
           return (
             <Pressable
@@ -105,16 +119,18 @@ export function GraficoSeisMeses({
             >
               {/* Sem numberOfLines: no site ele limita a largura à coluna e o
                   valor saía cortado ("R$ 2.8…"). */}
-              <Txt variant="caption" color={cor} style={[s.valor, !forte && s.escondido]}>
-                {forte ? money(valores[i]) : ' '}
-              </Txt>
+              <Animated.View style={{ opacity: forcas[i] }}>
+                <Txt variant="caption" color={cor} style={s.valor}>
+                  {valores[i] > 0 ? money(valores[i]) : ' '}
+                </Txt>
+              </Animated.View>
               <Animated.View
                 style={[
                   s.barra,
                   {
                     height: Math.max(3, (valores[i] / maior) * ALTURA),
                     backgroundColor: cor,
-                    opacity: forte ? 1 : d.previsto ? 0.2 : 0.38,
+                    opacity: forcas[i].interpolate({ inputRange: [0, 1], outputRange: [fraca, 1] }),
                     transformOrigin: 'bottom',
                     transform: [{ scaleY: escalas[i] }],
                   },
@@ -142,8 +158,7 @@ const criarEstilos = (colors: Paleta) =>
     barras: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, height: ALTURA + 44 },
     coluna: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs, height: '100%' },
     barra: { width: '100%', maxWidth: 34, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 4, borderBottomRightRadius: 4 },
-    // Mais largo que a coluna de propósito: o valor do maior mês não cabe nela.
+    // Mais largo que a coluna de propósito: o valor do mês não cabe nela.
     valor: { fontVariant: ['tabular-nums'], width: 120, textAlign: 'center' },
-    escondido: { opacity: 0 },
     mesAtivo: { textDecorationLine: 'underline', textDecorationColor: colors.primary },
   });
