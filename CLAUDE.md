@@ -334,10 +334,11 @@ Tudo em `Animated` com `useNativeDriver` (lição da gota), via OTA.
   prévia entra pela direita, lado da foto).
 - **Fora**: cartão que vira tela (shared element — Reanimated não está
   instalado). A revelação circular do tema **já existe** (onda do dedo).
-- Deslizar pra excluir: o card **encolhe pela direita** (não escorrega pra
-  fora — cortado reto ficava "quadrado", o dono reclamou duas vezes) e fica
-  redondo dos dois lados; "Excluir" é uma pílula vermelha redonda no espaço
-  que abre; texto longo vira "…". O vermelho só aparece enquanto puxa.
+- Deslizar pra excluir: o card **escorrega** e forma **uma peça só** com o
+  vermelho (o dono não quer pílula separada), pontas da linha redondas. O
+  vermelho existe **só no espaço que abre** (largura = quanto puxou) — com ele
+  inteiro por baixo do card aparecia um fio vermelho nas bordas, que era a
+  reclamação.
 - **Tema = revelação de verdade** (o dono recusou a onda de cor chapada que
   existe hoje em `theme/TransicaoDeTema.tsx`: "sumia tudo e mudava"): textos
   e elementos ficam no lugar e **só a cor muda** por onde o círculo passa
