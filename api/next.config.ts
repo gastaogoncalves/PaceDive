@@ -16,7 +16,7 @@ const POLITICA = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://raw.githubusercontent.com",
+  "img-src 'self' data: blob: https://raw.githubusercontent.com https://*.basemaps.cartocdn.com",
   "font-src 'self' data:",
   "connect-src 'self'",
   "media-src 'self' blob:",

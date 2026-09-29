@@ -155,6 +155,8 @@ export interface Registro {
   mode?: Meio | null;
   /** Os trechos, quando houve pontos marcados no caminho. */
   segments?: Trecho[] | null;
+  /** O caminho gravado pelo GPS ([lat, lng]) — só vai no envio; a lista não traz. */
+  path?: [number, number][] | null;
 }
 
 /** O meio que "representa" a medição: o do trecho mais longo. */

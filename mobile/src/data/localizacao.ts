@@ -1,6 +1,8 @@
 import { requireOptionalNativeModule } from 'expo';
+import { File, Paths } from 'expo-file-system';
 import { apagar, chave, gravar, ler } from './cofre';
 import { lerPosicao, type EventoDeLugar, type Posicao, type Vigia } from '../lib/lugares';
+import { juntarPonto, simplificar, type PontoNoTempo } from '../lib/trajeto';
 
 // A localização do celular pro Contador: saber onde você está (pra salvar um
 // lugar) e VIGIAR a chegada durante uma medição — inclusive com o app
@@ -30,6 +32,48 @@ const T = (): ModTarefas => require('expo-task-manager');
 /** O aparelho tem GPS disponível pro app (APK novo)? */
 export const localizacaoExiste = temLocalizacao;
 
+// ------------------------------------------------------------ caminho gravado
+//
+// O caminho vai num ARQUIVO (não no cofre, que é pra textos pequenos): uma
+// hora de trajeto são alguns milhares de pontos.
+
+const arquivoDoTrajeto = () => new File(Paths.document, 'trajeto.json');
+
+export async function lerTrajeto(): Promise<PontoNoTempo[]> {
+  try {
+    const f = arquivoDoTrajeto();
+    return f.exists ? (JSON.parse(await f.text()) as PontoNoTempo[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function limparTrajeto(): Promise<void> {
+  try {
+    const f = arquivoDoTrajeto();
+    if (f.exists) f.delete();
+  } catch {
+    // nada a apagar
+  }
+}
+
+async function gravarTrajeto(posicoes: Posicao[]): Promise<void> {
+  try {
+    let lista = await lerTrajeto();
+    const antes = lista.length;
+    for (const p of posicoes) lista = juntarPonto(lista, p);
+    if (lista.length === antes) return;
+    // Esquecido rodando por dias: enxuga em vez de crescer sem fim.
+    if (lista.length > 20_000) {
+      const fica = new Set(simplificar(lista.map((p) => [p.lat, p.lng]), 5).map(([la, ln]) => `${la},${ln}`));
+      lista = lista.filter((p) => fica.has(`${p.lat},${p.lng}`));
+    }
+    arquivoDoTrajeto().write(JSON.stringify(lista));
+  } catch {
+    // sem disco: fica sem o caminho, a medição continua
+  }
+}
+
 // ------------------------------------------------------------ eventos guardados
 
 const ouvintes = new Set<() => void>();
@@ -57,6 +101,7 @@ async function registrar(posicoes: Posicao[]): Promise<boolean> {
   const bruto = await ler(CHAVE_VIGIA).catch(() => null);
   if (!bruto) return true; // nada pra vigiar: pode parar
   const vigia = JSON.parse(bruto) as Vigia;
+  await gravarTrajeto(posicoes);
   const eventos = await lerEventos();
   let chegou = eventos.some((e) => e.tipo === 'chegada');
   for (const p of posicoes) {
@@ -132,19 +177,22 @@ export async function comecarVigia(v: Vigia): Promise<Permissao> {
   if (!temLocalizacao) return 'indisponivel';
   await gravar(CHAVE_VIGIA, JSON.stringify(v));
   await limparEventos();
+  await limparTrajeto();
   const permissao = await pedirPermissao(true);
   if (permissao === 'negada' || permissao === 'indisponivel') return permissao;
   const loc = L();
 
   if (permissao === 'ok') {
     await loc.startLocationUpdatesAsync(TAREFA, {
-      accuracy: loc.Accuracy.Balanced,
-      distanceInterval: 40,
-      timeInterval: 15000,
+      accuracy: loc.Accuracy.High,
+      distanceInterval: 15,
+      timeInterval: 5000,
       pausesUpdatesAutomatically: false,
       foregroundService: {
         notificationTitle: 'PaceDive medindo o trajeto',
-        notificationBody: `Paro sozinho quando você chegar em ${v.destino.nome}.`,
+        notificationBody: v.destino
+          ? `Paro sozinho quando você chegar em ${v.destino.nome}.`
+          : 'Gravando o caminho pro mapa da rota.',
       },
     });
     return 'ok';
@@ -152,7 +200,7 @@ export async function comecarVigia(v: Vigia): Promise<Permissao> {
 
   seguindo?.remove();
   seguindo = await loc.watchPositionAsync(
-    { accuracy: loc.Accuracy.Balanced, distanceInterval: 30, timeInterval: 10000 },
+    { accuracy: loc.Accuracy.High, distanceInterval: 15, timeInterval: 5000 },
     (l) => {
       registrar([paraPosicao(l)]).then((chegou) => {
         if (chegou) seguindo?.remove();

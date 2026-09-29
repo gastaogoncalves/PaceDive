@@ -4,7 +4,7 @@ import { getDb } from '@/db/client';
 import { timings } from '@/db/schema';
 import { BadRequest, readJson, route, str } from '@/lib/http';
 import { currentProfileId } from '@/lib/profile';
-import { faltaColuna, lerMeio, lerTrechos, MAXIMO_MS } from '@/lib/medicao';
+import { faltaColuna, lerMeio, lerTrajeto, lerTrechos, MAXIMO_MS } from '@/lib/medicao';
 
 const BASICO = {
   id: timings.id,
@@ -31,7 +31,7 @@ export const GET = route(async (req) => {
   }
 });
 
-// POST /api/timings — body: { label, startedAt: ISO, seconds, millis?, mode?, segments? }
+// POST /api/timings — body: { label, startedAt: ISO, seconds, millis?, mode?, segments?, path? }
 export const POST = route(async (req) => {
   const body = await readJson(req);
   const profileId = await currentProfileId(req);
@@ -55,15 +55,22 @@ export const POST = route(async (req) => {
 
   const mode = lerMeio(body.mode);
   const segments = lerTrechos(body.segments);
+  const path = lerTrajeto(body.path);
   const basico = { profileId, label, startedAt, seconds, millis: (millis as number | undefined) ?? null };
 
-  try {
-    const [created] = await getDb().insert(timings).values({ ...basico, mode, segments }).returning(COMPLETO);
-    return NextResponse.json(created, { status: 201 });
-  } catch (e) {
-    if (!faltaColuna(e)) throw e;
-    // Banco sem as colunas novas: salva o tempo mesmo assim (sem meio/trechos).
-    const [created] = await getDb().insert(timings).values(basico).returning(BASICO);
-    return NextResponse.json(created, { status: 201 });
+  // Banco sem as colunas novas: salva o que couber (sem o trajeto; depois
+  // sem meio/trechos) — o tempo nunca se perde por falta de SQL.
+  const tentativas = [
+    ...(path ? [() => getDb().insert(timings).values({ ...basico, mode, segments, path }).returning(COMPLETO)] : []),
+    () => getDb().insert(timings).values({ ...basico, mode, segments }).returning(COMPLETO),
+    () => getDb().insert(timings).values(basico).returning(BASICO),
+  ];
+  for (let i = 0; ; i++) {
+    try {
+      const [created] = await tentativas[i]();
+      return NextResponse.json(created, { status: 201 });
+    } catch (e) {
+      if (!faltaColuna(e) || i === tentativas.length - 1) throw e;
+    }
   }
 });

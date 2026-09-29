@@ -1223,3 +1223,23 @@ export async function atualizarLugar(id: number, patch: Partial<Omit<Lugar, 'id'
 export async function apagarLugar(id: number): Promise<void> {
   await request(`/api/lugares/${id}`, { method: 'DELETE' });
 }
+
+/** Um resultado da busca de endereço ("fatec mogi das cruzes"). */
+export interface EnderecoAchado {
+  nome: string;
+  detalhe: string;
+  lat: number;
+  lng: number;
+}
+
+export async function buscarEndereco(q: string, perto?: { lat: number; lng: number } | null): Promise<EnderecoAchado[]> {
+  if (!apiIsConfigured) return [];
+  const foco = perto ? `&lat=${perto.lat.toFixed(4)}&lng=${perto.lng.toFixed(4)}` : '';
+  return request<EnderecoAchado[]>(`/api/lugares/buscar?q=${encodeURIComponent(q)}${foco}`);
+}
+
+/** O caminho gravado de cada medição (só as que têm). */
+export async function getTrajetos(ids: number[]): Promise<{ id: number; path: [number, number][] }[]> {
+  if (!apiIsConfigured || !ids.length) return [];
+  return request(`/api/timings/trajetos?ids=${ids.slice(0, 200).join(',')}`);
+}

@@ -27,6 +27,7 @@ const TESTES = [
   'src/lib/__tests__/amigos.test.ts',
   'src/lib/__tests__/notificacaoBanco.test.ts',
   'src/lib/__tests__/resumoArquivo.test.ts',
+  'src/lib/__tests__/geocodificar.test.ts',
   // regras do app
   path.join(MOBILE, 'src/lib/__tests__/tonal.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/gotaNaBarra.test.ts'),
@@ -40,6 +41,7 @@ const TESTES = [
   path.join(MOBILE, 'src/lib/__tests__/parcelas.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/contador.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/lugares.test.ts'),
+  path.join(MOBILE, 'src/lib/__tests__/mapa.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/atualizacao.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/coresDeEvento.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/perfil.test.ts'),

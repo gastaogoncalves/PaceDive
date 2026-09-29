@@ -20,8 +20,8 @@ import {
 } from '../components';
 import { useResource } from '../data/useResource';
 import { createTiming, deleteTiming, getLugares, getTimings, updateTiming } from '../data/api';
-import { comecarVigia, limparEventos, localizacaoExiste, pararVigia } from '../data/localizacao';
-import { montarMedicao, quandoOGpsMudarAMedicao } from '../data/medicaoAutomatica';
+import { comecarVigia, localizacaoExiste, pararVigia } from '../data/localizacao';
+import { comTrajeto, encerrarGps, montarMedicao, quandoOGpsMudarAMedicao } from '../data/medicaoAutomatica';
 import { useNavigation } from '@react-navigation/native';
 import { lugarPorNome, macroRotas, type Lugar, type MacroRota } from '../lib/lugares';
 import { guardarCronometro, lerCronometro } from '../data/cronometroSalvo';
@@ -191,25 +191,21 @@ export function ContadorScreen() {
     tocar();
     setErroAoSalvar(null);
     mudar(iniciar(rotulo.trim(), Date.now(), meio));
-    // O destino é um lugar salvo? Então o GPS fecha a medição ao chegar — e
-    // marca sozinho os pontos já usados nesta rota que também são lugares.
-    const destino = lugarPorNome(lugares, pontasDoRotulo(rotulo).destino);
-    if (!destino || !localizacaoExiste) return;
-    const pontos = pontosConhecidos.map((n) => lugarPorNome(lugares, n)).filter((l): l is Lugar => !!l && l.id !== destino.id);
+    // O GPS grava o caminho (pro mapa da rota). Se o destino é um lugar
+    // salvo, também fecha a medição ao chegar — e marca sozinho os pontos já
+    // usados nesta rota que também são lugares.
+    if (!localizacaoExiste) return;
+    const destino = lugarPorNome(lugares, pontasDoRotulo(rotulo).destino) ?? null;
+    const pontos = pontosConhecidos.map((n) => lugarPorNome(lugares, n)).filter((l): l is Lugar => !!l && l.id !== destino?.id);
     const r = await comecarVigia({ destino, pontos }).catch(() => 'negada' as const);
-    if (r === 'ok') {
-      setVigiando(destino.nome);
-      avisar(`Paro sozinho ao chegar em ${destino.nome}`);
-    } else if (r === 'so-com-app-aberto') {
-      setVigiando(destino.nome);
-      avisar('Com o app aberto, paro sozinho ao chegar');
-    }
+    if (!destino || (r !== 'ok' && r !== 'so-com-app-aberto')) return;
+    setVigiando(destino.nome);
+    avisar(r === 'ok' ? `Paro sozinho ao chegar em ${destino.nome}` : 'Com o app aberto, paro sozinho ao chegar')
   }
 
   function largarVigia() {
     setVigiando(null);
-    pararVigia().catch(() => {});
-    limparEventos().catch(() => {});
+    encerrarGps();
   }
 
   function marcarPonto(nome: string, proximo: Meio | null) {
@@ -228,9 +224,14 @@ export function ContadorScreen() {
     const parado = pausar(crono, Date.now());
     mudar(parado);
 
-    largarVigia();
-    const medicao = montarMedicao({ ...parado, rotulo }, Date.now());
+    // O GPS para agora (o caminho termina aqui), mas o que ele gravou fica
+    // até a medição estar salva.
+    setVigiando(null);
+    pararVigia().catch(() => {});
+    const fim = Date.now();
+    const medicao = montarMedicao({ ...parado, rotulo }, fim);
     if (!medicao) {
+      largarVigia();
       mudar(null);
       return;
     }
@@ -238,7 +239,10 @@ export function ContadorScreen() {
     setSalvando(true);
     setErroAoSalvar(null);
     try {
-      const novo = await createTiming(medicao);
+      // O caminho só vai fora depois de salvo: se a rede falhar, o próximo
+      // "Salvar" ainda leva ele.
+      const novo = await createTiming(await comTrajeto(medicao, parado, fim));
+      encerrarGps();
       setData([novo, ...registros]);
       mudar(null);
     } catch (e) {

@@ -11,6 +11,8 @@ export interface Lugar {
   lng: number;
   /** Raio de chegada, em metros. */
   raio: number;
+  /** O endereço escolhido na busca (nulo quando salvo pelo GPS). */
+  endereco?: string | null;
 }
 
 export interface Posicao {
@@ -56,7 +58,8 @@ export function lugarPorNome(lugares: Lugar[], nome: string): Lugar | undefined 
 
 /** O que o vigia (GPS) acompanha durante uma medição. */
 export interface Vigia {
-  destino: Lugar;
+  /** Sem destino salvo, o GPS só grava o caminho e marca os pontos. */
+  destino: Lugar | null;
   /** Pontos do meio do caminho (ex.: Estação) — marcados sozinhos ao passar. */
   pontos: Lugar[];
 }
@@ -73,7 +76,7 @@ export function lerPosicao(v: Vigia, pos: Posicao, jaVistos: string[]): EventoDe
     if (jaVistos.includes(chave(p.nome))) continue;
     if (chegou(pos, p)) eventos.push({ tipo: 'ponto', nome: p.nome, em: pos.em });
   }
-  if (chegou(pos, v.destino)) eventos.push({ tipo: 'chegada', nome: v.destino.nome, em: pos.em });
+  if (v.destino && chegou(pos, v.destino)) eventos.push({ tipo: 'chegada', nome: v.destino.nome, em: pos.em });
   return eventos;
 }
 

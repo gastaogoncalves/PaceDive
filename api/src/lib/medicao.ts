@@ -35,6 +35,24 @@ export function lerTrechos(v: unknown): Trecho[] | null {
   return trechos.length ? trechos : null;
 }
 
+/** No máximo isso de pontos por medição (o app já manda simplificado). */
+export const MAXIMO_DE_PONTOS = 4000;
+
+/** O caminho gravado pelo GPS: [[lat, lng], …], ou null. */
+export function lerTrajeto(v: unknown): [number, number][] | null {
+  if (v === undefined || v === null) return null;
+  if (!Array.isArray(v) || v.length > MAXIMO_DE_PONTOS) throw new BadRequest('trajeto inválido');
+  const pontos = v.map((p) => {
+    if (!Array.isArray(p) || p.length !== 2) throw new BadRequest('ponto do trajeto inválido');
+    const [lat, lng] = p;
+    if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      throw new BadRequest('ponto do trajeto inválido');
+    }
+    return [Math.round(lat * 1e5) / 1e5, Math.round(lng * 1e5) / 1e5] as [number, number];
+  });
+  return pontos.length >= 2 ? pontos : null;
+}
+
 /** Erro de coluna que ainda não existe no banco (o SQL novo não foi colado). */
 export function faltaColuna(e: unknown): boolean {
   const c = (e as { code?: string; cause?: { code?: string } })?.code ?? (e as { cause?: { code?: string } })?.cause?.code;

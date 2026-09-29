@@ -1,13 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Card, Loading, SectionLabel, Txt } from '../components';
+import { Card, Loading, MapaDeTrajetos, SectionLabel, Txt, type MarcadorNoMapa } from '../components';
 import { useResource } from '../data/useResource';
-import { getTimings } from '../data/api';
+import { getLugares, getTimings, getTrajetos } from '../data/api';
 import { duracaoEmMs, formatarDuracao, rotuloDoMeio, type Meio, type Registro } from '../lib/contador';
-import { ehIda, macroRotas, type Sentido } from '../lib/lugares';
+import { ehIda, lugarPorNome, macroRotas, type Lugar, type Sentido } from '../lib/lugares';
+import type { Ponto } from '../lib/trajeto';
 import { SAIDA } from '../lib/movimento';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
@@ -41,6 +42,39 @@ export function RotaScreen() {
   const { width } = useWindowDimensions();
   const { data: registros, primeiraCarga } = useResource<Registro[]>(getTimings, []);
   const rota = useMemo(() => macroRotas(registros).find((r) => r.id === params.id), [registros, params.id]);
+  const { data: lugares } = useResource<Lugar[]>(getLugares, []);
+
+  // Os caminhos gravados pelo GPS (só das medições que têm) — pro mapa.
+  const ids = useMemo(() => (rota?.historico ?? []).map((r) => r.id).join(','), [rota]);
+  const [trajetos, setTrajetos] = useState<{ id: number; pontos: Ponto[] }[] | null>(null);
+  const [destaque, setDestaque] = useState<number | null>(null);
+  useEffect(() => {
+    if (!ids) return;
+    let vivo = true;
+    getTrajetos(ids.split(',').map(Number))
+      .then((lista) => {
+        if (!vivo) return;
+        const t = lista.map((x) => ({ id: x.id, pontos: x.path }));
+        // Abre sem destaque: o que aparece primeiro é o mapa de calor.
+        // Tocar numa viagem do histórico pinta ela de laranja.
+        setTrajetos(t);
+      })
+      .catch(() => vivo && setTrajetos([]));
+    return () => {
+      vivo = false;
+    };
+  }, [ids]);
+  const marcadores = useMemo<MarcadorNoMapa[]>(
+    () =>
+      rota
+        ? [rota.a, rota.b]
+            .map((n) => lugarPorNome(lugares, n))
+            .filter((l): l is Lugar => !!l)
+            .map((l) => ({ ponto: [l.lat, l.lng] as Ponto, nome: l.nome }))
+        : [],
+    [rota, lugares],
+  );
+  const comCaminho = new Set((trajetos ?? []).map((t) => t.id));
 
   // O cabeçalho final e o card de onde ele nasce.
   type Retangulo = { x: number; y: number; largura: number; altura: number };
@@ -121,13 +155,53 @@ export function RotaScreen() {
             </Txt>
           ) : (
             <>
+              <SectionLabel>Caminhos</SectionLabel>
+              {trajetos === null ? (
+                <Loading />
+              ) : trajetos.length ? (
+                <>
+                  <MapaDeTrajetos trajetos={trajetos} destaque={destaque} marcadores={marcadores} />
+                  <View style={s.legenda}>
+                    <View style={[s.amostra, { backgroundColor: colors.onSurface }]} />
+                    <Txt variant="caption" color={colors.onSurfaceMuted}>
+                      mais escuro = feito mais vezes
+                    </Txt>
+                    {destaque !== null ? (
+                      <>
+                        <View style={[s.amostra, { backgroundColor: colors.primary, marginLeft: spacing.md }]} />
+                        <Txt variant="caption" color={colors.onSurfaceMuted} style={{ flex: 1 }}>
+                          a viagem escolhida
+                        </Txt>
+                      </>
+                    ) : (
+                      <Txt variant="caption" color={colors.onSurfaceMuted} style={{ flex: 1, textAlign: 'right' }}>
+                        toque numa viagem pra ver
+                      </Txt>
+                    )}
+                  </View>
+                </>
+              ) : (
+                <Card>
+                  <Txt variant="callout" color={colors.onSurfaceMuted}>
+                    Nenhum caminho gravado ainda. Com o GPS ligado, cada medição nova desenha o trajeto aqui no mapa.
+                  </Txt>
+                </Card>
+              )}
+
               <SectionLabel>Histórico</SectionLabel>
               <Card padded={false}>
                 {rota.historico.map((r, i) => {
                   const ida = ehIda(rota, r);
                   const ms = duracaoEmMs(r);
                   return (
-                    <View key={r.id} style={[s.linha, i > 0 && s.divisor]}>
+                    <Pressable
+                      key={r.id}
+                      style={[s.linha, i > 0 && s.divisor, destaque === r.id && { backgroundColor: colors.surfaceHigh }]}
+                      disabled={!comCaminho.has(r.id)}
+                      onPress={() => setDestaque(destaque === r.id ? null : r.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={comCaminho.has(r.id) ? 'Ver essa viagem no mapa' : undefined}
+                    >
                       <View style={s.icone}>
                         {r.mode ? (
                           <MaterialCommunityIcons name={ICONE[r.mode]} size={18} color={colors.onSurfaceVariant} />
@@ -137,7 +211,16 @@ export function RotaScreen() {
                       </View>
                       <View style={{ flex: 1, gap: 4 }}>
                         <View style={s.linhaTopo}>
-                          <Txt variant="body">{ida ? 'Ida' : 'Volta'}</Txt>
+                          <View style={s.titulo}>
+                            <Txt variant="body">{ida ? 'Ida' : 'Volta'}</Txt>
+                            {comCaminho.has(r.id) && (
+                              <Ionicons
+                                name="map-outline"
+                                size={14}
+                                color={destaque === r.id ? colors.primaryText : colors.onSurfaceMuted}
+                              />
+                            )}
+                          </View>
                           <Txt variant="numeric">{formatarDuracao(ms)}</Txt>
                         </View>
                         <Txt variant="caption" color={colors.onSurfaceMuted}>
@@ -151,7 +234,7 @@ export function RotaScreen() {
                           <View style={[s.barra, { width: `${Math.max(4, (ms / max) * 100)}%` }]} />
                         </View>
                       </View>
-                    </View>
+                    </Pressable>
                   );
                 })}
               </Card>
@@ -218,5 +301,8 @@ const criarEstilos = (colors: Paleta) =>
     divisor: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outlineVariant },
     icone: { width: 24, alignItems: 'center', paddingTop: 2 },
     trilho: { height: 4, borderRadius: 2, backgroundColor: colors.surfaceHigh, overflow: 'hidden' },
+    titulo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    legenda: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -spacing.xs },
+    amostra: { width: 14, height: 4, borderRadius: 2 },
     barra: { height: 4, borderRadius: 2, backgroundColor: colors.onSurfaceMuted },
   });

@@ -336,6 +336,9 @@ export const timings = pgTable('timings', {
   // Os trechos entre pontos marcados no caminho ("Estação"):
   // [{ ate: 'Estação' | null (chegada), ms, meio }]. Nulo sem marcação.
   segments: jsonb('segments').$type<{ ate: string | null; ms: number; meio: string | null }[]>(),
+  // O caminho feito, gravado pelo GPS: [[lat, lng], …] já simplificado
+  // (~8 m). Nulo sem GPS. Desenha o mapa do histórico da rota.
+  path: jsonb('path').$type<[number, number][]>(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
@@ -454,5 +457,7 @@ export const places = pgTable('places', {
   lat: doublePrecision('lat').notNull(),
   lng: doublePrecision('lng').notNull(),
   radius: integer('radius').notNull().default(150),
+  // O endereço escolhido na busca ("Av. Cândido X, 1000 · Mogi das Cruzes").
+  address: varchar('address', { length: 200 }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });

@@ -1,7 +1,8 @@
 import { createTiming } from './api';
 import { guardarCronometro, lerCronometro } from './cronometroSalvo';
-import { lerEventos, limparEventos, pararVigia } from './localizacao';
+import { lerEventos, lerTrajeto, limparEventos, limparTrajeto, pararVigia } from './localizacao';
 import { aplicarEventos, decorrido, meioPrincipal, pontasDoRotulo, trechosDe, type Cronometro, type Registro } from '../lib/contador';
+import { trajetoParaSalvar } from '../lib/trajeto';
 
 // O que transforma o cronômetro em medição salva — usado pelo botão "Parar e
 // salvar" e pela chegada automática (GPS). Na automática, o tempo é o da
@@ -20,6 +21,19 @@ export function montarMedicao(c: Cronometro, fim: number): Omit<Registro, 'id'> 
     mode: comPontos ? meioPrincipal(partes) : (c.meio ?? null),
     segments: comPontos ? partes : null,
   };
+}
+
+/** A medição com o caminho que o GPS gravou (se gravou). */
+export async function comTrajeto(m: Omit<Registro, 'id'>, c: Cronometro, fim: number): Promise<Omit<Registro, 'id'>> {
+  const path = trajetoParaSalvar(await lerTrajeto(), c.inicio, fim);
+  return path ? { ...m, path } : m;
+}
+
+/** Depois de salvar ou descartar: o GPS para e o que ele juntou vai fora. */
+export async function encerrarGps(): Promise<void> {
+  await pararVigia().catch(() => {});
+  await limparEventos().catch(() => {});
+  await limparTrajeto().catch(() => {});
 }
 
 const ouvintes = new Set<() => void>();
@@ -50,10 +64,9 @@ export async function processarGps(): Promise<{ chegouEm: string; ms: number } |
     if (chegou) {
       const fim = eventos.find((e) => e.tipo === 'chegada')!;
       const medicao = montarMedicao(novo, fim.em);
-      if (medicao) await createTiming(medicao);
+      if (medicao) await createTiming(await comTrajeto(medicao, novo, fim.em));
       await guardarCronometro(null);
-      await pararVigia();
-      await limparEventos();
+      await encerrarGps();
       ouvintes.forEach((f) => f());
       return { chegouEm: fim.nome || pontasDoRotulo(novo.rotulo).destino, ms: medicao?.millis ?? 0 };
     }

@@ -1,4 +1,5 @@
 import { lerPosicao, type EventoDeLugar, type Posicao, type Vigia } from '../lib/lugares';
+import { juntarPonto, type PontoNoTempo } from '../lib/trajeto';
 
 // Versão do site (iPhone): o navegador dá a localização só com a página
 // aberta — sem vigia com o app fechado. Mesma interface do nativo.
@@ -8,6 +9,15 @@ export const localizacaoExiste = typeof navigator !== 'undefined' && 'geolocatio
 export type Permissao = 'ok' | 'so-com-app-aberto' | 'negada' | 'indisponivel';
 
 let eventos: EventoDeLugar[] = [];
+let trajeto: PontoNoTempo[] = [];
+
+export async function lerTrajeto(): Promise<PontoNoTempo[]> {
+  return [...trajeto];
+}
+
+export async function limparTrajeto(): Promise<void> {
+  trajeto = [];
+}
 let vigia: Vigia | null = null;
 let seguindo: number | null = null;
 const ouvintes = new Set<() => void>();
@@ -57,10 +67,12 @@ export async function comecarVigia(v: Vigia): Promise<Permissao> {
   if (!localizacaoExiste) return 'indisponivel';
   vigia = v;
   eventos = [];
+  trajeto = [];
   if (seguindo !== null) navigator.geolocation.clearWatch(seguindo);
   seguindo = navigator.geolocation.watchPosition(
     (p) => {
       if (!vigia || eventos.some((e) => e.tipo === 'chegada')) return;
+      trajeto = juntarPonto(trajeto, paraPosicao(p));
       const vistos = eventos.filter((e) => e.tipo === 'ponto').map((e) => e.nome.trim().toLowerCase());
       eventos.push(...lerPosicao(vigia, paraPosicao(p), vistos));
       ouvintes.forEach((f) => f());
