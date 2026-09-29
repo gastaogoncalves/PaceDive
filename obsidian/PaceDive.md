@@ -46,7 +46,7 @@ Vão entrar:
 - Gráfico de gastos crescendo (sem rosa)
 - Avisos empilhados
 - Força da senha (sem amarelo)
-- Sol virando lua no tema, junto com a onda em círculo que já existe (fica em 720 ms)
+- Tema com revelação em círculo de verdade (a tela fica, só a cor muda; vai junto no APK novo) e sol virando lua
 - **Avaliar o app** com estrelas laranja
 - **Baixar resumo** no Financeiro (PDF ou HTML, sem APK)
 - **A foto abrindo o Perfil como gaveta lateral**

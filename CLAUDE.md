@@ -322,9 +322,7 @@ Tudo em `Animated` com `useNativeDriver` (lição da gota), via OTA.
   gastos que cresce (**sem rosa**: maior mês vermelho forte, os outros
   claros); avisos empilhados (só onde a gota não aparece); força da senha
   (criar perfil / trocar senha; vermelho → laranja → verde-claro → verde,
-  **sem amarelo**); ícone sol → lua no tema, junto com a onda circular
-  que já existe (`theme/TransicaoDeTema.tsx`), que passa de 420 pra 720 ms
-  com a curva entra e sai.
+  **sem amarelo**); ícone sol → lua no tema.
 - **Pedidos do dono**: estrelas = tela **"Avaliar o app"** (Perfil),
   estrelas **laranja**, nota salva no servidor (tabela nova → SQL pro dono);
   **Baixar resumo** no Financeiro (PDF/HTML gerado no servidor e aberto no
@@ -340,8 +338,15 @@ Tudo em `Animated` com `useNativeDriver` (lição da gota), via OTA.
   fora — cortado reto ficava "quadrado", o dono reclamou duas vezes) e fica
   redondo dos dois lados; "Excluir" é uma pílula vermelha redonda no espaço
   que abre; texto longo vira "…". O vermelho só aparece enquanto puxa.
-- Tema: o sol/lua fica **por cima da onda** a animação inteira (o dono não
-  quer o ícone sumindo) — no app, desenhar o ícone na camada da onda.
+- **Tema = revelação de verdade** (o dono recusou a onda de cor chapada que
+  existe hoje em `theme/TransicaoDeTema.tsx`: "sumia tudo e mudava"): textos
+  e elementos ficam no lugar e **só a cor muda** por onde o círculo passa
+  (720 ms, entra e sai, a partir do botão); o sol/lua nunca some. No app:
+  `react-native-view-shot` (nativo → **vai no próximo APK**, junto do
+  leitor do Nubank): foto da tela no tema velho por cima, troca o tema
+  embaixo, foto do novo dentro de um círculo (View redonda com
+  overflow hidden, escala no motor nativo com a imagem contra-escalada) que
+  cresce. APK antigo e site ficam com a onda atual.
 - Reduzir movimento: grandes (saldo, gráfico) respeitam; pequenas rodam
   sempre, como a gota (no celular do dono a opção apagava a animação).
 
