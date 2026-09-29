@@ -322,15 +322,19 @@ Tudo em `Animated` com `useNativeDriver` (lição da gota), via OTA.
   gastos que cresce (**sem rosa**: maior mês vermelho forte, os outros
   claros); avisos empilhados (só onde a gota não aparece); força da senha
   (criar perfil / trocar senha; vermelho → laranja → verde-claro → verde,
-  **sem amarelo**); ícone sol → lua no tema.
+  **sem amarelo**); ícone sol → lua no tema, junto com a onda circular
+  que já existe (`theme/TransicaoDeTema.tsx`), que passa de 420 pra 720 ms
+  com a curva entra e sai.
 - **Pedidos do dono**: estrelas = tela **"Avaliar o app"** (Perfil),
   estrelas **laranja**, nota salva no servidor (tabela nova → SQL pro dono);
   **Baixar resumo** no Financeiro (PDF/HTML gerado no servidor e aberto no
   navegador — sem APK; anel segue as etapas reais); **a foto do cabeçalho
   abre o Perfil como gaveta lateral** (72%, véu 42%, itens em cascata; na
   prévia entra pela direita, lado da foto).
-- **Fora**: revelação circular do tema (precisaria de lib nativa) e cartão
-  que vira tela (shared element — Reanimated não está instalado).
+- **Fora**: cartão que vira tela (shared element — Reanimated não está
+  instalado). A revelação circular do tema **já existe** (onda do dedo).
+- Deslizar pra excluir: o fundo vermelho só aparece enquanto puxa (em
+  repouso ele vazava um fio nas bordas do card — o dono viu na prévia).
 - Reduzir movimento: grandes (saldo, gráfico) respeitam; pequenas rodam
   sempre, como a gota (no celular do dono a opção apagava a animação).
 
