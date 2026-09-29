@@ -3,7 +3,7 @@
     "name": "PaceDive",
     "slug": "pacedive",
     "scheme": "pacedive",
-    "version": "2.40.1",
+    "version": "2.41.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

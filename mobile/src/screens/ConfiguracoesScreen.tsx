@@ -13,11 +13,13 @@ import { desconectarRelogios, gerarCodigoDoRelogio, getRelogios, trocarSenha } f
 import { Button, avisar } from '../components';
 import { radius, spacing, useCores } from '../theme';
 import { Alerta as Alert } from '../components';
+import { useAuth } from '../data/AuthContext';
 import { abrirPermissaoDoLeitor, leitorExiste, leitorTemPermissao } from '../data/leitorBanco';
 
 // Perfil → Configurações: o que protege a conta — digital e senha.
 export function ConfiguracoesScreen() {
   const colors = useCores();
+  const { profile } = useAuth();
 
   // Estado da biometria: hardware, cadastro no sistema e preferência do app.
   const [bio, setBio] = useState<EstadoBiometria>({
@@ -132,7 +134,15 @@ export function ConfiguracoesScreen() {
   const abrirTrocaDeSenha = () =>
     setTrocando([
       { chave: 'atual', rotulo: 'Senha atual', valor: '', tipo: 'senha' },
-      { chave: 'nova', rotulo: 'Senha nova', valor: '', tipo: 'senha', placeholder: 'mínimo 8 caracteres', forca: true },
+      {
+        chave: 'nova',
+        rotulo: 'Senha nova',
+        valor: '',
+        tipo: 'senha',
+        placeholder: 'mínimo 8 caracteres',
+        forca: true,
+        nomeDoPerfil: profile?.name,
+      },
       { chave: 'confirma', rotulo: 'Repita a senha nova', valor: '', tipo: 'senha' },
     ]);
 

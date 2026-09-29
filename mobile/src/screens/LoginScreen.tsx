@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Banner, Button, Card, ForcaDaSenha, FundoAnimado, Input, Loading, Marca, Txt } from '../components';
+import { explicarProblema, problemaDaSenha } from '../lib/senha';
 import { useAuth } from '../data/AuthContext';
 import { algumPerfilExiste, apiIsConfigured } from '../data/api';
 import { esquecerMotivo, lembrarUltimoPerfil, porQuePediuSenha } from '../data/session';
@@ -60,6 +61,15 @@ export function LoginScreen() {
       setErro('Preencha nome e senha.');
       return;
     }
+    // Criando: confere as regras da senha AQUI, antes de mandar (a linha
+    // vermelha embaixo do campo já avisa enquanto digita).
+    if (criando) {
+      const p = problemaDaSenha(senha, nome);
+      if (p) {
+        setErro(explicarProblema(p, nome));
+        return;
+      }
+    }
     setEnviando(true);
     setErro(null);
     try {
@@ -67,7 +77,9 @@ export function LoginScreen() {
       else await entrar(nome.trim(), senha);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não consegui entrar.');
-      setSenha('');
+      // Senha errada no login: limpa pra digitar de novo. Criando, mantém —
+      // apagar a senha nova por um problema do nome só dava retrabalho.
+      if (!criando) setSenha('');
     } finally {
       setEnviando(false);
     }
@@ -156,7 +168,7 @@ export function LoginScreen() {
               onSubmitEditing={enviar}
               returnKeyType="go"
             />
-            {criando && <ForcaDaSenha senha={senha} />}
+            {criando && <ForcaDaSenha senha={senha} nome={nome} />}
 
             <View style={{ height: spacing.xl }} />
             <Button

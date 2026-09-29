@@ -145,6 +145,20 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   do v0: rejeitados).
 - Avatar fica no banco (`settings.avatarData`), sobrevive a reinstalar.
 - `api/src/lib/http.ts` — valida antes do banco; erro 22001 vira 400.
+- **Erros na tela = frase de gente** (2.41.0, pedido do dono, que viu "Erro
+  400 da API: {json}"): `data/api.ts` passa toda recusa por
+  `lib/mensagemDeErro.ts` (`mensagemDeErro`, `mensagemDeErro.test`): recado
+  do servidor vira frase (maiúscula, ponto), nome de campo em código vira
+  nome de gente ("amount é obrigatório" → "O valor é obrigatório"), 5xx e
+  HTML não vão pra tela, sem internet tem frase própria. Nunca mais montar
+  "Erro N da API". `EditarValor` mostra o erro DENTRO da folha (caixa
+  avermelhada perto do botão), não em diálogo; `Banner` ganhou fundo tingido.
+- **Senha conferida antes de mandar**: `lib/senha.ts` repete as regras de
+  `api/src/lib/password.ts` (`senha.test` na API garante que concordam).
+  `ForcaDaSenha` recebe `nome`: senha óbvia ou com o nome do perfil pinta a
+  barra de vermelho, "Essa senha não pode ser usada" + a linha do motivo.
+  Criar perfil (Login) e trocar senha (`CampoEdicao.nomeDoPerfil`) param
+  antes do servidor; criar perfil não apaga mais a senha digitada ao errar.
 
 ## Contador (aba Rotina)
 

@@ -30,6 +30,7 @@ import { tokenAtual } from './session';
 import { avisarNaBarra, type AbaDaBarra } from './avisoNaBarra';
 import { API_KEY, API_URL, apiIsConfigured } from './endereco';
 import type { Registro } from '../lib/contador';
+import { comoFrase, ehFalhaDeRede, mensagemDeErro, recadoDoServidor } from '../lib/mensagemDeErro';
 import type { Lugar } from '../lib/lugares';
 import {
   mockEvents,
@@ -141,13 +142,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       // O recado que o servidor escreveu pra gente ler, quando há um.
-      let recado: string | null = null;
-      try {
-        const erro = (JSON.parse(body) as { error?: unknown }).error;
-        if (typeof erro === 'string' && erro) recado = erro[0].toUpperCase() + erro.slice(1) + '.';
-      } catch {
-        // corpo sem JSON: fica sem recado
-      }
+      const recado = recadoDoServidor(body);
 
       if (res.status === 401) {
         // Só derruba a sessão se ESTA requisição tiver levado um token. 401 de
@@ -159,20 +154,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
         }
         // Sem token, o 401 é do login em si (senha errada) ou de sessão ainda
         // não restaurada — o recado do servidor diz qual.
-        throw new Error(recado ?? 'Faça login para continuar.');
+        throw new Error(recado ? comoFrase(recado) : 'Faça login para continuar.');
       }
 
-      // Recusa com motivo (conta Google não ligada, nota de outro perfil,
-      // função cuja tabela ainda não existe no banco).
-      if ([403, 409, 503].includes(res.status) && recado) throw new Error(recado);
-
-      // O servidor diz o motivo (senha errada demais, cadastros do dia
-      // esgotados) e quanto esperar; a frase genérica fica de reserva.
-      if (res.status === 429) {
-        throw new Error(recado ?? 'Muitas tentativas. Espere um pouco e tente de novo.');
-      }
-
-      throw new Error(`Erro ${res.status} da API${body ? `: ${body.slice(0, 120)}` : ''}`);
+      // Todo o resto vira frase de gente (lib/mensagemDeErro.ts): nada de
+      // "Erro 400 da API: {json}" na tela.
+      throw new Error(mensagemDeErro(res.status, body));
     }
     if (res.status === 204) return undefined as T;
 
@@ -181,8 +168,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     return dados;
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') {
-      throw new Error('A API demorou demais pra responder.');
+      throw new Error('O servidor demorou demais pra responder. Confira a internet e tente de novo.');
     }
+    if (ehFalhaDeRede(e)) throw new Error('Sem conexão com o servidor. Confira a internet e tente de novo.');
     throw e;
   } finally {
     clearTimeout(timeout);

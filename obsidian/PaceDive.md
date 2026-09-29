@@ -1,7 +1,7 @@
 ---
 tipo: projeto
 status: ativo
-versao: 2.40.0
+versao: 2.41.0
 atualizado: 2026-09-29
 tags: [projeto, pacedive, app]
 ---
@@ -18,7 +18,8 @@ calendário, rotina/treino, financeiro e notas**. Tem também app no relógio
 
 ## Onde está agora
 
-- **Versão 2.40.0**, publicada em 29/09/2026.
+- **Versão 2.41.0**, publicada em 29/09/2026.
+- **Erros em frase de gente** (nada de "Erro 400 da API") e senha conferida enquanto digita.
 - **Setores dos lugares**: Casa (Minha casa, Casa da namorada), Trabalho, Academia…; no Contador, "Saindo de / Indo para" com busca por setor.
 - **Lugares por endereço** (digitar "fatec mogi") e **mapa real** dos caminhos de cada rota (mais feito = mais escuro).
 - **Contador**: meio (moto, trem…), pontos marcados (Estação), editar
@@ -73,6 +74,7 @@ Ficaram de fora:
 
 ## Histórico recente
 
+- **2.41.0**: erros legíveis e bonitos; senha avisa na hora (nome do perfil, óbvia).
 - **2.40.0**: lugares por setor e escolha "de qual casa / qual academia".
 - **2.39.0**: busca de endereço nos lugares, caminho gravado pelo GPS e mapa real com mapa de calor.
 - **2.38.0**: lugares, chegada automática pelo GPS, rotas de ida e volta, card que vira tela.

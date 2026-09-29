@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Txt } from './Txt';
 import { radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
+import { comAlfa } from '../theme/tonal';
 
 type Tone = 'warning' | 'danger' | 'info';
 
@@ -21,14 +22,17 @@ export function Banner({ tone = 'warning', message, onDismiss, onRetry }: Props)
   const color = { warning: colors.warning, danger: colors.danger, info: colors.primaryText }[tone];
   const icon = {
     warning: 'cloud-offline-outline',
-    danger: 'alert-circle-outline',
+    danger: 'alert-circle',
     info: 'information-circle-outline',
   }[tone] as keyof typeof Ionicons.glyphMap;
 
   return (
-    <View style={[styles.wrap, { borderColor: color }]} accessibilityRole="alert">
+    <View
+      style={[styles.wrap, { borderColor: color, backgroundColor: tone === 'info' ? colors.surfaceContainer : comAlfa(color, 0.08) }]}
+      accessibilityRole="alert"
+    >
       <Ionicons name={icon} size={18} color={color} />
-      <Txt variant="callout" color={colors.onSurfaceVariant} style={styles.msg}>
+      <Txt variant="callout" color={colors.onSurface} style={styles.msg}>
         {message}
       </Txt>
       {onRetry && (

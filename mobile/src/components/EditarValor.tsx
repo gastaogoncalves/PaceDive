@@ -6,17 +6,22 @@ import { ForcaDaSenha } from './ForcaDaSenha';
 import { Button } from './Button';
 import { Chip } from './Chip';
 import { radius, spacing, useCores } from '../theme';
+import { comAlfa } from '../theme/tonal';
 import type { Paleta } from '../theme/paletas';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert } from './Dialogo';
+import { Ionicons } from '@expo/vector-icons';
+import { explicarProblema, problemaDaSenha } from '../lib/senha';
 
 export interface CampoEdicao {
   chave: string;
   rotulo: string;
   valor: string;
   tipo?: 'texto' | 'dinheiro' | 'senha' | 'data';
-  /** Senha NOVA: mostra a força embaixo do campo. */
+  /** Senha NOVA: mostra a força embaixo do campo e confere as regras antes de mandar. */
   forca?: boolean;
+  /** Com `forca`: o nome do perfil (a senha não pode contê-lo). */
+  nomeDoPerfil?: string | null;
   placeholder?: string;
   /** Escolha entre poucas opções (fixo/variável): vira chips, não campo de texto. */
   opcoes?: { valor: string; rotulo: string }[];
@@ -58,19 +63,23 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
     () => Object.fromEntries((campos ?? []).map((c) => [c.chave, c.valor])),
   );
   const [salvando, setSalvando] = useState(false);
+  // O que deu errado aparece DENTRO da folha, perto do botão — não numa
+  // caixa por cima que some com o que você digitou.
+  const [erro, setErro] = useState<string | null>(null);
 
   async function salvar() {
+    setErro(null);
     for (const c of campos ?? []) {
       const v = valores[c.chave]?.trim() ?? '';
       if (c.tipo === 'dinheiro') {
         const n = paraNumero(v);
-        if (!Number.isFinite(n) || n < 0) {
-          Alert.alert('Valor inválido', `${c.rotulo}: informe um número.`);
-          return;
-        }
+        if (!Number.isFinite(n) || n < 0) return setErro(`${c.rotulo}: informe um número.`);
       } else if (!v && !c.opcional) {
-        Alert.alert('Campo vazio', `${c.rotulo} não pode ficar em branco.`);
-        return;
+        return setErro(`${c.rotulo} não pode ficar em branco.`);
+      }
+      if (c.forca) {
+        const p = problemaDaSenha(valores[c.chave] ?? '', c.nomeDoPerfil);
+        if (p) return setErro(explicarProblema(p, c.nomeDoPerfil));
       }
     }
 
@@ -79,7 +88,7 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
       await onSalvar(valores);
       onFechar();
     } catch (e) {
-      Alert.alert('Não consegui salvar', e instanceof Error ? e.message : 'Tente de novo.');
+      setErro(e instanceof Error ? e.message : 'Não consegui salvar. Tente de novo.');
     } finally {
       setSalvando(false);
     }
@@ -117,7 +126,10 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
             label={c.rotulo}
             placeholder={c.placeholder}
             value={valores[c.chave] ?? ''}
-            onChangeText={(t) => setValores((v) => ({ ...v, [c.chave]: t }))}
+            onChangeText={(t) => {
+              setValores((v) => ({ ...v, [c.chave]: t }));
+              if (erro) setErro(null);
+            }}
             keyboardType={
               c.tipo === 'dinheiro' ? 'decimal-pad' : c.tipo === 'data' ? 'numbers-and-punctuation' : 'default'
             }
@@ -128,9 +140,18 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
             autoCapitalize={c.tipo === 'senha' ? 'none' : 'sentences'}
             autoCorrect={c.tipo !== 'senha'}
           />
-          {c.forca && <ForcaDaSenha senha={valores[c.chave] ?? ''} />}
+          {c.forca && <ForcaDaSenha senha={valores[c.chave] ?? ''} nome={c.nomeDoPerfil} />}
           </View>
           ),
+        )}
+
+        {erro && (
+          <View style={styles.erro} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <Ionicons name="alert-circle" size={18} color={colors.danger} />
+            <Txt variant="callout" color={colors.onSurface} style={styles.flex}>
+              {erro}
+            </Txt>
+          </View>
         )}
 
         <View style={styles.acoes}>
@@ -156,7 +177,7 @@ export function EditarValor({ titulo, campos, onFechar, onSalvar, onExcluir, rot
                       await onExcluir();
                       onFechar();
                     } catch (e) {
-                      Alert.alert('Não consegui excluir', e instanceof Error ? e.message : 'Tente de novo.');
+                      setErro(e instanceof Error ? e.message : 'Não consegui excluir. Tente de novo.');
                     } finally {
                       setSalvando(false);
                     }
@@ -175,6 +196,18 @@ const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   flex: { flex: 1 },
   backdrop: { flex: 1, backgroundColor: colors.scrim },
+  // Fundo levemente avermelhado + borda à esquerda: lê como erro sem gritar.
+  erro: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.danger,
+    backgroundColor: comAlfa(colors.danger, 0.08),
+  },
   sheet: {
     backgroundColor: colors.surfaceHighest,
     borderTopLeftRadius: radius.xxl,
