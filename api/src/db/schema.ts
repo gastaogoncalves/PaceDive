@@ -459,5 +459,8 @@ export const places = pgTable('places', {
   radius: integer('radius').notNull().default(150),
   // O endereço escolhido na busca ("Av. Cândido X, 1000 · Mogi das Cruzes").
   address: varchar('address', { length: 200 }),
+  // O setor ("Casa", "Trabalho", "Academia"…): agrupa Minha casa e Casa da
+  // namorada. Nulo nos antigos — o app deduz do nome.
+  category: varchar('category', { length: 24 }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });

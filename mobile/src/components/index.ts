@@ -45,3 +45,4 @@ export { ForcaDaSenha } from './ForcaDaSenha';
 export { SolLua } from './SolLua';
 export { MapaDeTrajetos } from './MapaDeTrajetos';
 export type { MarcadorNoMapa } from './MapaDeTrajetos';
+export { EscolherLugar } from './EscolherLugar';

@@ -218,6 +218,15 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   viagem → rua mais feita = mais escura/grossa, viagens repetidas = uma linha
   só (pedido do dono). Tocar numa viagem do histórico pinta ela de laranja.
   Início = bolinha vazada, fim = alfinete.
+- **Setores (2.40.0, pedido do dono)**: lugar tem setor (`places.category`,
+  campo `setor`): Casa → Minha casa, Casa da namorada; Trabalho → Fábrica,
+  Escritório; Academia → as academias. Sem setor salvo, `setorDe` deduz do
+  nome ("Academia Braz" → Academia), senão "Outros". No Contador, "Saindo
+  de / Indo para" abrem `EscolherLugar`: digita "casa" e vêm as casas
+  (`filtrarLugares`, sem acento); nome solto ainda vale ("Usar …", sem GPS);
+  ⇅ inverte. "Suas rotas" ganha título por par de setores ("CASA ⇄
+  ACADEMIA"). Lugares: escolhe o setor (ou "Outro…") e depois qual é; a
+  lista sai agrupada. Lógica em `lib/lugares.ts` (`lugares.test`).
 - Título da RotaScreen usa `colors.primary` (igual aos cabeçalhos; o
   `primaryText` ficou "outro tom de laranja" pro dono).
 
@@ -519,6 +528,7 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    NULL, lng double precision NOT NULL, radius integer NOT NULL DEFAULT 150,
    created_at timestamp NOT NULL DEFAULT now());` e mais:
    `ALTER TABLE places ADD COLUMN IF NOT EXISTS address varchar(200);
+   ALTER TABLE places ADD COLUMN IF NOT EXISTS category varchar(24);
    ALTER TABLE timings ADD COLUMN IF NOT EXISTS path jsonb;`
    **Próximo APK** (`npm run apk`, no PC) — leva o **leitor do Nubank**, a
    **revelação do tema** (view-shot), o **GPS do Contador** (expo-location,

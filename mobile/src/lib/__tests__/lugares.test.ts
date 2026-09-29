@@ -1,7 +1,7 @@
 // Lugares do Contador: distância, chegada pelo GPS, eventos aplicados ao
 // cronômetro (mesmo com o app fechado) e rotas de ida e volta.
 
-import { chegou, distanciaMetros, ehIda, lerPosicao, macroRotas, type Lugar } from '../lugares';
+import { agruparPorSetor, chegou, distanciaMetros, ehIda, filtrarLugares, lerPosicao, macroRotas, setorDe, type Lugar } from '../lugares';
 import { aplicarEventos, decorrido, iniciar, type Registro } from '../contador';
 
 let falhas = 0;
@@ -77,6 +77,39 @@ console.log('\n--- rotas de ida e volta ---');
   igual(ehIda(fac, fac.historico[1]), false, 'Faculdade → Casa é volta');
   const trab = rotas[1];
   igual(trab.volta, null, 'rota só com ida: volta vazia');
+}
+
+console.log('--- setores ---');
+{
+  const L = (id: number, nome: string, setor: string | null = null): Lugar => ({ id, nome, lat: 0, lng: 0, raio: 150, setor });
+  const lugares = [
+    L(1, 'Minha casa', 'Casa'),
+    L(2, 'Casa da namorada', 'Casa'),
+    L(3, 'Fábrica', 'Trabalho'),
+    L(4, 'Escritório', 'Trabalho'),
+    L(5, 'Poá', 'Academia'),
+    L(6, 'Smart Fit Centro', 'Academia'),
+    L(7, 'Academia Braz'),
+    L(8, 'Estacao'),
+    L(9, 'Padaria'),
+    L(10, 'Mercado', 'Compras'),
+  ];
+  igual(setorDe(lugares[6]), 'Academia', 'lugar antigo sem setor: "Academia Braz" → Academia');
+  igual(setorDe(lugares[7]), 'Estação', 'sem acento também: "Estacao" → Estação');
+  igual(setorDe(lugares[8]), 'Outros', 'sem pista no nome → Outros');
+  const g = agruparPorSetor(lugares);
+  igual(
+    g.map((x) => x.setor),
+    ['Casa', 'Trabalho', 'Academia', 'Estação', 'Compras', 'Outros'],
+    'ordem: os de sempre, depois os seus, Outros no fim',
+  );
+  igual(g[2].lugares.map((l) => l.nome), ['Academia Braz', 'Poá', 'Smart Fit Centro'], 'as três academias juntas');
+  const casa = filtrarLugares(lugares, 'casa');
+  igual(casa.map((x) => [x.setor, x.lugares.map((l) => l.nome)]), [['Casa', ['Casa da namorada', 'Minha casa']]], 'digitar "casa": as duas casas');
+  igual(filtrarLugares(lugares, 'poa').map((x) => x.lugares.map((l) => l.nome)), [['Poá']], 'digitar "poa" acha "Poá" (sem acento)');
+  igual(filtrarLugares(lugares, 'ACADEMIA')[0].lugares.length, 3, 'maiúscula tanto faz: 3 academias');
+  igual(filtrarLugares(lugares, 'xyz'), [], 'nada bate: nada');
+  igual(filtrarLugares(lugares, '').length, 6, 'sem texto: todos os setores');
 }
 
 console.log(falhas === 0 ? '\nTODOS OS TESTES PASSARAM' : `\n${falhas} FALHA(S)`);

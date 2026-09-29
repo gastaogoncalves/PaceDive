@@ -9,9 +9,9 @@ import { faltaColuna } from '@/lib/medicao';
 
 type Ctx = { params: Promise<{ id: string }> };
 const BASICO = { id: places.id, nome: places.name, lat: places.lat, lng: places.lng, raio: places.radius };
-const CAMPOS = { ...BASICO, endereco: places.address };
+const CAMPOS = { ...BASICO, endereco: places.address, setor: places.category };
 
-// PATCH /api/lugares/:id — mudar nome, posição, raio ou endereço.
+// PATCH /api/lugares/:id — mudar nome, posição, raio, endereço ou setor.
 export const PATCH = route<Ctx>(async (req, { params }) => {
   const profileId = await currentProfileId(req);
   const id = numericId((await params).id);
@@ -22,14 +22,18 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
     ...(l.lng !== undefined ? { lng: l.lng } : {}),
     ...(l.raio !== undefined ? { radius: l.raio } : {}),
   };
-  const comEndereco = l.endereco !== undefined ? { ...patch, address: l.endereco } : patch;
+  const comEndereco = {
+    ...patch,
+    ...(l.endereco !== undefined ? { address: l.endereco } : {}),
+    ...(l.setor !== undefined ? { category: l.setor } : {}),
+  };
   if (!Object.keys(comEndereco).length) throw new BadRequest('nada pra mudar');
   const onde = and(eq(places.id, id), eq(places.profileId, profileId));
   let feito;
   try {
     [feito] = await getDb().update(places).set(comEndereco).where(onde).returning(CAMPOS);
   } catch (e) {
-    // Banco sem a coluna do endereço: muda o resto.
+    // Banco sem as colunas de endereço/setor: muda o resto.
     if (!faltaColuna(e) || !Object.keys(patch).length) throw e;
     [feito] = await getDb().update(places).set(patch).where(onde).returning(BASICO);
   }

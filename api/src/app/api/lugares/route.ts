@@ -8,10 +8,10 @@ import { lerLugar } from '@/lib/lugar';
 import { faltaColuna } from '@/lib/medicao';
 
 const BASICO = { id: places.id, nome: places.name, lat: places.lat, lng: places.lng, raio: places.radius };
-const CAMPOS = { ...BASICO, endereco: places.address };
+const CAMPOS = { ...BASICO, endereco: places.address, setor: places.category };
 
-// Sem a coluna do endereço no banco (SQL ainda não colado), tudo funciona
-// sem ele.
+// Sem as colunas de endereço/setor no banco (SQL ainda não colado), tudo
+// funciona sem elas.
 
 // GET /api/lugares — os lugares do Contador (Casa, Faculdade…).
 export const GET = route(async (req) => {
@@ -26,13 +26,13 @@ export const GET = route(async (req) => {
   }
 });
 
-// POST /api/lugares — body: { nome, lat, lng, raio?, endereco? }
+// POST /api/lugares — body: { nome, lat, lng, raio?, endereco?, setor? }
 export const POST = route(async (req) => {
   const profileId = await currentProfileId(req);
   const l = lerLugar(await readJson(req), true);
   const valores = { profileId, name: l.nome!, lat: l.lat!, lng: l.lng!, radius: l.raio ?? 150 };
   try {
-    const [criado] = await getDb().insert(places).values({ ...valores, address: l.endereco ?? null }).returning(CAMPOS);
+    const [criado] = await getDb().insert(places).values({ ...valores, address: l.endereco ?? null, category: l.setor ?? null }).returning(CAMPOS);
     return NextResponse.json(criado, { status: 201 });
   } catch (e) {
     if (!faltaColuna(e)) throw e;

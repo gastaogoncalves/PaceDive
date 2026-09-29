@@ -20,7 +20,7 @@ import {
 import { useResource } from '../data/useResource';
 import { apagarLugar, atualizarLugar, buscarEndereco, criarLugar, getLugares, type EnderecoAchado } from '../data/api';
 import { localizacaoExiste, ondeEstou } from '../data/localizacao';
-import { RAIO_PADRAO, type Lugar } from '../lib/lugares';
+import { RAIO_PADRAO, SEM_SETOR, SETORES, agruparPorSetor, simples, type Lugar } from '../lib/lugares';
 import { radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
@@ -32,7 +32,14 @@ import type { Paleta } from '../theme/paletas';
 // OpenStreetMap pelo servidor, `/api/lugares/buscar`) ou "onde estou agora"
 // (GPS). O ponto escolhido aparece num mapinha antes de salvar.
 
-const SUGESTOES = ['Casa', 'Trabalho', 'Faculdade', 'Academia', 'Estação'];
+// Exemplo de nome pra cada setor (o dono: "Minha casa", "Casa da namorada"…).
+const EXEMPLO: Record<string, string> = {
+  Casa: 'Ex.: Minha casa, Casa da namorada',
+  Trabalho: 'Ex.: Fábrica, Escritório',
+  Faculdade: 'Ex.: Fatec Mogi',
+  Academia: 'Ex.: Smart Fit Poá',
+  Estação: 'Ex.: Estação Estudantes',
+};
 const RAIOS = [
   { valor: '100', rotulo: '100 m' },
   { valor: '150', rotulo: '150 m' },
@@ -49,6 +56,8 @@ export function LugaresScreen() {
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data: lugares, setData, primeiraCarga, error, clearError, reload } = useResource<Lugar[]>(getLugares, []);
   const [nome, setNome] = useState('');
+  const [setor, setSetor] = useState('');
+  const [setorProprio, setSetorProprio] = useState(false);
   const [raio, setRaio] = useState(String(RAIO_PADRAO));
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -124,6 +133,8 @@ export function LugaresScreen() {
 
   function limpar() {
     setNome('');
+    setSetor('');
+    setSetorProprio(false);
     setBusca('');
     setResultados([]);
     setEscolhido(null);
@@ -133,7 +144,9 @@ export function LugaresScreen() {
   async function salvar() {
     setErro(null);
     if (!escolhido) return setErro('Escolha onde fica: digite o endereço ou use onde você está.');
-    if (!movendo && !nome.trim()) return setErro('Dê um nome pro lugar.');
+    // Sem nome, o primeiro lugar do setor leva o nome dele ("Casa").
+    const nomeFinal = nome.trim() || (setor.trim() && !lugares.some((l) => simples(l.nome) === simples(setor)) ? setor.trim() : '');
+    if (!movendo && !nomeFinal) return setErro('Dê um nome pro lugar (ex.: Minha casa).');
     setSalvando(true);
     try {
       const onde = { lat: escolhido.lat, lng: escolhido.lng, endereco: escolhido.endereco };
@@ -142,7 +155,7 @@ export function LugaresScreen() {
         setData(lugares.map((x) => (x.id === movendo.id ? novo : x)));
         avisar(`${movendo.nome} mudou de lugar`);
       } else {
-        const novo = await criarLugar({ nome: nome.trim(), raio: Number(raio), ...onde });
+        const novo = await criarLugar({ nome: nomeFinal, raio: Number(raio), setor: setor.trim() || null, ...onde });
         setData([...lugares, novo]);
         avisar(`${novo.nome} salvo`);
       }
@@ -156,12 +169,19 @@ export function LugaresScreen() {
 
   const campos = (l: Lugar): CampoEdicao[] => [
     { chave: 'nome', rotulo: 'Nome', valor: l.nome },
+    {
+      chave: 'setor',
+      rotulo: 'Setor',
+      valor: grupos.find((g) => g.lugares.some((x) => x.id === l.id))?.setor ?? '',
+      opcoes: setoresConhecidos.map((x) => ({ valor: x, rotulo: x })),
+      opcional: true,
+    },
     { chave: 'raio', rotulo: 'Chegou quando estiver a menos de', valor: String(l.raio), opcoes: RAIOS },
   ];
 
   async function salvarEdicao(v: Record<string, string>) {
     if (!editando) return;
-    const novo = await atualizarLugar(editando.id, { nome: v.nome.trim(), raio: Number(v.raio) });
+    const novo = await atualizarLugar(editando.id, { nome: v.nome.trim(), raio: Number(v.raio), setor: v.setor || null });
     setData(lugares.map((x) => (x.id === editando.id ? novo : x)));
     setEditando(null);
   }
@@ -174,7 +194,12 @@ export function LugaresScreen() {
     );
   }
 
-  const usados = new Set(lugares.map((l) => l.nome.trim().toLowerCase()));
+  const grupos = agruparPorSetor(lugares);
+  // Os de sempre + os que você criou (Outros não é escolha: é "sem setor").
+  const setoresConhecidos = [
+    ...SETORES,
+    ...grupos.map((g) => g.setor).filter((x) => x !== SEM_SETOR && !SETORES.some((y) => simples(y) === simples(x))),
+  ];
 
   return (
     <>
@@ -204,13 +229,45 @@ export function LugaresScreen() {
 
           {!movendo && (
             <>
-              <View style={{ height: spacing.md }} />
-              <Input label="Nome" placeholder="Ex.: Faculdade" value={nome} onChangeText={setNome} maxLength={40} />
+              {/* Primeiro o SETOR (Casa, Trabalho…), depois qual é (Minha casa). */}
+              <Txt variant="caption" color={colors.onSurfaceVariant} style={{ marginTop: spacing.md }}>
+                Setor
+              </Txt>
               <View style={styles.chips}>
-                {SUGESTOES.filter((s) => !usados.has(s.toLowerCase())).map((s) => (
-                  <Chip key={s} label={s} selected={nome === s} onPress={() => setNome(s)} />
+                {setoresConhecidos.map((x) => (
+                  <Chip
+                    key={x}
+                    label={x}
+                    selected={!setorProprio && simples(setor) === simples(x)}
+                    onPress={() => {
+                      setSetorProprio(false);
+                      setSetor(simples(setor) === simples(x) ? '' : x);
+                    }}
+                  />
                 ))}
+                <Chip
+                  label="Outro…"
+                  selected={setorProprio}
+                  onPress={() => {
+                    setSetorProprio(!setorProprio);
+                    setSetor('');
+                  }}
+                />
               </View>
+              {setorProprio && (
+                <>
+                  <View style={{ height: spacing.sm }} />
+                  <Input label="Nome do setor" placeholder="Ex.: Mercado, Igreja" value={setor} onChangeText={setSetor} maxLength={24} />
+                </>
+              )}
+              <View style={{ height: spacing.md }} />
+              <Input
+                label={setor ? `Qual ${setor.toLowerCase()}?` : 'Nome'}
+                placeholder={EXEMPLO[setor] ?? 'Ex.: Padaria do bairro'}
+                value={nome}
+                onChangeText={setNome}
+                maxLength={40}
+              />
             </>
           )}
 
@@ -314,7 +371,7 @@ export function LugaresScreen() {
             icon="checkmark"
             full
             loading={salvando}
-            disabled={!escolhido || (!movendo && !nome.trim())}
+            disabled={!escolhido || (!movendo && !nome.trim() && !setor.trim())}
             onPress={salvar}
           />
         </Card>
@@ -330,31 +387,38 @@ export function LugaresScreen() {
           </Card>
         ) : (
           <Card padded={false}>
-            {lugares.map((l, i) => (
-              <View key={l.id} style={[styles.linha, i > 0 && styles.divisor]}>
-                <Pressable
-                  style={styles.flex}
-                  onPress={() => setEditando(l)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Editar ${l.nome}`}
-                >
-                  <Txt variant="body">{l.nome}</Txt>
-                  <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={2}>
-                    {l.endereco ? `${l.endereco} · ` : ''}chega a menos de {l.raio} m
-                  </Txt>
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    setMovendo(l);
-                    setEscolhido(null);
-                    setBusca('');
-                  }}
-                  style={styles.acao}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Mudar onde fica ${l.nome}`}
-                >
-                  <Ionicons name="map-outline" size={20} color={colors.onSurfaceVariant} />
-                </Pressable>
+            {grupos.map((g, gi) => (
+              <View key={g.setor} style={gi > 0 && styles.divisor}>
+                <Txt variant="overline" color={colors.onSurfaceMuted} style={styles.setor} accessibilityRole="header">
+                  {g.setor}
+                </Txt>
+                {g.lugares.map((l) => (
+                  <View key={l.id} style={styles.linha}>
+                    <Pressable
+                      style={styles.flex}
+                      onPress={() => setEditando(l)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Editar ${l.nome}`}
+                    >
+                      <Txt variant="body">{l.nome}</Txt>
+                      <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={2}>
+                        {l.endereco ? `${l.endereco} · ` : ''}chega a menos de {l.raio} m
+                      </Txt>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setMovendo(l);
+                        setEscolhido(null);
+                        setBusca('');
+                      }}
+                      style={styles.acao}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Mudar onde fica ${l.nome}`}
+                    >
+                      <Ionicons name="map-outline" size={20} color={colors.onSurfaceVariant} />
+                    </Pressable>
+                  </View>
+                ))}
               </View>
             ))}
           </Card>
@@ -396,6 +460,7 @@ const criarEstilos = (colors: Paleta) =>
     resultados: { marginTop: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceLow, overflow: 'hidden' },
     resultado: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: touch.min },
     linha: { flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.lg, minHeight: touch.min + spacing.md },
+    setor: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
     divisor: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outlineVariant },
     acao: { width: touch.min + 8, height: touch.min, alignItems: 'center', justifyContent: 'center' },
   });

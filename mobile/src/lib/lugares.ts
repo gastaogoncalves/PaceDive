@@ -13,6 +13,8 @@ export interface Lugar {
   raio: number;
   /** O endereço escolhido na busca (nulo quando salvo pelo GPS). */
   endereco?: string | null;
+  /** O setor ("Casa", "Trabalho", "Academia"…): junta Minha casa e Casa da namorada. */
+  setor?: string | null;
 }
 
 export interface Posicao {
@@ -52,6 +54,80 @@ const chave = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 /** O lugar salvo com esse nome (sem diferenciar maiúscula/espaço). */
 export function lugarPorNome(lugares: Lugar[], nome: string): Lugar | undefined {
   return lugares.find((l) => chave(l.nome) === chave(nome));
+}
+
+// ------------------------------------------------------------ setores
+//
+// Pedido do dono: os lugares se agrupam por SETOR. "Saindo de casa — de qual
+// casa?": em Casa ficam Minha casa e Casa da namorada; em Trabalho, Fábrica e
+// Escritório; em Academia, as três academias.
+
+export const SETORES = ['Casa', 'Trabalho', 'Faculdade', 'Academia', 'Estação'];
+export const SEM_SETOR = 'Outros';
+
+/** Sem acento e sem maiúscula, pra "estacao" achar "Estação". */
+export const simples = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+
+/**
+ * O setor do lugar. Lugar antigo (sem setor salvo) é deduzido do nome:
+ * "Casa da namorada" → Casa; "Academia Poá" → Academia.
+ */
+export function setorDe(l: Pick<Lugar, 'nome' | 'setor'>): string {
+  const salvo = l.setor?.trim();
+  if (salvo) return salvo;
+  const nome = simples(l.nome);
+  const achado = SETORES.find((s) => nome === simples(s) || nome.startsWith(`${simples(s)} `) || nome.endsWith(` ${simples(s)}`));
+  return achado ?? SEM_SETOR;
+}
+
+export interface GrupoDeLugares {
+  setor: string;
+  lugares: Lugar[];
+}
+
+/** Os lugares por setor: os de sempre primeiro (Casa, Trabalho…), os seus depois, Outros no fim. */
+export function agruparPorSetor(lugares: Lugar[]): GrupoDeLugares[] {
+  const grupos = new Map<string, Lugar[]>();
+  for (const l of lugares) {
+    const s = setorDe(l);
+    const k = [...grupos.keys()].find((x) => simples(x) === simples(s)) ?? s;
+    grupos.set(k, [...(grupos.get(k) ?? []), l]);
+  }
+  const peso = (s: string) => {
+    if (simples(s) === simples(SEM_SETOR)) return 1000;
+    const i = SETORES.findIndex((x) => simples(x) === simples(s));
+    return i >= 0 ? i : 100;
+  };
+  return [...grupos]
+    .map(([setor, ls]) => ({ setor, lugares: [...ls].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) }))
+    .sort((a, b) => peso(a.setor) - peso(b.setor) || a.setor.localeCompare(b.setor, 'pt-BR'));
+}
+
+/**
+ * O que aparece ao digitar: se o texto bate com o SETOR ("casa"), vêm todos
+ * os lugares dele; se bate só com o nome ("poá"), só esses.
+ */
+export function filtrarLugares(lugares: Lugar[], texto: string): GrupoDeLugares[] {
+  const q = simples(texto);
+  const grupos = agruparPorSetor(lugares);
+  if (!q) return grupos;
+  return grupos
+    .map((g) =>
+      simples(g.setor).includes(q) ? g : { setor: g.setor, lugares: g.lugares.filter((l) => simples(l.nome).includes(q)) },
+    )
+    .filter((g) => g.lugares.length > 0);
+}
+
+/** O setor de um nome de lugar (pelo cadastro); nome desconhecido fica como é. */
+export function setorDoNome(lugares: Lugar[], nome: string): string {
+  const l = lugarPorNome(lugares, nome);
+  return l ? setorDe(l) : nome;
 }
 
 // ------------------------------------------------------------ vigia de chegada
