@@ -69,6 +69,29 @@ export function marcar(c: Cronometro, nome: string, proximoMeio: Meio | null, ag
   return { ...c, marcas: [...(c.marcas ?? []), marca], meio: proximoMeio };
 }
 
+/**
+ * Aplica o que o GPS viu (pontos e chegada, cada um com a HORA em que
+ * aconteceu) ao cronômetro — mesmo que o app só abra depois. O ponto entra
+ * com o tempo daquele instante; a chegada pausa na hora exata em que você
+ * chegou, não na hora em que abriu o app. Devolve se chegou.
+ */
+export function aplicarEventos(
+  c: Cronometro,
+  eventos: { tipo: 'ponto' | 'chegada'; nome: string; em: number }[],
+): { crono: Cronometro; chegou: boolean } {
+  let atual = c;
+  const ordenados = [...eventos].filter((e) => e.em >= c.inicio).sort((a, b) => a.em - b.em);
+  for (const e of ordenados) {
+    if (e.tipo === 'ponto') {
+      const ja = (atual.marcas ?? []).some((m) => m.nome.trim().toLowerCase() === e.nome.trim().toLowerCase());
+      if (!ja) atual = marcar(atual, e.nome, atual.meio ?? null, e.em);
+    } else {
+      return { crono: pausar(atual, e.em), chegou: true };
+    }
+  }
+  return { crono: atual, chegou: false };
+}
+
 /** Os trechos da medição, do início à chegada (`total` = tempo final). */
 export function trechosDe(c: Pick<Cronometro, 'marcas' | 'meio'>, total: number): Trecho[] {
   const marcas = c.marcas ?? [];

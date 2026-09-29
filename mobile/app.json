@@ -3,7 +3,7 @@
     "name": "PaceDive",
     "slug": "pacedive",
     "scheme": "pacedive",
-    "version": "2.37.0",
+    "version": "2.38.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -51,7 +51,16 @@
           "faceIDPermission": "Permite desbloquear o PaceDive com o seu rosto."
         }
       ],
-      "@react-native-google-signin/google-signin"
+      "@react-native-google-signin/google-signin",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O PaceDive usa sua localização pra saber quando você chegou e fechar a medição do Contador sozinho.",
+          "locationAlwaysAndWhenInUsePermission": "Com \"Permitir o tempo todo\", o Contador percebe a chegada mesmo com o app fechado.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ]
     ],
     "backgroundColor": "#F9F9FB",
     "updates": {

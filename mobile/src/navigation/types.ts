@@ -22,6 +22,8 @@ export type RotinaStackParamList = {
   Treino: undefined;
   /** Quanto tempo leva ir a um lugar ou fazer alguma coisa. */
   Contador: undefined;
+  /** Casa, Trabalho, Faculdade… (o Contador fecha a medição ao chegar). */
+  Lugares: undefined;
   BancoExercicios: { day: import('../data/types').WorkoutDay };
 };
 
@@ -56,6 +58,11 @@ export type RootStackParamList = {
   Amigos: undefined;
   Amigo: { perfilId: number; nome: string; amizadeId: number };
   Conversa: { perfilId: number; nome: string };
+  /**
+   * Histórico de uma rota de ida e volta ("Casa ⇄ Faculdade"). `origem` é o
+   * retângulo do card tocado: a tela nasce dele (card que vira tela).
+   */
+  Rota: { id: string; origem: { x: number; y: number; largura: number; altura: number } | null };
 };
 
 export type RootTabParamList = {

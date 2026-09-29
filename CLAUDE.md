@@ -173,6 +173,31 @@ rota, "Casa → Faculdade"). **Tocar numa medição edita** (`PATCH
 minutos —, meio e cada trecho; com trechos, o total é a soma). Sem as
 colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
 
+**Lugares, GPS e rotas de ida e volta (2.38.0, pedido do dono):**
+- **Lugares** (Contador → "Seus lugares", `LugaresScreen`): Casa, Trabalho…
+  salvos "onde estou agora" pelo GPS, com raio de chegada (100–500 m).
+  Tabela `places`, `/api/lugares` (`lib/lugar.ts` valida). No Contador,
+  chips **De/Para** montam "Casa → Faculdade".
+- **Chegada automática**: se o destino do nome é um lugar salvo, Iniciar liga
+  o vigia (`data/localizacao.ts`; web em `localizacao.web.ts`, só com a
+  página aberta). Com "Permitir o tempo todo", roda com o app fechado
+  (tarefa `pacedive-vigia-de-chegada` registrada em `index.ts`, aviso fixo
+  "PaceDive medindo o trajeto"). O GPS só grava eventos com a HORA
+  (`lerPosicao` em `lib/lugares.ts`); quem fecha a medição é
+  `data/medicaoAutomatica.ts` (`processarGps`, chamado nas Abas ao abrir /
+  voltar pra frente) via `aplicarEventos` (`lib/contador.ts`) — o tempo sai
+  certo mesmo abrindo o app depois. Pontos já usados na rota que são lugares
+  (ex.: Estação) são marcados sozinhos. Leitura com precisão ruim não conta.
+  expo-location/expo-task-manager são nativos → **só no próximo APK**
+  (carregados só se a peça existir, como o view-shot).
+- **Suas rotas**: `macroRotas` junta as medições pelo par de pontas (sem
+  ordem) num card com **Ida e Volta** (ida = sai de Casa; sem casa, o
+  sentido mais medido). Nome sem pontas ("Corrida") fica em "Outros tempos".
+  Tocar no card abre `RotaScreen` (RootStack, `transparentModal`) com o
+  **card que vira tela**: o card é medido (`measureInWindow`) e um bloco
+  cresce dele até o cabeçalho (560 ms, SAIDA, nativo), histórico entra
+  260 ms depois; voltar encolhe até o card.
+
 ## Feriados (Calendário) e local (Perfil)
 
 Flag "Mostrar feriados" embaixo da grade do calendário; ligar sem local abre
@@ -465,9 +490,14 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    stars integer NOT NULL, comment varchar(500), updated_at timestamp NOT
    NULL DEFAULT now());` e as colunas do Contador:
    `ALTER TABLE timings ADD COLUMN IF NOT EXISTS mode varchar(12);
-   ALTER TABLE timings ADD COLUMN IF NOT EXISTS segments jsonb;`
+   ALTER TABLE timings ADD COLUMN IF NOT EXISTS segments jsonb;` e a dos lugares:
+   `CREATE TABLE IF NOT EXISTS places (id serial PRIMARY KEY, profile_id
+   integer NOT NULL, name varchar(40) NOT NULL, lat double precision NOT
+   NULL, lng double precision NOT NULL, radius integer NOT NULL DEFAULT 150,
+   created_at timestamp NOT NULL DEFAULT now());`
    **Próximo APK** (`npm run apk`, no PC) — leva o **leitor do Nubank**, a
-   **revelação do tema** (view-shot)
+   **revelação do tema** (view-shot), o **GPS do Contador** (expo-location,
+   expo-task-manager; escolher "Permitir o tempo todo")
    (versionCode 14), o fundo #F9F9FB da abertura e o
    `userInterfaceStyle: light`.
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.

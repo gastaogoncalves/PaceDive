@@ -1,0 +1,83 @@
+// Lugares do Contador: distância, chegada pelo GPS, eventos aplicados ao
+// cronômetro (mesmo com o app fechado) e rotas de ida e volta.
+
+import { chegou, distanciaMetros, ehIda, lerPosicao, macroRotas, type Lugar } from '../lugares';
+import { aplicarEventos, decorrido, iniciar, type Registro } from '../contador';
+
+let falhas = 0;
+function igual<T>(obtido: T, esperado: T, descricao: string) {
+  const ok = JSON.stringify(obtido) === JSON.stringify(esperado);
+  if (!ok) falhas++;
+  console.log(`${ok ? 'OK  ' : 'ERRO'} ${descricao}${ok ? '' : `  esperado=${JSON.stringify(esperado)} obtido=${JSON.stringify(obtido)}`}`);
+}
+
+const MIN = 60_000;
+// Praça da Sé → Av. Paulista (MASP): ~2,5 km em linha reta.
+const se = { lat: -23.5503, lng: -46.6339 };
+const masp = { lat: -23.5614, lng: -46.6559 };
+
+console.log('--- distância ---');
+{
+  const d = distanciaMetros(se, masp);
+  igual(d > 2400 && d < 2700, true, `Sé → MASP ~2,5 km (${Math.round(d)} m)`);
+  igual(distanciaMetros(se, se), 0, 'mesmo ponto: 0 m');
+}
+
+const faculdade: Lugar = { id: 1, nome: 'Faculdade', lat: masp.lat, lng: masp.lng, raio: 150 };
+const estacao: Lugar = { id: 2, nome: 'Estação', lat: -23.5557, lng: -46.6450, raio: 150 };
+
+console.log('\n--- chegada ---');
+igual(chegou({ ...masp, precisao: 20, em: 0 }, faculdade), true, 'em cima do lugar: chegou');
+igual(chegou({ lat: masp.lat + 0.0009, lng: masp.lng, precisao: 20, em: 0 }, faculdade), true, '~100 m: dentro do raio de 150');
+igual(chegou({ lat: masp.lat + 0.003, lng: masp.lng, precisao: 20, em: 0 }, faculdade), false, '~330 m: ainda não');
+igual(chegou({ ...masp, precisao: 800, em: 0 }, faculdade), false, 'GPS com 800 m de erro não conta');
+
+console.log('\n--- vigia: pontos e chegada ---');
+{
+  const v = { destino: faculdade, pontos: [estacao] };
+  igual(lerPosicao(v, { ...se, em: 1 }, []), [], 'longe de tudo: nada');
+  igual(lerPosicao(v, { lat: estacao.lat, lng: estacao.lng, em: 2 }, []), [{ tipo: 'ponto', nome: 'Estação', em: 2 }], 'passou na estação: marca o ponto');
+  igual(lerPosicao(v, { lat: estacao.lat, lng: estacao.lng, em: 3 }, ['estação']), [], 'estação já marcada: não repete');
+  igual(lerPosicao(v, { ...masp, em: 4 }, ['estação']), [{ tipo: 'chegada', nome: 'Faculdade', em: 4 }], 'chegou na faculdade');
+}
+
+console.log('\n--- eventos aplicados ao cronômetro (app fechado no caminho) ---');
+{
+  const c = iniciar('Casa → Faculdade', 0, 'moto');
+  const { crono, chegou: fim } = aplicarEventos(c, [
+    { tipo: 'chegada', nome: 'Faculdade', em: 40 * MIN },
+    { tipo: 'ponto', nome: 'Estação', em: 12 * MIN },
+  ]);
+  igual(crono.marcas?.[0], { nome: 'Estação', ms: 12 * MIN, meio: 'moto' }, 'ponto entra com o tempo da hora em que passou');
+  igual(fim, true, 'chegada encerra');
+  igual(decorrido(crono, 90 * MIN), 40 * MIN, 'o tempo para na hora da chegada, não na hora de abrir o app');
+  const antes = aplicarEventos(iniciar('X', 10 * MIN), [{ tipo: 'chegada', nome: 'X', em: 5 * MIN }]);
+  igual(antes.chegou, false, 'evento de antes do início (medição velha) é ignorado');
+}
+
+console.log('\n--- rotas de ida e volta ---');
+{
+  const r = (id: number, label: string, dia: string, min: number, mode: Registro['mode'] = 'moto'): Registro => ({
+    id, label, startedAt: `2026-09-${dia}T10:00:00Z`, seconds: min * 60, millis: min * MIN, mode,
+  });
+  const rotas = macroRotas([
+    r(1, 'Casa → Faculdade', '28', 40),
+    r(2, 'Faculdade → Casa', '28', 50, 'trem'),
+    r(3, 'casa → faculdade', '27', 36),
+    r(4, 'Faculdade → Casa', '26', 44, 'trem'),
+    r(5, 'Trabalho → Academia', '25', 12, 'a_pe'),
+    r(6, 'Corrida', '24', 30),
+  ]);
+  igual(rotas.length, 2, 'dois pares (a medição sem pontas fica de fora)');
+  const fac = rotas[0];
+  igual([fac.a, fac.b], ['Casa', 'Faculdade'], 'ida sai de casa');
+  igual(fac.ida && { vezes: fac.ida.vezes, media: fac.ida.media, melhor: fac.ida.melhor }, { vezes: 2, media: 38 * MIN, melhor: 36 * MIN }, 'ida: média das duas');
+  igual(fac.volta && { vezes: fac.volta.vezes, media: fac.volta.media, meio: fac.volta.meio }, { vezes: 2, media: 47 * MIN, meio: 'trem' }, 'volta: média e meio mais usado');
+  igual(fac.historico.map((x) => x.id), [1, 2, 3, 4], 'histórico dos dois sentidos, do mais novo');
+  igual(ehIda(fac, fac.historico[1]), false, 'Faculdade → Casa é volta');
+  const trab = rotas[1];
+  igual(trab.volta, null, 'rota só com ida: volta vazia');
+}
+
+console.log(falhas === 0 ? '\nTODOS OS TESTES PASSARAM' : `\n${falhas} FALHA(S)`);
+process.exit(falhas === 0 ? 0 : 1);

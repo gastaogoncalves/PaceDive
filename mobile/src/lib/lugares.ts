@@ -1,0 +1,170 @@
+// Lugares (Casa, Trabalho, Faculdade…) e o que o Contador faz com eles:
+// saber que você CHEGOU (pra fechar a medição sozinho) e juntar as rotas em
+// pares de ida e volta. Funções puras — quem chama passa a posição e a hora.
+
+import { duracaoEmMs, pontasDoRotulo, type Meio, type Registro } from './contador';
+
+export interface Lugar {
+  id: number;
+  nome: string;
+  lat: number;
+  lng: number;
+  /** Raio de chegada, em metros. */
+  raio: number;
+}
+
+export interface Posicao {
+  lat: number;
+  lng: number;
+  /** Precisão do GPS em metros (quanto menor, melhor). */
+  precisao?: number | null;
+  /** Quando foi lida (ms). */
+  em: number;
+}
+
+/** Raio padrão: ~ um quarteirão. Menos que isso e o GPS erra a chegada. */
+export const RAIO_PADRAO = 150;
+
+/** Distância entre dois pontos em metros (fórmula de haversine). */
+export function distanciaMetros(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const R = 6_371_000;
+  const rad = (g: number) => (g * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * Chegou no lugar? Dentro do raio — mas leitura muito imprecisa (GPS dentro
+ * de prédio, 500 m de erro) não conta: fechar a medição errada é pior que
+ * esperar a próxima leitura.
+ */
+export function chegou(pos: Posicao, lugar: Lugar): boolean {
+  if (pos.precisao != null && pos.precisao > Math.max(200, lugar.raio * 2)) return false;
+  return distanciaMetros(pos, lugar) <= lugar.raio;
+}
+
+const chave = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+
+/** O lugar salvo com esse nome (sem diferenciar maiúscula/espaço). */
+export function lugarPorNome(lugares: Lugar[], nome: string): Lugar | undefined {
+  return lugares.find((l) => chave(l.nome) === chave(nome));
+}
+
+// ------------------------------------------------------------ vigia de chegada
+
+/** O que o vigia (GPS) acompanha durante uma medição. */
+export interface Vigia {
+  destino: Lugar;
+  /** Pontos do meio do caminho (ex.: Estação) — marcados sozinhos ao passar. */
+  pontos: Lugar[];
+}
+
+export type EventoDeLugar = { tipo: 'ponto'; nome: string; em: number } | { tipo: 'chegada'; nome: string; em: number };
+
+/**
+ * Uma leitura de GPS → o que aconteceu. `jaVistos` evita marcar o mesmo ponto
+ * duas vezes. Chegada no destino encerra (quem chama para de vigiar).
+ */
+export function lerPosicao(v: Vigia, pos: Posicao, jaVistos: string[]): EventoDeLugar[] {
+  const eventos: EventoDeLugar[] = [];
+  for (const p of v.pontos) {
+    if (jaVistos.includes(chave(p.nome))) continue;
+    if (chegou(pos, p)) eventos.push({ tipo: 'ponto', nome: p.nome, em: pos.em });
+  }
+  if (chegou(pos, v.destino)) eventos.push({ tipo: 'chegada', nome: v.destino.nome, em: pos.em });
+  return eventos;
+}
+
+// ------------------------------------------------------------ rotas de ida e volta
+
+export interface Sentido {
+  /** "Casa → Faculdade" */
+  nome: string;
+  vezes: number;
+  media: number;
+  melhor: number;
+  ultima: number;
+  /** O meio mais usado nesse sentido. */
+  meio: Meio | null;
+}
+
+export interface MacroRota {
+  /** Chave estável do par (pra navegação). */
+  id: string;
+  a: string;
+  b: string;
+  ida: Sentido | null;
+  volta: Sentido | null;
+  /** Medições dos dois sentidos, a mais recente primeiro. */
+  historico: Registro[];
+  quando: string;
+}
+
+function resumirSentido(nome: string, lista: Registro[]): Sentido | null {
+  if (!lista.length) return null;
+  const ordenada = [...lista].sort((x, y) => y.startedAt.localeCompare(x.startedAt));
+  const tempos = ordenada.map(duracaoEmMs);
+  const contagem = new Map<Meio, number>();
+  for (const r of ordenada) if (r.mode) contagem.set(r.mode, (contagem.get(r.mode) ?? 0) + 1);
+  const meio = [...contagem].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
+  return {
+    nome,
+    vezes: tempos.length,
+    media: Math.round(tempos.reduce((s, t) => s + t, 0) / tempos.length),
+    melhor: Math.min(...tempos),
+    ultima: tempos[0],
+    meio,
+  };
+}
+
+/**
+ * Junta as medições em rotas de IDA e VOLTA ("Casa ⇄ Faculdade"). O par sai
+ * das pontas do nome ("Casa → Faculdade"). Ida é o sentido que sai de Casa
+ * (se um dos lados se chama casa); senão, o sentido mais medido.
+ * Medição sem pontas no nome ("Corrida") não entra aqui.
+ */
+export function macroRotas(registros: Registro[]): MacroRota[] {
+  const pares = new Map<string, { nomes: Map<string, string>; regs: Registro[] }>();
+  for (const r of registros) {
+    const { origem, destino } = pontasDoRotulo(r.label);
+    if (origem === 'Início' && destino === 'Chegada') continue;
+    const [k1, k2] = [chave(origem), chave(destino)].sort();
+    const id = `${k1}|${k2}`;
+    const g = pares.get(id) ?? { nomes: new Map<string, string>(), regs: [] as Registro[] };
+    if (!g.nomes.has(chave(origem))) g.nomes.set(chave(origem), origem);
+    if (!g.nomes.has(chave(destino))) g.nomes.set(chave(destino), destino);
+    g.regs.push(r);
+    pares.set(id, g);
+  }
+
+  const rotas: MacroRota[] = [];
+  for (const [id, g] of pares) {
+    const [k1, k2] = id.split('|');
+    const de = (r: Registro) => chave(pontasDoRotulo(r.label).origem);
+    const sai1 = g.regs.filter((r) => de(r) === k1);
+    const sai2 = g.regs.filter((r) => de(r) === k2);
+    // Ida sai de casa; sem casa no par, o sentido mais medido.
+    const primeiro = k2 === 'casa' || (k1 !== 'casa' && sai2.length > sai1.length) ? k2 : k1;
+    const segundo = primeiro === k1 ? k2 : k1;
+    const a = g.nomes.get(primeiro)!;
+    const b = g.nomes.get(segundo)!;
+    const historico = [...g.regs].sort((x, y) => y.startedAt.localeCompare(x.startedAt));
+    rotas.push({
+      id,
+      a,
+      b,
+      ida: resumirSentido(`${a} → ${b}`, g.regs.filter((r) => de(r) === primeiro)),
+      volta: resumirSentido(`${b} → ${a}`, g.regs.filter((r) => de(r) === segundo)),
+      historico,
+      quando: historico[0].startedAt,
+    });
+  }
+  return rotas.sort((x, y) => y.quando.localeCompare(x.quando));
+}
+
+/** Essa medição é de ida na rota? */
+export function ehIda(rota: Pick<MacroRota, 'a'>, r: Registro): boolean {
+  return chave(pontasDoRotulo(r.label).origem) === chave(rota.a);
+}

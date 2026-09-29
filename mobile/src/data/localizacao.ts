@@ -1,0 +1,175 @@
+import { requireOptionalNativeModule } from 'expo';
+import { apagar, chave, gravar, ler } from './cofre';
+import { lerPosicao, type EventoDeLugar, type Posicao, type Vigia } from '../lib/lugares';
+
+// A localização do celular pro Contador: saber onde você está (pra salvar um
+// lugar) e VIGIAR a chegada durante uma medição — inclusive com o app
+// fechado, por uma tarefa em segundo plano com aviso fixo na barra do Android
+// ("PaceDive medindo o trajeto"). O que o GPS vê (ponto marcado, chegada)
+// fica guardado com a HORA em que aconteceu; quando o app abre, o Contador
+// aplica (lib/contador.ts, `aplicarEventos`).
+//
+// As peças são nativas (expo-location, expo-task-manager): só existem no APK
+// novo. O módulo JS delas exige a peça ao ser importado, então aqui só se
+// carrega depois de conferir — no APK antigo tudo vira "indisponível".
+
+const TAREFA = 'pacedive-vigia-de-chegada';
+const CHAVE_VIGIA = chave('vigia');
+const CHAVE_EVENTOS = chave('vigiaEventos');
+
+const temLocalizacao = !!requireOptionalNativeModule('ExpoLocation');
+const temTarefas = !!requireOptionalNativeModule('ExpoTaskManager');
+
+type ModLocation = typeof import('expo-location');
+type ModTarefas = typeof import('expo-task-manager');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const L = (): ModLocation => require('expo-location');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const T = (): ModTarefas => require('expo-task-manager');
+
+/** O aparelho tem GPS disponível pro app (APK novo)? */
+export const localizacaoExiste = temLocalizacao;
+
+// ------------------------------------------------------------ eventos guardados
+
+const ouvintes = new Set<() => void>();
+/** Chama `f` quando o GPS registra algo (com o app aberto). */
+export function quandoOGpsVir(f: () => void): () => void {
+  ouvintes.add(f);
+  return () => {
+    ouvintes.delete(f);
+  };
+}
+
+export async function lerEventos(): Promise<EventoDeLugar[]> {
+  try {
+    return JSON.parse((await ler(CHAVE_EVENTOS)) ?? '[]') as EventoDeLugar[];
+  } catch {
+    return [];
+  }
+}
+
+export async function limparEventos(): Promise<void> {
+  await apagar(CHAVE_EVENTOS).catch(() => {});
+}
+
+async function registrar(posicoes: Posicao[]): Promise<boolean> {
+  const bruto = await ler(CHAVE_VIGIA).catch(() => null);
+  if (!bruto) return true; // nada pra vigiar: pode parar
+  const vigia = JSON.parse(bruto) as Vigia;
+  const eventos = await lerEventos();
+  let chegou = eventos.some((e) => e.tipo === 'chegada');
+  for (const p of posicoes) {
+    if (chegou) break;
+    const vistos = eventos.filter((e) => e.tipo === 'ponto').map((e) => e.nome.trim().toLowerCase());
+    for (const e of lerPosicao(vigia, p, vistos)) {
+      eventos.push(e);
+      if (e.tipo === 'chegada') chegou = true;
+    }
+  }
+  await gravar(CHAVE_EVENTOS, JSON.stringify(eventos)).catch(() => {});
+  ouvintes.forEach((f) => f());
+  return chegou;
+}
+
+const paraPosicao = (l: { coords: { latitude: number; longitude: number; accuracy: number | null }; timestamp: number }): Posicao => ({
+  lat: l.coords.latitude,
+  lng: l.coords.longitude,
+  precisao: l.coords.accuracy,
+  em: l.timestamp,
+});
+
+/**
+ * Registra a tarefa de segundo plano. Precisa rodar no início do app (antes
+ * da primeira tela): quando o Android acorda o app só pra entregar posições,
+ * é ela que responde.
+ */
+export function definirTarefaDeChegada(): void {
+  if (!temLocalizacao || !temTarefas) return;
+  try {
+    T().defineTask(TAREFA, async ({ data, error }) => {
+      if (error || !data) return;
+      const { locations } = data as { locations: Parameters<typeof paraPosicao>[0][] };
+      const chegou = await registrar(locations.map(paraPosicao));
+      if (chegou) await L().stopLocationUpdatesAsync(TAREFA).catch(() => {});
+    });
+  } catch {
+    // sem a peça, sem vigia — o Contador continua manual
+  }
+}
+
+// ------------------------------------------------------------ uso pela tela
+
+export type Permissao = 'ok' | 'so-com-app-aberto' | 'negada' | 'indisponivel';
+
+/** Pede a localização; com `segundoPlano`, também o "Permitir o tempo todo". */
+export async function pedirPermissao(segundoPlano: boolean): Promise<Permissao> {
+  if (!temLocalizacao) return 'indisponivel';
+  const loc = L();
+  const frente = await loc.requestForegroundPermissionsAsync();
+  if (frente.status !== 'granted') return 'negada';
+  if (!segundoPlano || !temTarefas) return 'so-com-app-aberto';
+  const fundo = await loc.requestBackgroundPermissionsAsync().catch(() => ({ status: 'denied' }));
+  return fundo.status === 'granted' ? 'ok' : 'so-com-app-aberto';
+}
+
+/** Onde você está agora (pra salvar um lugar). */
+export async function ondeEstou(): Promise<Posicao | null> {
+  if (!temLocalizacao) return null;
+  const p = await pedirPermissao(false);
+  if (p === 'negada' || p === 'indisponivel') return null;
+  const l = await L().getCurrentPositionAsync({ accuracy: L().Accuracy.High });
+  return paraPosicao(l);
+}
+
+let seguindo: { remove: () => void } | null = null;
+
+/**
+ * Começa a vigiar a chegada. Com "o tempo todo", vigia mesmo com o app
+ * fechado; senão, só enquanto o app está aberto.
+ */
+export async function comecarVigia(v: Vigia): Promise<Permissao> {
+  if (!temLocalizacao) return 'indisponivel';
+  await gravar(CHAVE_VIGIA, JSON.stringify(v));
+  await limparEventos();
+  const permissao = await pedirPermissao(true);
+  if (permissao === 'negada' || permissao === 'indisponivel') return permissao;
+  const loc = L();
+
+  if (permissao === 'ok') {
+    await loc.startLocationUpdatesAsync(TAREFA, {
+      accuracy: loc.Accuracy.Balanced,
+      distanceInterval: 40,
+      timeInterval: 15000,
+      pausesUpdatesAutomatically: false,
+      foregroundService: {
+        notificationTitle: 'PaceDive medindo o trajeto',
+        notificationBody: `Paro sozinho quando você chegar em ${v.destino.nome}.`,
+      },
+    });
+    return 'ok';
+  }
+
+  seguindo?.remove();
+  seguindo = await loc.watchPositionAsync(
+    { accuracy: loc.Accuracy.Balanced, distanceInterval: 30, timeInterval: 10000 },
+    (l) => {
+      registrar([paraPosicao(l)]).then((chegou) => {
+        if (chegou) seguindo?.remove();
+      });
+    },
+  );
+  return 'so-com-app-aberto';
+}
+
+export async function pararVigia(): Promise<void> {
+  seguindo?.remove();
+  seguindo = null;
+  await apagar(CHAVE_VIGIA).catch(() => {});
+  if (temLocalizacao && temTarefas) {
+    const loc = L();
+    if (await loc.hasStartedLocationUpdatesAsync(TAREFA).catch(() => false)) {
+      await loc.stopLocationUpdatesAsync(TAREFA).catch(() => {});
+    }
+  }
+}

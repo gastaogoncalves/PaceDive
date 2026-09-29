@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme, Theme } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AvatarPerfil, GotaNaBarra, OlhoDosValores } from '../components';
@@ -10,11 +10,17 @@ import { chegouDoBanco, ouvirLeitor } from '../data/leitorBanco';
 import { limparCache } from '../data/api';
 import { avisarNaBarra } from '../data/avisoNaBarra';
 import { tokenAtual } from '../data/session';
+import { processarGps } from '../data/medicaoAutomatica';
+import { quandoOGpsVir } from '../data/localizacao';
+import { avisar } from '../components';
+import { formatarRelogio } from '../lib/contador';
 import { HojeScreen } from '../screens/HojeScreen';
 import { TarefasScreen } from '../screens/TarefasScreen';
 import { MercadoScreen } from '../screens/MercadoScreen';
 import { RotinaScreen } from '../screens/RotinaScreen';
 import { ContadorScreen } from '../screens/ContadorScreen';
+import { LugaresScreen } from '../screens/LugaresScreen';
+import { RotaScreen } from '../screens/RotaScreen';
 import { TreinoScreen } from '../screens/TreinoScreen';
 import { BancoExerciciosScreen } from '../screens/BancoExerciciosScreen';
 import { FinanceiroScreen } from '../screens/FinanceiroScreen';
@@ -104,6 +110,7 @@ function RotinaNavigator() {
       <RotinaStack.Screen name="RotinaHome" component={RotinaScreen} options={{ title: 'Rotina' }} />
       <RotinaStack.Screen name="Treino" component={TreinoScreen} options={{ title: 'Treino' }} />
       <RotinaStack.Screen name="Contador" component={ContadorScreen} options={{ title: 'Contador' }} />
+      <RotinaStack.Screen name="Lugares" component={LugaresScreen} options={{ title: 'Seus lugares' }} />
       <RotinaStack.Screen
         name="BancoExercicios"
         component={BancoExerciciosScreen}
@@ -194,6 +201,27 @@ function Abas() {
     [],
   );
 
+  // Contador com chegada automática: o que o GPS viu (mesmo com o app
+  // fechado) é aplicado aqui, em qualquer tela — chegou, salva e avisa.
+  useEffect(() => {
+    const verificar = () =>
+      processarGps().then((r) => {
+        if (!r) return;
+        limparCache();
+        if ('chegouEm' in r) {
+          avisar(`Chegou em ${r.chegouEm} · ${formatarRelogio(r.ms)}`);
+          avisarNaBarra('Rotina');
+        } else if (r.pontos.length) avisar(`Ponto marcado: ${r.pontos.join(', ')}`);
+      });
+    verificar();
+    const tira = quandoOGpsVir(verificar);
+    const app = AppState.addEventListener('change', (e) => e === 'active' && verificar());
+    return () => {
+      tira();
+      app.remove();
+    };
+  }, []);
+
   return (
     <Tab.Navigator
         initialRouteName="Home"
@@ -267,6 +295,18 @@ export function RootNavigator() {
           options={{
             // Gaveta lateral por cima das abas (components/Gaveta.tsx faz a
             // animação e o véu; a rota só fica transparente por baixo).
+            headerShown: false,
+            presentation: 'transparentModal',
+            animation: 'none',
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
+        <RootStack.Screen
+          name="Rota"
+          component={RotaScreen}
+          options={{
+            // O card do Contador vira esta tela (components/CardQueViraTela):
+            // a rota só fica transparente; a animação é da própria tela.
             headerShown: false,
             presentation: 'transparentModal',
             animation: 'none',

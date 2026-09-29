@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -15,10 +15,15 @@ import {
   Screen,
   SectionLabel,
   Txt,
+  avisar,
   type CampoEdicao,
 } from '../components';
 import { useResource } from '../data/useResource';
-import { createTiming, deleteTiming, getTimings, updateTiming } from '../data/api';
+import { createTiming, deleteTiming, getLugares, getTimings, updateTiming } from '../data/api';
+import { comecarVigia, limparEventos, localizacaoExiste, pararVigia } from '../data/localizacao';
+import { montarMedicao, quandoOGpsMudarAMedicao } from '../data/medicaoAutomatica';
+import { useNavigation } from '@react-navigation/native';
+import { lugarPorNome, macroRotas, type Lugar, type MacroRota } from '../lib/lugares';
 import { guardarCronometro, lerCronometro } from '../data/cronometroSalvo';
 import {
   MEIOS,
@@ -87,6 +92,9 @@ export function ContadorScreen() {
   const [erroAoSalvar, setErroAoSalvar] = useState<string | null>(null);
   const [marcando, setMarcando] = useState(false);
   const [editando, setEditando] = useState<Registro | null>(null);
+  const navigation = useNavigation<{ navigate: (tela: string, params?: object) => void }>();
+  const { data: lugares } = useResource<Lugar[]>(getLugares, []);
+  const [vigiando, setVigiando] = useState<string | null>(null);
 
   // Um cronômetro que ficou rodando com o app fechado continua de onde parou.
   useEffect(() => {
@@ -99,6 +107,20 @@ export function ContadorScreen() {
     });
   }, []);
 
+  // O GPS marcou um ponto ou viu a chegada (e a medição foi salva): a tela
+  // relê o cronômetro e as medições.
+  useEffect(
+    () =>
+      quandoOGpsMudarAMedicao(() => {
+        lerCronometro().then((c) => {
+          setCrono(c);
+          if (!c) setVigiando(null);
+        });
+        reload();
+      }),
+    [reload],
+  );
+
   // O relógio só redesenha; quem sabe o tempo são as marcas no cronômetro.
   const rodando = crono !== null && crono.rodandoDesde !== null;
   useEffect(() => {
@@ -110,6 +132,16 @@ export function ContadorScreen() {
 
   const resumos = useMemo(() => resumir(registros), [registros]);
   const trechos = useMemo(() => resumirTrechos(registros), [registros]);
+  // Rotas com pontas ("Casa → Faculdade") viram cards de ida e volta; o resto
+  // ("Corrida") fica em "Outros tempos".
+  const rotas = useMemo(() => macroRotas(registros), [registros]);
+  const outros = useMemo(() => {
+    const p0 = (n: string) => pontasDoRotulo(n);
+    return resumos.filter((r) => {
+      const p = p0(r.rotulo);
+      return p.origem === 'Início' && p.destino === 'Chegada';
+    });
+  }, [resumos]);
   const doNomeAtual = rotulo.trim()
     ? resumos.find((r) => mesmoNome(r.rotulo, rotulo) && (!meio || r.meio === meio))
     : undefined;
@@ -155,10 +187,29 @@ export function ContadorScreen() {
     if (crono) mudar({ ...crono, meio: novo });
   }
 
-  function comecar() {
+  async function comecar() {
     tocar();
     setErroAoSalvar(null);
     mudar(iniciar(rotulo.trim(), Date.now(), meio));
+    // O destino é um lugar salvo? Então o GPS fecha a medição ao chegar — e
+    // marca sozinho os pontos já usados nesta rota que também são lugares.
+    const destino = lugarPorNome(lugares, pontasDoRotulo(rotulo).destino);
+    if (!destino || !localizacaoExiste) return;
+    const pontos = pontosConhecidos.map((n) => lugarPorNome(lugares, n)).filter((l): l is Lugar => !!l && l.id !== destino.id);
+    const r = await comecarVigia({ destino, pontos }).catch(() => 'negada' as const);
+    if (r === 'ok') {
+      setVigiando(destino.nome);
+      avisar(`Paro sozinho ao chegar em ${destino.nome}`);
+    } else if (r === 'so-com-app-aberto') {
+      setVigiando(destino.nome);
+      avisar('Com o app aberto, paro sozinho ao chegar');
+    }
+  }
+
+  function largarVigia() {
+    setVigiando(null);
+    pararVigia().catch(() => {});
+    limparEventos().catch(() => {});
   }
 
   function marcarPonto(nome: string, proximo: Meio | null) {
@@ -177,26 +228,17 @@ export function ContadorScreen() {
     const parado = pausar(crono, Date.now());
     mudar(parado);
 
-    const millis = Math.round(decorrido(parado, Date.now()));
-    if (millis < 100) {
+    largarVigia();
+    const medicao = montarMedicao({ ...parado, rotulo }, Date.now());
+    if (!medicao) {
       mudar(null);
       return;
     }
-    const segundos = Math.max(1, Math.round(millis / 1000));
-    const partes = trechosDe(parado, millis);
-    const comPontos = (parado.marcas ?? []).length > 0;
 
     setSalvando(true);
     setErroAoSalvar(null);
     try {
-      const novo = await createTiming({
-        label: rotulo.trim() || 'Sem nome',
-        startedAt: new Date(parado.inicio).toISOString(),
-        seconds: segundos,
-        millis,
-        mode: comPontos ? meioPrincipal(partes) : (parado.meio ?? null),
-        segments: comPontos ? partes : null,
-      });
+      const novo = await createTiming(medicao);
       setData([novo, ...registros]);
       mudar(null);
     } catch (e) {
@@ -214,6 +256,7 @@ export function ContadorScreen() {
         style: 'destructive',
         onPress: () => {
           setErroAoSalvar(null);
+          largarVigia();
           mudar(null);
         },
       },
@@ -292,6 +335,11 @@ export function ContadorScreen() {
   // Trecho em andamento: do último ponto (ou do início) até agora.
   const inicioDoTrecho = marcas.length ? marcas[marcas.length - 1].ms : 0;
   const { origem } = pontasDoRotulo(rotulo);
+  // O nome em partes, mesmo pela metade ("Casa →"), pros chips De/Para.
+  const partes = rotulo.split(/\s*(?:→|->)\s*/);
+  const temSeta = partes.length >= 2;
+  const de = partes[0].trim();
+  const para = temSeta ? partes[partes.length - 1].trim() : '';
 
   return (
     <>
@@ -316,6 +364,14 @@ export function ContadorScreen() {
             {!crono ? 'Parado' : rodando ? 'Contando' : 'Pausado'}
             {doNomeAtual ? ` · costuma levar ${formatarDuracao(doNomeAtual.media)}` : ''}
           </Txt>
+          {crono && vigiando && (
+            <View style={styles.vigia}>
+              <Ionicons name="location" size={14} color={colors.primaryText} />
+              <Txt variant="caption" color={colors.primaryText}>
+                Paro sozinho ao chegar em {vigiando}
+              </Txt>
+            </View>
+          )}
 
           {/* Os pontos já marcados nesta medição, como uma linha do tempo. */}
           {crono && marcas.length > 0 && (
@@ -355,6 +411,54 @@ export function ContadorScreen() {
             maxLength={60}
             returnKeyType="done"
           />
+
+          {/* De/Para com os lugares salvos: monta "Casa → Faculdade". */}
+          {!crono && lugares.length >= 2 && (
+            <>
+              <Txt variant="caption" color={colors.onSurfaceVariant} style={{ marginTop: spacing.md }}>
+                De
+              </Txt>
+              <View style={styles.chips}>
+                {lugares.map((l) => (
+                  <Chip
+                    key={l.id}
+                    label={l.nome}
+                    selected={temSeta && mesmoNome(de, l.nome)}
+                    onPress={() => escolherNome(`${l.nome} → ${mesmoNome(para, l.nome) ? '' : para}`.trim())}
+                  />
+                ))}
+              </View>
+              <Txt variant="caption" color={colors.onSurfaceVariant} style={{ marginTop: spacing.md }}>
+                Para
+              </Txt>
+              <View style={styles.chips}>
+                {lugares.map((l) => (
+                  <Chip
+                    key={l.id}
+                    label={l.nome}
+                    selected={!!para && mesmoNome(para, l.nome)}
+                    onPress={() => escolherNome(`${de && !mesmoNome(de, l.nome) ? `${de} ` : ''}→ ${l.nome}`)}
+                  />
+                ))}
+              </View>
+            </>
+          )}
+          {!crono && (
+            <Pressable
+              onPress={() => navigation.navigate('Lugares')}
+              style={styles.linkLugares}
+              accessibilityRole="button"
+              accessibilityLabel="Seus lugares"
+            >
+              <Ionicons name="location-outline" size={16} color={colors.onSurfaceVariant} />
+              <Txt variant="caption" color={colors.onSurfaceVariant} style={styles.flex}>
+                {lugares.length
+                  ? `Seus lugares (${lugares.length}) · o GPS para sozinho ao chegar num deles`
+                  : 'Salve sua casa, o trabalho… e o GPS para sozinho ao chegar'}
+              </Txt>
+              <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceMuted} />
+            </Pressable>
+          )}
 
           {resumos.length > 0 && !crono && (
             <View style={styles.chips}>
@@ -405,7 +509,21 @@ export function ContadorScreen() {
           )}
         </Card>
 
-        <SectionLabel>Seus tempos</SectionLabel>
+        {rotas.length > 0 && (
+          <>
+            <SectionLabel>Suas rotas</SectionLabel>
+            {rotas.map((r) => (
+              <CardDeRota
+                key={r.id}
+                rota={r}
+                colors={colors}
+                onAbrir={(origem) => navigation.navigate('Rota', { id: r.id, origem })}
+              />
+            ))}
+          </>
+        )}
+
+        {(outros.length > 0 || rotas.length === 0) && <SectionLabel>{rotas.length ? 'Outros tempos' : 'Seus tempos'}</SectionLabel>}
         {resumos.length === 0 ? (
           <Card>
             <EmptyState
@@ -415,7 +533,7 @@ export function ContadorScreen() {
             />
           </Card>
         ) : (
-          resumos.map((r) => (
+          outros.map((r) => (
             <Card key={`${r.rotulo}|${r.meio ?? ''}`}>
               <View style={styles.linhaResumo}>
                 <IconeMeio meio={r.meio} cor={colors.onSurfaceVariant} />
@@ -518,6 +636,84 @@ export function ContadorScreen() {
 
 // A folha de "Marcar ponto": nome do ponto (com os já usados nesta rota) e
 // como você segue daqui pra frente.
+/**
+ * Card de uma rota de ida e volta ("Casa ⇄ Faculdade"). Tocar abre o
+ * histórico: o card se expande até virar o cabeçalho da tela (RotaScreen) —
+ * por isso ele mede onde está na tela antes de abrir.
+ */
+function CardDeRota({
+  rota,
+  colors,
+  onAbrir,
+}: {
+  rota: MacroRota;
+  colors: Paleta;
+  onAbrir: (origem: { x: number; y: number; largura: number; altura: number } | null) => void;
+}) {
+  const ref = useRef<View>(null);
+  const abrir = () => {
+    const v = ref.current;
+    if (!v) return onAbrir(null);
+    v.measureInWindow((x, y, largura, altura) =>
+      onAbrir(largura > 0 && altura > 0 ? { x, y, largura, altura } : null),
+    );
+  };
+  const vezes = rota.historico.length;
+  return (
+    <Pressable
+      onPress={abrir}
+      accessibilityRole="button"
+      accessibilityLabel={`${rota.a} e ${rota.b}: ver o histórico`}
+      style={({ pressed }) => pressed && { opacity: 0.85 }}
+    >
+      <View ref={ref} collapsable={false}>
+        <Card>
+          <View style={estilosDaRota.topo}>
+            <Txt variant="bodyMedium" style={{ flex: 1 }} numberOfLines={1}>
+              {rota.a} ⇄ {rota.b}
+            </Txt>
+            <Txt variant="caption" color={colors.onSurfaceMuted}>
+              {vezes === 1 ? '1 medição' : `${vezes} medições`}
+            </Txt>
+            <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceMuted} />
+          </View>
+          <View style={estilosDaRota.sentidos}>
+            {([
+              ['Ida', rota.ida],
+              ['Volta', rota.volta],
+            ] as const).map(([titulo, sentido], i) => (
+              <React.Fragment key={titulo}>
+                {i > 0 && <View style={[estilosDaRota.divisor, { backgroundColor: colors.outlineVariant }]} />}
+                <View style={{ flex: 1, gap: 2 }}>
+                  <View style={estilosDaRota.titulo}>
+                    <Txt variant="caption" color={colors.onSurfaceMuted}>
+                      {titulo.toUpperCase()}
+                    </Txt>
+                    <IconeMeio meio={sentido?.meio} cor={colors.onSurfaceVariant} />
+                  </View>
+                  <Txt variant="numeric" color={sentido ? colors.onSurface : colors.onSurfaceMuted}>
+                    {sentido ? formatarDuracao(sentido.media) : '--:--:--'}
+                  </Txt>
+                  <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
+                    {sentido ? `média de ${sentido.vezes}` : 'sem medição'}
+                  </Txt>
+                </View>
+              </React.Fragment>
+            ))}
+          </View>
+        </Card>
+      </View>
+    </Pressable>
+  );
+}
+
+const estilosDaRota = StyleSheet.create({
+  topo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
+  sentidos: { flexDirection: 'row', gap: spacing.md },
+  titulo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  divisor: { width: StyleSheet.hairlineWidth },
+});
+
 function MarcarPonto({
   visivel,
   sugestoes,
@@ -586,6 +782,8 @@ const criarEstilos = (colors: Paleta) =>
     flex: { flex: 1 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
     linha: { flexDirection: 'row', gap: spacing.md },
+    vigia: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: spacing.xs },
+    linkLugares: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: touch.min, marginTop: spacing.sm },
     linhaResumo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: 2 },
     marcas: {
       marginTop: spacing.md,

@@ -30,6 +30,7 @@ import { tokenAtual } from './session';
 import { avisarNaBarra, type AbaDaBarra } from './avisoNaBarra';
 import { API_KEY, API_URL, apiIsConfigured } from './endereco';
 import type { Registro } from '../lib/contador';
+import type { Lugar } from '../lib/lugares';
 import {
   mockEvents,
   mockExpenses,
@@ -1201,4 +1202,24 @@ export async function getAvaliacao(): Promise<{ estrelas: number; comentario: st
 
 export async function salvarAvaliacao(estrelas: number, comentario: string): Promise<void> {
   await request('/api/avaliacao', { method: 'PUT', body: JSON.stringify({ estrelas, comentario }) });
+}
+
+// -------------------------------------------------------------------- lugares
+// Casa, Trabalho, Faculdade… (o Contador fecha a medição sozinho ao chegar).
+
+export async function getLugares(): Promise<Lugar[]> {
+  if (!apiIsConfigured) return [];
+  return request<Lugar[]>('/api/lugares');
+}
+
+export async function criarLugar(l: Omit<Lugar, 'id'>): Promise<Lugar> {
+  return request<Lugar>('/api/lugares', { method: 'POST', body: JSON.stringify(l) });
+}
+
+export async function atualizarLugar(id: number, patch: Partial<Omit<Lugar, 'id'>>): Promise<Lugar> {
+  return request<Lugar>(`/api/lugares/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export async function apagarLugar(id: number): Promise<void> {
+  await request(`/api/lugares/${id}`, { method: 'DELETE' });
 }

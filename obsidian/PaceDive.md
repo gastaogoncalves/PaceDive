@@ -1,7 +1,7 @@
 ---
 tipo: projeto
 status: ativo
-versao: 2.36.0
+versao: 2.38.0
 atualizado: 2026-09-29
 tags: [projeto, pacedive, app]
 ---
@@ -18,7 +18,11 @@ calendário, rotina/treino, financeiro e notas**. Tem também app no relógio
 
 ## Onde está agora
 
-- **Versão 2.35.0**, publicada em 28/09/2026.
+- **Versão 2.38.0**, publicada em 29/09/2026.
+- **Contador**: meio (moto, trem…), pontos marcados (Estação), editar
+  medição; lugares salvos (Casa, Faculdade…), fecha sozinho ao chegar pelo
+  GPS (precisa do APK novo) e cards de rota com ida e volta que abrem o
+  histórico.
 - **Gota do +1/−1** na barra de abas: aprovada e funcionando no Android. A
   bolinha que aparecia em cima do número na volta foi tirada.
 - **Leitor do Nubank**: compra no cartão (e, por palpite, Pix) vira gasto na
@@ -35,6 +39,8 @@ calendário, rotina/treino, financeiro e notas**. Tem também app no relógio
   - Se a opção estiver cinza: Ajustes → Apps → PaceDive → ⋮ → "Permitir configurações restritas"
 - [ ] Mandar print de um Pix e de uma compra no débito
 - [ ] Colar no Neon o SQL da tabela `app_ratings` (Avaliar o app; está no `CLAUDE.md`)
+- [ ] Colar no Neon as colunas do Contador (`timings`: mode, segments) e a tabela `places` (lugares; tudo no `CLAUDE.md`, "O que falta")
+- [ ] No APK novo, dar a localização "Permitir o tempo todo" pro Contador fechar sozinho
 - [ ] Passar os valores dos gastos fixos (Claude Code, Wellhub Basic+, Spotify estudante, academia da namorada)
 
 ## Animações novas (2.36.0, no app)
@@ -64,6 +70,8 @@ Ficaram de fora:
 
 ## Histórico recente
 
+- **2.38.0**: lugares, chegada automática pelo GPS, rotas de ida e volta, card que vira tela.
+- **2.37.0**: Contador com meio, pontos marcados e edição.
 - **2.36.0**: filtros deslizando, arrastar pra excluir, saldo rolando, gráfico crescendo, baixar resumo, avisos, força da senha, avaliar o app, Perfil em gaveta, sol/lua.
 - **2.35.0**: leitor do Nubank e gota sem bolinha na volta.
 - **2.34.0**: selo +1 fica ~2 s e volta; +1 em Tarefas, Notas, Rotina e Home; "tirar" pelo microfone com −1 vermelho.

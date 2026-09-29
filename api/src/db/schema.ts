@@ -10,6 +10,7 @@ import {
   integer,
   numeric,
   jsonb,
+  doublePrecision,
 } from 'drizzle-orm/pg-core';
 
 // Schema espelha o modelo de dados do protótipo (Main.dc.html).
@@ -442,4 +443,16 @@ export const appRatings = pgTable('app_ratings', {
   stars: integer('stars').notNull(),
   comment: varchar('comment', { length: 500 }),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+// Lugares do Contador (Casa, Trabalho, Faculdade…): com eles o celular sabe
+// que você CHEGOU e fecha a medição sozinho. `radius` = raio de chegada (m).
+export const places = pgTable('places', {
+  id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull(),
+  name: varchar('name', { length: 40 }).notNull(),
+  lat: doublePrecision('lat').notNull(),
+  lng: doublePrecision('lng').notNull(),
+  radius: integer('radius').notNull().default(150),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
 });
