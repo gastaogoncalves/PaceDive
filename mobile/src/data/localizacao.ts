@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
+import { PermissionsAndroid, Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import { apagar, chave, gravar, ler } from './cofre';
 import { lerPosicao, type EventoDeLugar, type Posicao, type Vigia } from '../lib/lugares';
@@ -183,6 +184,12 @@ export async function comecarVigia(v: Vigia): Promise<Permissao> {
   const loc = L();
 
   if (permissao === 'ok') {
+    // Android 13+: sem a permissão de notificação, o aviso fixo "PaceDive
+    // medindo o trajeto" não aparece (o botão fica cinza nos Ajustes). O GPS
+    // roda do mesmo jeito; é só pra você ver que está medindo.
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+      await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => null);
+    }
     await loc.startLocationUpdatesAsync(TAREFA, {
       accuracy: loc.Accuracy.High,
       distanceInterval: 15,

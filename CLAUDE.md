@@ -533,8 +533,11 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    **Próximo APK** (`npm run apk`, no PC) — leva o **leitor do Nubank**, a
    **revelação do tema** (view-shot), o **GPS do Contador** (expo-location,
    expo-task-manager; escolher "Permitir o tempo todo")
-   (versionCode 14), o fundo #F9F9FB da abertura e o
-   `userInterfaceStyle: light`.
+   (versionCode 14), o fundo #F9F9FB da abertura, o
+   `userInterfaceStyle: light` e a permissão `POST_NOTIFICATIONS` (sem ela o
+   Samsung deixa "Permitir notificações" cinza e o aviso "PaceDive medindo o
+   trajeto" não aparece; o app pede ao ligar o GPS em segundo plano). Não
+   confundir com "Acesso a notificações" (o leitor do Nubank).
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.
 2. **Notificações locais** (`expo-notifications`).
 3. **Cache offline** (AsyncStorage).
