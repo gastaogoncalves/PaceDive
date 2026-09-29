@@ -67,10 +67,14 @@ export function RotaScreen() {
   const marcadores = useMemo<MarcadorNoMapa[]>(
     () =>
       rota
-        ? [rota.a, rota.b]
-            .map((n) => lugarPorNome(lugares, n))
-            .filter((l): l is Lugar => !!l)
-            .map((l) => ({ ponto: [l.lat, l.lng] as Ponto, nome: l.nome }))
+        ? // A ida sai de A (bolinha) e chega em B (alfinete), como no Maps.
+          ([
+            [rota.a, 'inicio'],
+            [rota.b, 'fim'],
+          ] as const).flatMap(([n, tipo]) => {
+            const l = lugarPorNome(lugares, n);
+            return l ? [{ ponto: [l.lat, l.lng] as Ponto, nome: l.nome, tipo }] : [];
+          })
         : [],
     [rota, lugares],
   );
@@ -252,9 +256,9 @@ export function RotaScreen() {
       >
         <View style={s.topo}>
           <Pressable onPress={voltar} hitSlop={8} style={s.voltar} accessibilityRole="button" accessibilityLabel="Voltar">
-            <Ionicons name="arrow-back" size={22} color={colors.primaryText} />
+            <Ionicons name="arrow-back" size={22} color={colors.primary} />
           </Pressable>
-          <Txt variant="title" color={colors.primaryText} style={{ flex: 1 }} numberOfLines={1}>
+          <Txt variant="title" color={colors.primary} style={{ flex: 1 }} numberOfLines={1}>
             {rota ? `${rota.a} ⇄ ${rota.b}` : 'Rota'}
           </Txt>
         </View>

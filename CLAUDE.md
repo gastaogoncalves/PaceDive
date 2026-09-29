@@ -198,6 +198,29 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   cresce dele até o cabeçalho (560 ms, SAIDA, nativo), histórico entra
   260 ms depois; voltar encolhe até o card.
 
+**Endereço e mapa dos caminhos (2.39.0, pedido do dono):**
+- **Busca de endereço** nos Lugares ("fatec mogi das cruzes"): `GET
+  /api/lugares/buscar` (`lib/geocodificar.ts` + `geocodificar.test`) — sem
+  Google (chave/cartão): Photon (OSM, feito pra digitar) e Nominatim de
+  reserva, chamados SÓ pelo servidor. Resultado → mapinha pra conferir →
+  salva com `places.address`. "Usar onde estou agora" continua (GPS).
+- **Caminho gravado**: com GPS, toda medição grava o trajeto (arquivo
+  `trajeto.json`, não o cofre) via `juntarPonto`; ao salvar,
+  `trajetoParaSalvar` corta na chegada e simplifica (Douglas–Peucker 8 m,
+  `lib/trajeto.ts`). Vai em `timings.path` (jsonb); a lista não traz,
+  `GET /api/timings/trajetos?ids=` sim.
+- **Mapa** (`components/MapaDeTrajetos.tsx`, contas em `lib/mapa.ts` +
+  `mapa.test`): tiles da CARTO (**Voyager**, cara de Google Maps; escuro =
+  dark_all; CSP libera `*.basemaps.cartocdn.com`; crédito "© OpenStreetMap ·
+  CARTO" obrigatório) + SVG redesenhado só quando a vista muda (arrasto move
+  a camada inteira; +/− e "mostrar tudo"). **Mapa de calor**: passos grudam
+  no nó mais próximo (raio ~5 px, mín. 15 m), cada ligação conta 1 vez por
+  viagem → rua mais feita = mais escura/grossa, viagens repetidas = uma linha
+  só (pedido do dono). Tocar numa viagem do histórico pinta ela de laranja.
+  Início = bolinha vazada, fim = alfinete.
+- Título da RotaScreen usa `colors.primary` (igual aos cabeçalhos; o
+  `primaryText` ficou "outro tom de laranja" pro dono).
+
 ## Feriados (Calendário) e local (Perfil)
 
 Flag "Mostrar feriados" embaixo da grade do calendário; ligar sem local abre
@@ -494,7 +517,9 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    `CREATE TABLE IF NOT EXISTS places (id serial PRIMARY KEY, profile_id
    integer NOT NULL, name varchar(40) NOT NULL, lat double precision NOT
    NULL, lng double precision NOT NULL, radius integer NOT NULL DEFAULT 150,
-   created_at timestamp NOT NULL DEFAULT now());`
+   created_at timestamp NOT NULL DEFAULT now());` e mais:
+   `ALTER TABLE places ADD COLUMN IF NOT EXISTS address varchar(200);
+   ALTER TABLE timings ADD COLUMN IF NOT EXISTS path jsonb;`
    **Próximo APK** (`npm run apk`, no PC) — leva o **leitor do Nubank**, a
    **revelação do tema** (view-shot), o **GPS do Contador** (expo-location,
    expo-task-manager; escolher "Permitir o tempo todo")

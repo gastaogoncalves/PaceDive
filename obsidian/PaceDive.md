@@ -1,7 +1,7 @@
 ---
 tipo: projeto
 status: ativo
-versao: 2.38.0
+versao: 2.39.0
 atualizado: 2026-09-29
 tags: [projeto, pacedive, app]
 ---
@@ -18,7 +18,8 @@ calendário, rotina/treino, financeiro e notas**. Tem também app no relógio
 
 ## Onde está agora
 
-- **Versão 2.38.0**, publicada em 29/09/2026.
+- **Versão 2.39.0**, publicada em 29/09/2026.
+- **Lugares por endereço** (digitar "fatec mogi") e **mapa real** dos caminhos de cada rota (mais feito = mais escuro).
 - **Contador**: meio (moto, trem…), pontos marcados (Estação), editar
   medição; lugares salvos (Casa, Faculdade…), fecha sozinho ao chegar pelo
   GPS (precisa do APK novo) e cards de rota com ida e volta que abrem o
@@ -40,6 +41,7 @@ calendário, rotina/treino, financeiro e notas**. Tem também app no relógio
 - [ ] Mandar print de um Pix e de uma compra no débito
 - [ ] Colar no Neon o SQL da tabela `app_ratings` (Avaliar o app; está no `CLAUDE.md`)
 - [ ] Colar no Neon as colunas do Contador (`timings`: mode, segments) e a tabela `places` (lugares; tudo no `CLAUDE.md`, "O que falta")
+- [ ] Colar no Neon: `places.address` e `timings.path` (no `CLAUDE.md`)
 - [ ] No APK novo, dar a localização "Permitir o tempo todo" pro Contador fechar sozinho
 - [ ] Passar os valores dos gastos fixos (Claude Code, Wellhub Basic+, Spotify estudante, academia da namorada)
 
@@ -70,6 +72,7 @@ Ficaram de fora:
 
 ## Histórico recente
 
+- **2.39.0**: busca de endereço nos lugares, caminho gravado pelo GPS e mapa real com mapa de calor.
 - **2.38.0**: lugares, chegada automática pelo GPS, rotas de ida e volta, card que vira tela.
 - **2.37.0**: Contador com meio, pontos marcados e edição.
 - **2.36.0**: filtros deslizando, arrastar pra excluir, saldo rolando, gráfico crescendo, baixar resumo, avisos, força da senha, avaliar o app, Perfil em gaveta, sol/lua.
