@@ -336,8 +336,10 @@ Tudo em `Animated` com `useNativeDriver` (lição da gota), via OTA.
   instalado). A revelação circular do tema **já existe** (onda do dedo).
 - Deslizar pra excluir: o card **escorrega** e forma **uma peça só** com o
   vermelho (o dono não quer pílula separada), **os dois redondos**: o card
-  mantém a ponta redonda por cima do vermelho, e o vermelho (também redondo)
-  entra só 14 px por baixo dela — largura = quanto puxou + 14. Com o vermelho
+  mantém a ponta redonda por cima do vermelho, e o vermelho entra só 14 px
+  por baixo dela (largura = quanto puxou + 14), com a **ponta de trás reta**
+  (redondo só no fim) — senão o começo arredondado dele aparecia nos cantos
+  do card. Com o vermelho
   inteiro por baixo do card aparecia um fio vermelho nas bordas (a
   reclamação original).
 - **Tema = revelação de verdade — APROVADO pelo dono ("perfeito!!!")** (recusou a onda de cor chapada que
