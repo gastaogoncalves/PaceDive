@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
 import {
   Banner,
   Button,
@@ -36,7 +37,6 @@ import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert, ComandoDeTreino } from '../components';
 import { interpretarExercicio } from '../lib/comandoTreino';
 
-type Props = NativeStackScreenProps<RotinaStackParamList, 'Treino'>;
 
 // As divisões NÃO têm cor própria.
 //
@@ -46,7 +46,8 @@ type Props = NativeStackScreenProps<RotinaStackParamList, 'Treino'>;
 // vocabulário à toa. Qual divisão está aberta se lê pelo chip selecionado, que
 // agora é laranja cheio.
 
-export function TreinoScreen({ navigation }: Props) {
+export function TreinoScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RotinaStackParamList>>();
   const [novaDivisao, setNovaDivisao] = useState('');
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);

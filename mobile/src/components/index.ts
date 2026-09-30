@@ -46,3 +46,4 @@ export { SolLua } from './SolLua';
 export { MapaDeTrajetos } from './MapaDeTrajetos';
 export type { MarcadorNoMapa } from './MapaDeTrajetos';
 export { EscolherLugar } from './EscolherLugar';
+export { SubAbas, type SubAba } from './SubAbas';

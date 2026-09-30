@@ -1,14 +1,11 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import {
   Banner,
   Button,
   Card,
-  IconBadge,
   EmptyState,
   Input,
   Loading,
@@ -19,33 +16,16 @@ import {
 import { useResource } from '../data/useResource';
 import { apiIsConfigured, createHabit, deleteHabit, getHabits, updateHabit } from '../data/api';
 import type { Habit } from '../data/types';
-import { lerCronometro } from '../data/cronometroSalvo';
-import type { Cronometro } from '../lib/contador';
 import { radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { WEEKDAYS_FULL, WEEKDAYS_SHORT, todayISO, weekdayIndex } from '../lib/date';
-import type { RotinaStackParamList } from '../navigation/types';
 import { Alerta as Alert } from '../components';
 
-type Props = NativeStackScreenProps<RotinaStackParamList, 'RotinaHome'>;
-
-export function RotinaScreen({ navigation }: Props) {
+// Os hábitos da semana. Academia e Contador são subabas vizinhas (RotinaAbas).
+export function RotinaScreen() {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
 
-  // Um contador ligado aparece aqui mesmo com a tela dele fechada — é fácil
-  // esquecer que ele está rodando. Relido a cada volta pra esta aba.
-  const [contando, setContando] = useState<Cronometro | null>(null);
-
-  // O contador aparece sempre. Antes ele se escondia enquanto o servidor não
-  // respondia — e se escondeu do dono sem dizer por quê. Agora, se algo
-  // falhar (tabela faltando, rede), a própria tela do contador mostra o
-  // recado do servidor.
-  useFocusEffect(
-    useCallback(() => {
-      lerCronometro().then((c) => setContando(c && c.rodandoDesde !== null ? c : null));
-    }, []),
-  );
   const { data: habits, loading, refreshing, error, clearError, reload, mutate } = useResource(
     getHabits,
     [] as Habit[],
@@ -122,45 +102,12 @@ export function RotinaScreen({ navigation }: Props) {
         )}
       </Card>
 
-      <Card padded={false}>
-        <Pressable
-          style={({ pressed }) => [styles.treinoRow, pressed && { backgroundColor: colors.surfaceHigh }]}
-          onPress={() => navigation.navigate('Treino')}
-          accessibilityRole="button"
-          accessibilityLabel="Abrir treino da academia"
-        >
-          <IconBadge icon="barbell-outline" size={38} />
-          <View style={styles.flex}>
-            <Txt variant="bodyMedium">Treino</Txt>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
-        </Pressable>
-        <View style={styles.divisor} />
-        <Pressable
-          style={({ pressed }) => [styles.treinoRow, pressed && { backgroundColor: colors.surfaceHigh }]}
-          onPress={() => navigation.navigate('Contador')}
-          accessibilityRole="button"
-          accessibilityLabel="Abrir contador de tempo"
-        >
-          <IconBadge icon="stopwatch-outline" size={38} />
-          <View style={styles.flex}>
-            <Txt variant="bodyMedium">Contador</Txt>
-            <Txt variant="caption" color={contando ? colors.primaryText : colors.onSurfaceMuted}>
-              {contando
-                ? `Contando agora${contando.rotulo ? `: ${contando.rotulo}` : ''}`
-                : 'Quanto tempo leva ir a um lugar ou fazer algo'}
-            </Txt>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
-        </Pressable>
-      </Card>
-
       <SectionLabel>Semana</SectionLabel>
 
       {habits.length === 0 ? (
         <Card>
           <EmptyState
-            icon="barbell-outline"
+            icon="repeat-outline"
             title="Sua rotina está vazia"
             body="Adicione um hábito abaixo e marque em quais dias da semana ele acontece."
           />
@@ -251,12 +198,4 @@ const criarEstilos = (colors: Paleta) =>
   dayOn: { backgroundColor: colors.primary },
   dayHoje: { borderWidth: 1.5, borderColor: colors.primary },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
-  divisor: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant },
-  treinoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    minHeight: touch.min + 12,
-  },
 });

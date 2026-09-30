@@ -37,8 +37,8 @@ import {
   createInvestment,
 } from '../data/api';
 import type { Expense, ExpenseType, Income, Investment } from '../data/types';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useFocusEffect } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { FinanceiroStackParamList } from '../navigation/types';
 import { paraNumero, type CampoEdicao } from '../components';
 import { radius, spacing, useCores, useTema } from '../theme';
@@ -118,9 +118,13 @@ function trocarMesAnimado(setMes: (m: string) => void, mes: string) {
   setMes(mes);
 }
 
-type Props = NativeStackScreenProps<FinanceiroStackParamList, 'FinanceiroHome'>;
 
-export function FinanceiroScreen({ navigation }: Props) {
+
+// Duas subabas do Financeiro saem daqui (FinanceiroAbas): o MÊS (saldo,
+// evolução, entradas e gastos) e os INVESTIMENTOS (aplicações e patrimônio).
+export function FinanceiroScreen({ secao = 'mes' }: { secao?: 'mes' | 'investimentos' }) {
+  const navigation = useNavigation<NativeStackNavigationProp<FinanceiroStackParamList>>();
+  const doMes = secao === 'mes';
   const colors = useCores();
   const { valoresOcultos } = useTema();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
@@ -372,6 +376,8 @@ export function FinanceiroScreen({ navigation }: Props) {
           <Banner tone="warning" message="Dados de exemplo — configure EXPO_PUBLIC_API_URL no .env." />
         )}
         {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
+        {doMes && (
+          <>
         <NaoLidasDoBanco />
 
         {/* --------------------------------------------------- navegar mês */}
@@ -515,52 +521,11 @@ export function FinanceiroScreen({ navigation }: Props) {
           <Button label="Gasto" icon="add" onPress={() => setNovo('saida')} style={styles.flex} />
         </View>
 
-        {/* Mercado: a lista do que falta comprar e a leitura do cupom.
-            
-            Era um botão só, "Gasto pelo QR code", e a lista de compras morava
-            na aba Mais — duas metades da mesma compra em lugares diferentes.
-            O cupom continua fazendo o que fazia: lê o QR, busca os itens na
-            Receita e grava o gasto sem digitar valor nem nome da loja. */}
-        <Button
-          label="Mercado"
-          icon="basket-outline"
-          variant="secondary"
-          full
-          onPress={() => navigation.navigate('Mercado')}
-        />
+          </>
+        )}
 
-        <Card padded={false}>
-          <Pressable
-            style={({ pressed }) => [styles.patrimonioRow, pressed && { backgroundColor: colors.surfaceHigh }]}
-            onPress={() => navigation.navigate('Patrimonio')}
-            accessibilityRole="button"
-            accessibilityLabel="Abrir patrimônio"
-          >
-            <IconBadge icon="home" size={38} />
-            <View style={styles.flex}>
-              <Txt variant="bodyMedium">Patrimônio</Txt>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
-          </Pressable>
-
-          {/* Wishlist perdeu a aba "Mais" e veio pra cá, ao lado do
-              patrimônio: o que você tem e o que você quer ter são a mesma
-              conversa, e as duas são sobre dinheiro. */}
-          <View style={styles.divisorLinha} />
-          <Pressable
-            style={({ pressed }) => [styles.patrimonioRow, pressed && { backgroundColor: colors.surfaceHigh }]}
-            onPress={() => navigation.navigate('Wishlist')}
-            accessibilityRole="button"
-            accessibilityLabel="Abrir wishlist"
-          >
-            <IconBadge icon="bookmark" size={38} />
-            <View style={styles.flex}>
-              <Txt variant="bodyMedium">Wishlist</Txt>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
-          </Pressable>
-        </Card>
-
+        {!doMes && (
+          <>
         {/* ------------------------------------------------ investimentos */}
         <SectionLabel
           right={
@@ -636,6 +601,25 @@ export function FinanceiroScreen({ navigation }: Props) {
           ))}
         </Card>
 
+        <Card padded={false}>
+          <Pressable
+            style={({ pressed }) => [styles.patrimonioRow, pressed && { backgroundColor: colors.surfaceHigh }]}
+            onPress={() => navigation.navigate('Patrimonio')}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir patrimônio"
+          >
+            <IconBadge icon="home" size={38} />
+            <View style={styles.flex}>
+              <Txt variant="bodyMedium">Patrimônio</Txt>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
+          </Pressable>
+        </Card>
+          </>
+        )}
+
+        {doMes && (
+          <>
         {/* Um seletor só, pras duas listas: entradas e gastos ordenados de
             jeitos diferentes obrigariam a reler cada uma com uma regra. */}
         <View style={styles.ordem}>
@@ -762,6 +746,8 @@ export function FinanceiroScreen({ navigation }: Props) {
             </Card>
           </View>
         ))}
+          </>
+        )}
       </Screen>
       <BaixarResumo mes={mes} visivel={baixando} aoFechar={() => setBaixando(false)} />
 

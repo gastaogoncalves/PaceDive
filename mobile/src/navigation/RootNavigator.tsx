@@ -17,17 +17,11 @@ import { quandoOGpsVir } from '../data/localizacao';
 import { avisar } from '../components';
 import { formatarRelogio } from '../lib/contador';
 import { HojeScreen } from '../screens/HojeScreen';
-import { TarefasScreen } from '../screens/TarefasScreen';
-import { MercadoScreen } from '../screens/MercadoScreen';
-import { RotinaScreen } from '../screens/RotinaScreen';
-import { ContadorScreen } from '../screens/ContadorScreen';
+import { FinanceiroAbas, RotinaAbas, TarefasAbas } from '../screens/AbasInternas';
 import { LugaresScreen } from '../screens/LugaresScreen';
 import { RotaScreen } from '../screens/RotaScreen';
-import { TreinoScreen } from '../screens/TreinoScreen';
 import { BancoExerciciosScreen } from '../screens/BancoExerciciosScreen';
-import { FinanceiroScreen } from '../screens/FinanceiroScreen';
 import { PatrimonioScreen } from '../screens/PatrimonioScreen';
-import { CalendarioScreen } from '../screens/CalendarioScreen';
 import { ComprasScreen } from '../screens/ComprasScreen';
 import { LeitorNotaScreen } from '../screens/LeitorNotaScreen';
 import { GraficoScreen } from '../screens/GraficoScreen';
@@ -94,12 +88,7 @@ function TarefasNavigator() {
   const headerOptions = criarHeaderOptions(colors);
   return (
     <TarefasStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
-      <TarefasStack.Screen name="TarefasHome" component={TarefasScreen} options={{ title: 'Tarefas' }} />
-      <TarefasStack.Screen
-        name="Calendario"
-        component={CalendarioScreen}
-        options={{ title: 'Calendário' }}
-      />
+      <TarefasStack.Screen name="TarefasHome" component={TarefasAbas} options={{ title: 'Tarefas' }} />
     </TarefasStack.Navigator>
   );
 }
@@ -109,9 +98,7 @@ function RotinaNavigator() {
   const headerOptions = criarHeaderOptions(colors);
   return (
     <RotinaStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
-      <RotinaStack.Screen name="RotinaHome" component={RotinaScreen} options={{ title: 'Rotina' }} />
-      <RotinaStack.Screen name="Treino" component={TreinoScreen} options={{ title: 'Treino' }} />
-      <RotinaStack.Screen name="Contador" component={ContadorScreen} options={{ title: 'Contador' }} />
+      <RotinaStack.Screen name="RotinaHome" component={RotinaAbas} options={{ title: 'Rotina' }} />
       <RotinaStack.Screen name="Lugares" component={LugaresScreen} options={{ title: 'Seus lugares' }} />
       <RotinaStack.Screen
         name="BancoExercicios"
@@ -142,7 +129,7 @@ function FinanceiroNavigator() {
     >
       <FinanceiroStack.Screen
         name="FinanceiroHome"
-        component={FinanceiroScreen}
+        component={FinanceiroAbas}
         options={{ title: 'Financeiro' }}
       />
       <FinanceiroStack.Screen
@@ -150,7 +137,6 @@ function FinanceiroNavigator() {
         component={PatrimonioScreen}
         options={{ title: 'Patrimônio' }}
       />
-      <FinanceiroStack.Screen name="Mercado" component={MercadoScreen} options={{ title: 'Mercado' }} />
       <FinanceiroStack.Screen
         name="Compras"
         component={ComprasScreen}
@@ -174,7 +160,8 @@ function FinanceiroNavigator() {
 const ICONS: Record<keyof RootTabParamList, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
   Home: ['home', 'home-outline'],
   Tarefas: ['checkbox', 'checkbox-outline'],
-  Rotina: ['barbell', 'barbell-outline'],
+  // Rotina não é só academia (hábitos, academia, contador): o halter saiu.
+  Rotina: ['repeat', 'repeat-outline'],
   Financeiro: ['wallet', 'wallet-outline'],
   Notas: ['document-text', 'document-text-outline'],
 };

@@ -66,6 +66,18 @@ e forma:
   Google só pelo APK.
 - **Bottom tabs**: Tarefas · Rotina · Home · Financeiro · Notas. O calendário
   vive dentro de Tarefas; Mercado/Compras/nota fiscal dentro de Financeiro.
+- **Subabas (2.46.0, pedido do dono: "tudo no seu devido lugar")**: coisa
+  diferente não divide tela nem ícone. `components/SubAbas.tsx`: nomes no
+  topo com larguras iguais, tracinho laranja que desliza (igual ao da barra)
+  e a tela corre pro lado (só deslocamento, 360 ms, SAIDA, nativo — sem
+  esmaecer, por causa das sombras cinza); cada subaba monta na 1ª visita e
+  fica montada. Raízes em `screens/AbasInternas.tsx`: **Rotina** = Hábitos ·
+  Academia (TreinoScreen) · Contador (bolinha laranja se estiver rodando);
+  **Tarefas** = Tarefas · Calendário; **Financeiro** = Mês · Investimentos
+  (+ Patrimônio) · Compras (MercadoScreen: lista, cupom, wishlist).
+  `FinanceiroScreen secao`. Ícone da Rotina virou `repeat` (o halter dizia
+  "só academia"). Atalho pra uma subaba: `navigate('Rotina', { screen:
+  'RotinaHome', params: { aba: 'academia' } })`.
   Cada aba volta pra raiz ao sair dela (`popToTopOnBlur` — `unmountOnBlur` não
   existe mais no v7).
 - **Cor do app é do código, não do usuário.** O usuário só escolhe claro/escuro

@@ -12,26 +12,23 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 // formas. Prazo é tarefa com data, e ter um calendário numa aba separada
 // obrigava a lembrar em qual das duas você tinha anotado.
 export type TarefasStackParamList = {
-  TarefasHome: { filtro?: 'hoje' | 'atrasadas' } | undefined;
-  Calendario: undefined;
+  /** Subabas: Tarefas · Calendário. */
+  TarefasHome: { aba?: 'tarefas' | 'calendario' } | undefined;
 };
 
 // A aba Rotina virou stack: hábitos -> treino -> banco de exercícios.
 export type RotinaStackParamList = {
-  RotinaHome: undefined;
-  Treino: undefined;
-  /** Quanto tempo leva ir a um lugar ou fazer alguma coisa. */
-  Contador: undefined;
+  /** Subabas: Hábitos · Academia (treino) · Contador. */
+  RotinaHome: { aba?: 'habitos' | 'academia' | 'contador' } | undefined;
   /** Casa, Trabalho, Faculdade… (o Contador fecha a medição ao chegar). */
   Lugares: undefined;
   BancoExercicios: { day: import('../data/types').WorkoutDay };
 };
 
 export type FinanceiroStackParamList = {
-  FinanceiroHome: undefined;
+  /** Subabas: Mês · Investimentos · Compras (mercado e wishlist). */
+  FinanceiroHome: { aba?: 'mes' | 'investimentos' | 'compras' } | undefined;
   Patrimonio: undefined;
-  /** As duas pontas de uma compra: o que falta comprar e o cupom do que foi. */
-  Mercado: undefined;
   Compras: undefined;
   LeitorNota: undefined;
   /** O que você quer comprar — intenção de gasto, então mora no dinheiro. */
