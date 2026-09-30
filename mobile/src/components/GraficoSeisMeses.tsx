@@ -108,7 +108,7 @@ export function GraficoSeisMeses({
       <Pressable style={s.barras} onLongPress={() => setRodada((r) => r + 1)}>
         {dados.map((d, i) => {
           const fraca = d.previsto ? 0.2 : 0.38;
-          const ativo = d.mes === mesAtivo;
+          const ativo = d.mes === destaque;
           return (
             <Pressable
               key={d.mes}
@@ -136,13 +136,13 @@ export function GraficoSeisMeses({
                   },
                 ]}
               />
-              <Txt
-                variant="caption"
-                color={ativo ? colors.onSurface : colors.onSurfaceMuted}
-                style={ativo && s.mesAtivo}
-              >
+              <Txt variant="caption" color={ativo ? colors.onSurface : colors.onSurfaceMuted}>
                 {MES_CURTO[Number(d.mes.slice(5, 7)) - 1]}
               </Txt>
+              {/* Barrinha na cor do gráfico embaixo do mês em destaque (no
+                  lugar do sublinhado do texto, pedido do dono). Toda coluna
+                  reserva o espaço, pra os meses ficarem na mesma altura. */}
+              <Animated.View style={[s.marca, { backgroundColor: cor, opacity: forcas[i] }]} />
             </Pressable>
           );
         })}
@@ -155,10 +155,10 @@ const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
     caixa: { gap: spacing.md },
     chips: { flexDirection: 'row', gap: spacing.xs },
-    barras: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, height: ALTURA + 44 },
+    barras: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, height: ALTURA + 56 },
     coluna: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs, height: '100%' },
     barra: { width: '100%', maxWidth: 34, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 4, borderBottomRightRadius: 4 },
     // Mais largo que a coluna de propósito: o valor do mês não cabe nela.
     valor: { fontVariant: ['tabular-nums'], width: 120, textAlign: 'center' },
-    mesAtivo: { textDecorationLine: 'underline', textDecorationColor: colors.primary },
+    marca: { width: 18, height: 4, borderRadius: 2, marginTop: 3 },
   });

@@ -497,7 +497,8 @@ que tinham sido tiradas. `useReduzirMovimento` devolve sempre false.
   direta).
 - **Gráfico do Financeiro**: o destaque (barra forte + valor) é o **mês que
   você está vendo** (padrão: o atual), não mais o maior; muda de barra em
-  320 ms. **Saldo**: o `Odometro` é o ORIGINAL APROVADO — não mexer (2.42 trocou
+  320 ms; embaixo do nome desse mês, uma barrinha na cor do gráfico (4 px,
+  um pouco abaixo do texto — o sublinhado do texto saiu, 2.45.4). **Saldo**: o `Odometro` é o ORIGINAL APROVADO — não mexer (2.42 trocou
   por duas camadas cruzando cor e o dono perdeu a animação: "antes
   funcionava"). Spec do dono: cada dígito é uma coluna 0–9 que rola até o
   valor (950 ms, MOLA_SUAVE, 60 ms por dígito da esquerda pra direita);
