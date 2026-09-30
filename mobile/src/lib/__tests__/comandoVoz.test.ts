@@ -117,8 +117,7 @@ const NOME_MES_ONTEM = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho
 type Esperado = { tipo: 'gasto' | 'entrada'; desc: string; valor: number; fixo?: boolean; date?: string | null };
 const LIVRE: [string, Esperado][] = [
   ['hoje eu gastei r$ 8 comprando pão no supermercado', { tipo: 'gasto', desc: 'Pão no supermercado', valor: 8, date: HOJE }],
-  // Intenção futura não lança (decisão do dono na bateria de 01/10/2026).
-  ['Amanhã vou gastar r$ 15 em passagem', null as unknown as Esperado],
+  ['Amanhã vou gastar r$ 15 em passagem', { tipo: 'gasto', desc: 'Passagem', valor: 15, date: AMANHA }],
   ['tem um gasto fixo de r$ 40 todo mês para comprar leite para o meu filho', { tipo: 'gasto', desc: 'Leite para o meu filho', valor: 40, fixo: true }],
   ['Minha avó me deu r$ 40', { tipo: 'entrada', desc: 'Minha avó', valor: 40 }],
   ['meu sapato quebrou ficou em r$ 30 o conserto', { tipo: 'gasto', desc: 'Conserto de sapato', valor: 30 }],

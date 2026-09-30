@@ -22,7 +22,7 @@ export interface ItemEnriquecido extends ItemNota {
 }
 
 export function enriquecerItem(item: ItemNota): ItemEnriquecido {
-  const p = entenderProduto(item.descricao);
+  const p = entenderProduto(item.descricao, item.unidade);
   return {
     ...item,
     categoria: p.categoria,
@@ -74,6 +74,7 @@ export const paraComparavel = (i: ItemEnriquecido): ItemComparavel => ({
  */
 export const paraHistorico = (linha: {
   cluster: string | null;
+  unidade?: string | null;
   marca: string | null;
   precoBase: string | null;
   valorUnitario: string;
@@ -81,7 +82,7 @@ export const paraHistorico = (linha: {
   date: string;
   chave?: string | null;
 }): HistoricoItem | null => {
-  const p = entenderProduto(linha.descricao);
+  const p = entenderProduto(linha.descricao, linha.unidade);
   if (!p.cluster) return null;
   const precoBase = linha.precoBase === null ? null : Number(linha.precoBase);
   return {

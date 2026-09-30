@@ -100,6 +100,7 @@ async function compararComHistorico(
         precoBase: purchaseItems.precoBase,
         valorUnitario: purchaseItems.valorUnitario,
         descricao: purchaseItems.descricao,
+        unidade: purchaseItems.unidade,
         date: purchases.date,
         chave: purchases.chave,
       })

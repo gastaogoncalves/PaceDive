@@ -111,6 +111,16 @@ const MARCAS = [
   'WYDA', 'BOMPACK', 'BOMPA', 'ALTAC', 'CEPERA', 'CEPE', 'SALSAR', 'MAMMA',
   'NITA', 'FARINA', 'UNIAO', 'LEAO', 'MATTE LEAO', 'KLEENEX', 'BRILHEX',
   'SEARA', 'ITAIQUA', 'MEDFIO', 'BENTA', 'ASTECA', 'GOLD', 'FEST', 'UAU',
+  // Da lista de compras que o dono mandou (01/10/2026).
+  'MONSTER', 'RED BULL', 'TNT', 'BURN', 'NINHO', 'PIRAQUE', 'GALLO', 'ANDORINHA', 'COQUEIRO',
+  'GOMES COSTA', 'GOMES DA COSTA', 'LACTA', 'SNICKERS', 'GAROTO', 'HERSHEYS', 'HALLS', 'FINI',
+  'TRES CORAC', 'CABOCLO', 'LOR', 'NESCAFE', 'CISNE', 'CASTELO', 'BONARE', 'POMAROLA', 'MCCAIN',
+  'PULLMAN', 'WICKBOLD', 'VITARELLA', 'CATUPIRY', 'CRYSTAL', 'BONAFONT', 'MINALBA', 'MAGUARY',
+  'NAT ONE', 'NUTRINEC', 'PEDIGREE', 'WHISKAS', 'ROYAL CANIN', 'PREMIER', 'SPECIAL DOG', 'PIPICAT',
+  'VIVA VERDE', 'DENTASTIX', 'QBOA', 'CANDIDA', 'CIF', 'BOMBRIL', 'SCOTCH BRITE', 'LUX', 'FRANCIS',
+  'SENSODYNE', 'SUNDOWN', 'APOLO', 'BAND AID', 'KIKKOMAN', 'CARAVELAS', 'CORCOVADO', 'SNOB',
+  'BRILHANTE', 'SKOL BEATS', 'STELLA ARTOIS', 'KIT KAT', 'CENTRUM', 'NEOSALDINA', 'DORFLEX',
+  'OREO', 'NESTLE', 'KUAT', 'GUARANA ANT', 'LIMPOL', 'INTIMUS',
 ];
 
 // Quando a marca já diz o que é o produto e a descrição não tem palavra de
@@ -185,8 +195,256 @@ const VARIANTES = [
   'sem lactose', 'sem gluten', 'organico', 'branco', 'integral',
 ];
 
-export function entenderProduto(descricao: string): Produto {
-  const bruto = juntarPares(normalizar(descricao));
+// ------------------------------------------------------------ catálogo
+//
+// O leitor por "primeira palavra" não dá conta de nome de cupom de verdade:
+// "CARNE BOV PATINHO KG" e "CARNE BOV ALCATRA" viravam o mesmo produto (o
+// corte é o que muda o preço), "BEB MISTA SKOL BEATS" virava cerveja, "CREME
+// LEITE" e "CREME DENT" eram os dois "creme", e Coca, Fanta e Guaraná eram o
+// mesmo refrigerante. O catálogo abaixo diz o QUE é o produto e o que o
+// DIFERENCIA (sabor, corte, integral…), olhando a descrição inteira. A ordem
+// importa: o mais específico vem antes ("SACHE WHISKAS FRANGO" é sachê, não
+// frango). O que não casar aqui cai no leitor antigo, palavra a palavra.
+
+type Variantes = [RegExp, string][];
+interface Regra {
+  re: RegExp;
+  categoria: string | ((t: string) => string);
+  variantes?: Variantes;
+  /** Junta TODAS as variantes que casarem (sabor + zero), em vez da primeira. */
+  somar?: boolean;
+}
+
+const ZERO: [RegExp, string] = [/\b(ZERO|DIET|LIGHT|SEM ACUCAR|SEM F|S F)\b/, 'zero'];
+const SABOR: Variantes = [
+  [/\bUVA\b/, 'uva'], [/\bLARANJA\b/, 'laranja'], [/\bMARACUJA\b/, 'maracuja'], [/\bCAJU\b/, 'caju'],
+  [/\bPES(SEGO)?\b/, 'pessego'], [/\bMANGA\b/, 'manga'], [/\bLIMAO\b/, 'limao'], [/\bMOR(ANGO)?\b/, 'morango'],
+  [/\bABACAXI\b/, 'abacaxi'], [/\bGOIABA\b/, 'goiaba'],
+];
+const ESPECIE = (t: string) =>
+  /\b(WHISKAS|FRISKIES|GATO|GATOS|CAT|PIPICAT)\b/.test(t) ? 'gato' : 'cachorro';
+const CORTES: Variantes = [
+  [/\bMIOLO (DE )?ALCATRA\b|\bALCATRA\b/, 'alcatra'], [/\bPATINHO\b/, 'patinho'], [/\bCOXAO MOLE\b/, 'coxao mole'],
+  [/\bCOXAO DURO\b/, 'coxao duro'], [/\bCONTRA ?FILE\b/, 'contrafile'], [/\bPICANHA\b/, 'picanha'],
+  [/\bMAMINHA\b/, 'maminha'], [/\bFRALDINHA\b/, 'fraldinha'], [/\bACEM\b/, 'acem'], [/\bMUSCULO\b/, 'musculo'],
+  [/\bCOSTELA\b/, 'costela'], [/\bCUPIM\b/, 'cupim'], [/\bFILE MIGNON\b/, 'file mignon'], [/\bLAGARTO\b/, 'lagarto'],
+  [/\bMOIDA\b/, 'moida'],
+];
+
+const CATALOGO: Regra[] = [
+  // bebidas
+  { re: /\b(BEB MISTA|SKOL BEATS)\b/, categoria: 'bebida mista' },
+  { re: /\bBEB LACT/, categoria: 'bebida lactea', variantes: [[/\bCHOC/, 'chocolate'], ...SABOR] },
+  {
+    re: /\b(ENERG\w*|BEB ENERGETICA|MONSTER|MONST|RED BULL|TNT|BURN)\b/,
+    categoria: 'energetico',
+    variantes: [[/\b(ZERO|ULTRA|SEM F|S F|SEM ACUCAR)\b/, 'zero']],
+  },
+  { re: /\bAGUA TONICA\b/, categoria: 'agua tonica', variantes: [ZERO] },
+  { re: /\bAGUA SANIT/, categoria: 'agua sanitaria' },
+  { re: /\bAGUA\b/, categoria: 'agua', variantes: [[/\bCOM GAS\b|\bGASEIF/, 'com gas']] },
+  {
+    re: /^(REFR?|REFRIG|REFRI|REFRIGERANTE)\b|\b(COCA COLA|COCA|PEPSI|FANTA|SPRITE|SCHWEPPES|SUKITA|KUAT)\b/,
+    categoria: 'refrigerante',
+    somar: true,
+    variantes: [
+      [/\b(COCA|PEPSI|COLA)\b/, 'cola'], [/\b(GUARANA|KUAT)\b|\bANT\b/, 'guarana'],
+      [/\b(LARANJA|SUKITA)\b|\bFANTA\b(?!.*\bUVA\b)/, 'laranja'], [/\bUVA\b/, 'uva'],
+      [/\b(SPRITE|LIMAO)\b/, 'limao'], [/\b(SCHWEPPES|CITRUS)\b/, 'citrus'], ZERO, [/\bPEPSI BLACK\b/, 'zero'],
+    ],
+  },
+  {
+    re: /\b(CERVEJA|CERV|SKOL|BRAHMA|HEINEKEN|ITAIPAVA|AMSTEL|BUDWEISER|STELLA|PETRA)\b/,
+    categoria: 'cerveja',
+    variantes: [[/\bDUPLO MALTE\b/, 'duplo malte'], [/\b(ZERO|SEM ALCOOL)\b/, 'sem alcool']],
+  },
+  { re: /\bSUCO\b/, categoria: 'suco', somar: true, variantes: [...SABOR, ZERO] },
+  { re: /\bNECTAR\b/, categoria: 'nectar', variantes: SABOR },
+  // laticínios e compostos que a primeira palavra confundia
+  { re: /\bLEITE ?COND|\bLEITECONDENSADO\b/, categoria: 'leite condensado' },
+  { re: /\bCREME (DE )?LEITE\b|\bCR LEITE\b/, categoria: 'creme de leite' },
+  { re: /\bCREME DENT|\bCREMEDENTAL\b/, categoria: 'creme dental' },
+  { re: /\bESC(OVA)? DENT/, categoria: 'escova dental' },
+  { re: /\bFIO DENT/, categoria: 'fio dental' },
+  {
+    re: /\b(LEITE|LTE)\b/,
+    categoria: 'leite',
+    variantes: [
+      [/\b(DESL\w*|ZERO LACT\w*|SEM LACT\w*|S LACT\w*)\b/, 'sem lactose'], [/\bSEMI/, 'semidesnatado'],
+      [/\bDESN/, 'desnatado'], [/\b(INT|INTEGRAL)\b/, 'integral'],
+    ],
+  },
+  { re: /\bIOG/, categoria: 'iogurte', variantes: [[/\b(MOR|MORANGO)\b/, 'morango'], [/\b(INT|NATURAL)\b/, 'natural'], ...SABOR] },
+  { re: /\bREQ(UEIJAO)?\b/, categoria: 'requeijao' },
+  { re: /\b(MANTEIGA|MANT)\b/, categoria: 'manteiga', variantes: [[/\bSEM SAL\b/, 'sem sal']] },
+  { re: /\b(MARG|MARGARINA)\b/, categoria: 'margarina', variantes: [[/\bSEM SAL\b/, 'sem sal']] },
+  { re: /\bQUEIJO\b/, categoria: 'queijo', variantes: [[/\bMUSS/, 'mussarela'], [/\bPRATO\b/, 'prato'], [/\bPARM/, 'parmesao'], [/\bMINAS\b/, 'minas']] },
+  // pet (antes de carne/frango: "SACHE WHISKAS FRANGO" é sachê)
+  { re: /\bRACAO\b/, categoria: (t) => `racao ${ESPECIE(t)}`, variantes: [[/\bFILHOTE\b/, 'filhote']] },
+  { re: /\bSACHE\b/, categoria: (t) => `sache ${ESPECIE(t)}` },
+  { re: /\bAREIA\b/, categoria: 'areia para gato' },
+  { re: /\b(PETISCO|DENTASTIX|BIFINHO)\b/, categoria: (t) => `petisco ${ESPECIE(t)}` },
+  // prontos e congelados
+  { re: /\bLASANHA\b/, categoria: 'lasanha', variantes: [[/\bBOL/, 'bolonhesa'], [/\bFRANGO\b/, 'frango'], [/\bQUEIJO/, 'queijo']] },
+  { re: /\bPIZZA\b/, categoria: 'pizza', variantes: [[/\bCALAB/, 'calabresa'], [/\bMUSS/, 'mussarela'], [/\bFRANGO\b/, 'frango'], [/\bPORT/, 'portuguesa']] },
+  { re: /\bNUGGETS?\b/, categoria: 'nuggets' },
+  { re: /\bHAMB(URGUER)?\b/, categoria: 'hamburguer' },
+  { re: /\bBATATA (CONG|PALITO|PRE ?FRITA)/, categoria: 'batata congelada', variantes: [[/\bOND/, 'ondulada']] },
+  { re: /\b(LING|LINGUICA)\b/, categoria: 'linguica', variantes: [[/\bTOSC/, 'toscana'], [/\bCALAB/, 'calabresa']] },
+  // carnes
+  {
+    re: /\b(FRANGO|SOBRECOXA|SASSAMI)\b|^(COXA|PEITO)\b/,
+    categoria: 'frango',
+    variantes: [[/\bSOBRECOXA\b/, 'coxa e sobrecoxa'], [/\bPEITO\b/, 'peito'], [/\bCOXA\b/, 'coxa'], [/\bASA\b/, 'asa'], [/\bFILE\b/, 'file']],
+  },
+  { re: /\b(CARNE|BOV)\b|^(PATINHO|ALCATRA|MIOLO|PICANHA|MAMINHA|FRALDINHA|ACEM|MUSCULO|COSTELA|CUPIM|COXAO|CONTRA ?FILE)\b/, categoria: 'carne bovina', variantes: CORTES },
+  // padaria e mercearia
+  { re: /\bPAO (DE )?ALHO\b/, categoria: 'pao de alho' },
+  { re: /\bPAO FRANCES\b/, categoria: 'pao frances' },
+  { re: /\bPAO (HOT ?DOG|CACHORRO)/, categoria: 'pao de hot dog' },
+  { re: /\bBISNAGUINHA\b/, categoria: 'bisnaguinha' },
+  { re: /\bPAO (DE )?FORMA\b|\bPAO INTEGRAL\b/, categoria: 'pao de forma', variantes: [[/\bINTEGRAL\b/, 'integral']] },
+  { re: /\bTORRADA\b/, categoria: 'torrada' },
+  { re: /\bCROISS/, categoria: 'croissant' },
+  { re: /\bBOLO\b/, categoria: 'bolo', variantes: [[/\bCHOC/, 'chocolate'], [/\bCENOURA\b/, 'cenoura'], [/\bFUBA\b/, 'fuba']] },
+  {
+    re: /\b(BISC|BISCOITO|BOLACHA)\b/,
+    categoria: 'biscoito',
+    variantes: [
+      [/\bMAIZENA\b/, 'maizena'], [/\bCREAM ?CRACK/, 'cream cracker'], [/\bAGUA (E )?SAL\b/, 'agua e sal'],
+      [/\b(OREO|TRAKINAS|PASSATEMPO|NEGRESCO|RECH\w*)\b/, 'recheado'], [/\bWAFER\b/, 'wafer'],
+    ],
+  },
+  { re: /\b(MAC INST|MIOJO|LAMEN)\b|\bMAC\b.*\bNISSIN\b/, categoria: 'macarrao instantaneo' },
+  {
+    re: /\b(MAC|MACARRAO)\b/,
+    categoria: 'macarrao',
+    variantes: [[/\bESP(AG\w*)?\b/, 'espaguete'], [/\b(PARAFUSO|FUSILLI)\b/, 'parafuso'], [/\bPENNE\b/, 'penne'], [/\bNINHO\b/, 'ninho']],
+  },
+  { re: /\b(ARROZ|ARR)\b/, categoria: 'arroz', variantes: [[/\bPARBOIL/, 'parboilizado'], [/\b(INT|INTEGRAL)\b/, 'integral'], [/\bARBORIO\b/, 'arborio']] },
+  { re: /\b(FEIJ|FEIJAO)\b/, categoria: 'feijao', variantes: [[/\bCARIOCA\b/, 'carioca'], [/\bPRETO\b/, 'preto'], [/\bFRADINHO\b/, 'fradinho']] },
+  {
+    re: /\b(ACUC|ACUCAR|ACUCARREFINADO)\b/,
+    categoria: 'acucar',
+    variantes: [[/\bCRIST/, 'cristal'], [/\bREFIN|ACUCARREFINADO/, 'refinado'], [/\bMASCAVO\b/, 'mascavo'], [/\bDEMERARA\b/, 'demerara']],
+  },
+  { re: /\bSARDINHA\b/, categoria: 'sardinha' },
+  { re: /\bATUM\b/, categoria: 'atum', variantes: [[/\bRAL/, 'ralado'], [/\bSOLIDO\b/, 'solido']] },
+  { re: /\bAZEITONA\b/, categoria: 'azeitona', variantes: [[/\bSEM CAR/, 'sem caroco']] },
+  { re: /\bAZEITE\b/, categoria: 'azeite', variantes: [[/\bEV\b|EXTRA ?VIRGEM/, 'extra virgem']] },
+  { re: /\bOLEO\b/, categoria: 'oleo', variantes: [[/\b(SOJA|SOYA)\b/, 'soja'], [/\bMILHO\b/, 'milho'], [/\bGIRASSOL\b/, 'girassol'], [/\bCANOLA\b/, 'canola']] },
+  { re: /\bVINAGRE\b/, categoria: 'vinagre', variantes: [[/\bALCOOL\b/, 'alcool'], [/\bMACA\b/, 'maca'], [/\bVINHO\b/, 'vinho']] },
+  { re: /\bMOLHO TOM|\bEXTRATO TOM/, categoria: 'molho de tomate' },
+  { re: /\bSHOYU\b/, categoria: 'shoyu' },
+  { re: /\bMILHO\b/, categoria: 'milho verde' },
+  { re: /\bERVILHA\b/, categoria: 'ervilha' },
+  { re: /\bPALMITO\b/, categoria: 'palmito' },
+  { re: /\b(KETCHUP|CATCHUP)\b/, categoria: 'ketchup' },
+  { re: /\bMOSTARDA\b/, categoria: 'mostarda' },
+  { re: /\bMAIONESE\b/, categoria: 'maionese' },
+  {
+    re: /\b(CAFE|CAF|NESCAFE)\b/,
+    categoria: (t) => (/\b(NESCAFE|SOLUVEL)\b/.test(t) ? 'cafe soluvel' : 'cafe'),
+    variantes: [[/\bEXTRA ?F\w*\b|\bEXTRA\b/, 'extraforte'], [/\bINTENSO\b/, 'intenso'], [/\bTRAD\w*\b/, 'tradicional'], [/\bGOURMET\b/, 'gourmet']],
+  },
+  { re: /\bWHEY\b/, categoria: 'whey protein' },
+  // doces
+  { re: /\bBOMBOM\b/, categoria: 'bombom' },
+  { re: /\bBALA\b/, categoria: 'bala' },
+  { re: /\b(CHOC|CHOCOLATE|KIT KAT|SNICKERS)\b/, categoria: 'chocolate', variantes: [[/\bBRANCO\b/, 'branco'], [/\b(AMARGO|70)\b/, 'amargo']] },
+  { re: /\bPAST\b|\bPASTILHA/, categoria: 'pastilha' },
+  // higiene
+  { re: /\bPROT(ETOR)? SOL/, categoria: 'protetor solar' },
+  { re: /\bSHAMP/, categoria: 'shampoo' },
+  { re: /^COND\b|\bCONDICIONADOR\b/, categoria: 'condicionador' },
+  { re: /\bSABONETE\b/, categoria: 'sabonete', variantes: [[/\bLIQ/, 'liquido']] },
+  { re: /\b(DESOD|DESODORANTE)\b/, categoria: 'desodorante', variantes: [[/\b(MEN|MASC\w*)\b/, 'masculino'], [/\b(WOMEN|FEM\w*)\b/, 'feminino']] },
+  { re: /\bPAPELHIGIENICO\b|\bPAP(EL)? HIG/, categoria: 'papel higienico' },
+  { re: /\bPAP(EL)? TOALHA\b/, categoria: 'papel toalha' },
+  { re: /\bABS INT\b|\bABS\b.*\bINT\b/, categoria: 'absorvente interno' },
+  { re: /\b(ABS|ABSORVENTE)\b/, categoria: 'absorvente', variantes: [[/\bNOT/, 'noturno']] },
+  { re: /\bFRALDA\b/, categoria: 'fralda', variantes: [[/\bXXG\b/, 'xxg'], [/\bXG\b/, 'xg'], [/\bG\b/, 'g'], [/\bM\b/, 'm'], [/\bP\b/, 'p'], [/\bRN\b/, 'rn']] },
+  { re: /\bHASTES\b|\bCOTONETE\b/, categoria: 'hastes flexiveis' },
+  { re: /\bALGODAO\b/, categoria: 'algodao' },
+  { re: /\bCURATIVO\b|\bBAND AID\b/, categoria: 'curativo' },
+  // limpeza
+  { re: /\bSABAO\b|\bLAVA ROUPAS?\b/, categoria: 'sabao', variantes: [[/\bLIQ/, 'liquido'], [/\bPO\b/, 'po'], [/\bBARRA\b/, 'barra']] },
+  { re: /\b(AMAC|AMACIANTE)\b/, categoria: 'amaciante' },
+  { re: /\b(DET|DETERGENTE)\b/, categoria: 'detergente' },
+  { re: /\bDESINF/, categoria: 'desinfetante' },
+  { re: /\b(LIMP|LIMPADOR)\b/, categoria: 'limpador', variantes: [[/\bDESENG/, 'desengordurante'], [/\bCREMOSO\b/, 'cremoso'], [/\bMULTIUSO\b/, 'multiuso']] },
+  { re: /\bESPONJA\b/, categoria: 'esponja' },
+  { re: /\bSACO (DE )?LIXO\b/, categoria: 'saco de lixo' },
+  // farmácia: o nome do remédio é o produto; a dose, a variante
+  {
+    re: /\b(DIPIRONA|PARACETAMOL|IBUPROFENO|OMEPRAZOL|DORFLEX|NEOSALDINA|CENTRUM|LORATADINA|DICLOFENACO|AMOXICILINA|BUSCOPAN|TYLENOL|ENGOV)\b/,
+    categoria: (t) => /\b(DIPIRONA|PARACETAMOL|IBUPROFENO|OMEPRAZOL|DORFLEX|NEOSALDINA|CENTRUM|LORATADINA|DICLOFENACO|AMOXICILINA|BUSCOPAN|TYLENOL|ENGOV)\b/.exec(t)![1].toLowerCase(),
+  },
+  { re: /\bVIT(AMINA)? C\b/, categoria: 'vitamina c' },
+  { re: /\bSAL\b/, categoria: 'sal', variantes: [[/\bGROSSO\b/, 'grosso'], [/\bREFIN/, 'refinado']] },
+];
+
+function doCatalogo(t: string): { categoria: string; variante: string | null } | null {
+  // Vence a regra que casa MAIS CEDO no nome — no cupom, o tipo do produto
+  // vem primeiro: "CHOC HERSHEYS AO LEITE" é chocolate, "BISC MARILAN AGUA
+  // SAL" é biscoito. Empate: a que vem antes na lista (a mais específica).
+  let r: Regra | null = null;
+  let onde = Infinity;
+  for (const regra of CATALOGO) {
+    const m = regra.re.exec(t);
+    if (m && m.index < onde) {
+      r = regra;
+      onde = m.index;
+    }
+  }
+  if (r) {
+    const categoria = typeof r.categoria === 'function' ? r.categoria(t) : r.categoria;
+    const achadas = (r.variantes ?? []).filter(([re]) => re.test(t)).map(([, v]) => v);
+    const unicas = [...new Set(achadas)];
+    const variante = r.somar ? unicas.join(' ') || null : unicas[0] ?? null;
+    return { categoria, variante };
+  }
+  return null;
+}
+
+/**
+ * O cupom escreve do jeito que cabe: "BEB.ENERGETICA MONST", "S/GAS",
+ * "LT350", "C8", "20CPR". Aqui vira texto que as regras leem.
+ */
+function preparar(descricao: string): { texto: string; dose: string | null } {
+  let t = normalizar(descricao)
+    .replace(/([A-Z])\.(?=[A-Z])/g, '$1 ') // "BEB.ENERGETICA" → "BEB ENERGETICA"
+    .replace(/\.(\s|$)/g, '$1')
+    .replace(/\bS\/\s?/g, 'SEM ')
+    .replace(/\bC\/\s?/g, 'COM ')
+    .replace(/\+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Lata: "LT350", "LT 269" → 350ML.
+  t = t.replace(/\bLT\s?(\d{3})\b/g, '$1ML');
+  // Remédio: a dose ("500MG", "1G") é variante; o tamanho é a caixa ("20CPR").
+  let dose: string | null = null;
+  if (/\d+\s*(CPR|CP|COMP|CAPS|CAP|DRG)\b/.test(t)) {
+    const d = t.match(/\b(\d+(?:[.,]\d+)?)\s*(MG|MCG|G)\b/);
+    if (d) {
+      dose = `${d[1].replace(',', '.')}${d[2].toLowerCase()}`;
+      t = t.replace(d[0], ' ');
+    }
+    t = t.replace(/\b(\d+)\s*(CPR|CP|COMP|CAPS|CAP|DRG)\b/, '$1UN');
+  }
+  // Caixa com N: "ABS INT MEDIO C8", "HASTES MILI C 150".
+  t = t.replace(/\bC\s?(\d+)$/, '$1UN');
+  return { texto: t.replace(/\s+/g, ' ').trim(), dose };
+}
+
+/**
+ * `unidadeDaNota`: o "UN: KG" da nota. Item vendido por peso ("CARNE BOV
+ * ALCATRA", "PAO FRANCES KG") não tem tamanho no nome — o valor unitário já é
+ * o preço do quilo.
+ */
+export function entenderProduto(descricao: string, unidadeDaNota?: string | null): Produto {
+  const { texto: preparado, dose } = preparar(descricao);
+  const bruto = juntarPares(preparado);
 
   // A marca é a que aparece PRIMEIRO na descrição, e entre as que começam no
   // mesmo ponto vence a mais longa (pra "COCA COLA" ganhar de "COCA").
@@ -207,7 +465,11 @@ export function entenderProduto(descricao: string): Produto {
 
   const semMarca = marca ? bruto.replace(new RegExp(`(^|\\s)${marca}(\\s|$)`), ' ') : bruto;
 
-  const tam = extrairTamanho(semMarca);
+  let tam = extrairTamanho(semMarca);
+  // Vendido por peso: "KG" solto no nome, ou a nota diz KG.
+  if (!tam && (/\bKG\b/.test(semMarca) || /^KG$/i.test(unidadeDaNota ?? ''))) {
+    tam = { valor: 1, unidade: 'KG', resto: semMarca.replace(/\bKG\b/, ' ') };
+  }
   const semTamanho = tam ? tam.resto : semMarca;
 
   // Expande abreviação palavra a palavra. A primeira posição tem tabela
@@ -247,6 +509,23 @@ export function entenderProduto(descricao: string): Produto {
   const qualificadorFinal = !categoriaConhecida && daMarca ? (categoria ?? null) : qualificador;
 
   const base = tam ? paraBase(tam.valor, tam.unidade) : null;
+
+  // O catálogo, quando reconhece, manda: categoria e variante certas.
+  const doCat = doCatalogo(bruto);
+  if (doCat) {
+    const variante = [doCat.variante, dose].filter(Boolean).join(' ') || null;
+    return {
+      descricaoOriginal: descricao,
+      categoria: doCat.categoria,
+      marca: marca ? marca.toLowerCase() : null,
+      variante,
+      qualificador: null,
+      tamanho: tam ? { valor: tam.valor, unidade: tam.unidade.toLowerCase() } : null,
+      quantidadeBase: base ? base.qtd : null,
+      unidadeBase: base ? base.base : null,
+      cluster: [doCat.categoria, '', variante ?? '', base?.base ?? ''].join('|'),
+    };
+  }
 
   // A chave ignora a MARCA (é o que queremos comparar) e também o TAMANHO.
   //

@@ -47,10 +47,12 @@ if (!caro) falhas++;
 console.log(`${caro ? 'OK  ' : 'ERRO'} a embalagem pequena sai mais cara por litro, como esperado`);
 
 console.log('\n--- marcas nao devem separar o grupo ---');
-const clusters = ['REF COCA COLA 2L', 'REF PEPSI 2L', 'REFRIG GUARANA 2L'].map(d => entenderProduto(d).cluster);
-const iguais = new Set(clusters).size === 1;
+// Coca e Pepsi são o mesmo produto (cola) de marcas diferentes; guaraná é
+// outro sabor e fica em outro grupo (lista de compras do dono, 01/10/2026).
+const clusters = ['REF COCA COLA 2L', 'REF PEPSI 2L'].map(d => entenderProduto(d).cluster);
+const iguais = new Set(clusters).size === 1 && entenderProduto('REFRIG GUARANA 2L').cluster !== clusters[0];
 if (!iguais) falhas++;
-console.log(`${iguais ? 'OK  ' : 'ERRO'} tres refrigerantes 2L no mesmo grupo: ${clusters[0]}`);
+console.log(`${iguais ? 'OK  ' : 'ERRO'} coca e pepsi no mesmo grupo, guarana em outro: ${clusters[0]}`);
 
 console.log('\n--- integral e desnatado NAO podem se misturar ---');
 const int = entenderProduto('LEITE ITALAC INTEGRAL 1L').cluster;

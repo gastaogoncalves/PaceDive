@@ -274,7 +274,7 @@ voz('I completo', [
 ]);
 voz('I variações', [
   ['fiz um investimento de 1000 em CDB', I(1000, 'CDB')],
-  // Decisão: intenção futura ("quero", "vou") não lança nada.
+  // Vontade ("quero") e investimento futuro ("vou investir") não lançam.
   ['quero investir 1000 em CDB', null],
   ['aplica 500 no CDB', I(500, 'CDB')],
   ['aplicar 2 mil na poupança', I(2000, 'Poupança')],
@@ -433,9 +433,15 @@ voz('V', [
 ]);
 
 // ============================================================ 25. NÃO FAZ NADA
+// Gasto planejado LANÇA (o dono planeja gastos assim), com a data pra frente.
+voz('Planejado', [
+  ['vou gastar 100 no mercado amanhã', G(100, 'Mercado', { date: AMANHA })],
+  ['acho que vou gastar 100', G(100, 'Gasto')],
+  ['vou pagar 80 no dentista sexta', G(80, 'Dentista', { date: proximo(5) })],
+  ['amanhã vou gastar 15 em passagem', G(15, 'Passagem', { date: AMANHA })],
+  ['vou receber 500 de freela dia 20', E(500, 'Freela', { date: diaFuturo(20) })],
+]);
 voz('Nada', [
-  ['vou gastar 100 no mercado amanhã', null],
-  ['acho que vou gastar 100', null],
   ['quero comprar um tênis', null],
   ['vou comprar um tênis amanhã', null],
   ['vou pagar o boleto amanhã', null],

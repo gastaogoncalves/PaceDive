@@ -157,9 +157,10 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   categoria, frase→categoria, Nubank, nota fiscal) — rodam no `npm test`.
   Frase nova que falhar no celular = acrescentar ali primeiro. Decisões:
   **uma operação por frase** (gasto+entrada/investimento juntos, ou dois
-  valores com dois lugares → "não entendi"); **intenção futura não lança**
-  ("vou gastar", "quero investir" → nada; isso inverteu o antigo "amanhã vou
-  gastar"); "preciso/tenho que" = tarefa; frase que começa com verbo no
+  valores com dois lugares → "não entendi"); **gasto planejado LANÇA**
+  ("vou gastar 100 no mercado amanhã", "vou pagar 80 sexta" → data pra
+  FRENTE; o dono planeja gastos — voltou atrás em 01/10), mas vontade não
+  ("quero comprar", "vou investir" → nada); "preciso/tenho que" = tarefa; frase que começa com verbo no
   infinitivo e sem valor = tarefa ("pagar o boleto sexta", "tirar o lixo");
   "tenho <x> <quando>" = compromisso; "dentista às 14" sem verbo = nada;
   **nota guarda o texto como foi dito** (acento, pontuação; `nota()` usa o
@@ -175,6 +176,19 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   errada tolerada ("mercdo", "carrefur"). Nubank: compra
   cancelada/recusada/não aprovada = ignorar, "R$ 50" sem centavos, "no
   cartão final". **Sem lookbehind `(?<` nas regex do app** (motor do celular).
+- **Produtos da nota fiscal (2.48.1)**: `api/src/lib/produto.ts` tem um
+  CATÁLOGO (antes do leitor antigo, palavra a palavra) que diz o QUE é o
+  produto e o que o diferencia — corte de carne, sabor/zero do refrigerante,
+  integral/desnatado/sem lactose, arroz parboilizado, feijão carioca/preto,
+  ração cão/gato e filhote, dose de remédio… Vence a regra que casa MAIS CEDO
+  no nome ("CHOC HERSHEYS AO LEITE" = chocolate). Coca e Pepsi = mesmo grupo
+  (cola); guaraná é outro. `preparar()` lê "BEB.ENERGETICA", "S/GAS",
+  "LT350", "C8", "20CPR". Vendido por peso: "KG" solto no nome ou `UN: KG`
+  da nota (`entenderProduto(desc, unidade)`) = preço do quilo. Item sem
+  tamanho no nome fica fora da comparação de preço. A lista real do dono
+  (271 itens) está em `api/src/lib/__tests__/produtosDoDono.txt` e roda na
+  bateria. O agrupamento é recalculado na leitura — corrigir o catálogo
+  conserta o histórico.
 - Data de lançamento (voz e "Outro dia" no Novo gasto): `extrairDataPassada`
   em `lib/comandoVoz.ts` olha **pra trás** ("dia 25", "sexta", "25/09" = o
   mais recente) e sai da frase **antes** do valor — o 25 de "dia 25/09" já

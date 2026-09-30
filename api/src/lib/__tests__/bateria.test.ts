@@ -6,6 +6,8 @@ import { classificar, type Categoria } from '../classificador';
 import { lerNotificacao } from '../notificacaoBanco';
 import { entenderProduto } from '../produto';
 import { interpretar } from '../../../../mobile/src/lib/comandoVoz';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 
 let falhas = 0;
 let total = 0;
@@ -130,6 +132,59 @@ for (const d of MESMO_LEITE) confere('produto', d, entenderProduto(d).cluster, L
 confere('produto', 'LEITE ITALAC DESN 1L (outro grupo)', entenderProduto('LEITE ITALAC DESN 1L').cluster === LEITE_INTEGRAL, false);
 confere('produto', 'LEITE ITALAC INT 1L CX 12', entenderProduto('LEITE ITALAC INT 1L CX 12').cluster, LEITE_INTEGRAL);
 confere('produto', 'BISC MARILAN x PIRAQUE MAIZENA 350G', entenderProduto('BISC MARILAN MAIZENA 350G').cluster, entenderProduto('BISC PIRAQUE MAIZENA 350G').cluster);
+// A lista de compras que o dono mandou (01/10/2026): todo item reconhecido, e
+// os grupos certos — mesma coisa de marcas diferentes junta, coisa diferente
+// separa (corte de carne, sabor, integral/desnatado, cão/gato…).
+const LISTA = readFileSync(join(__dirname, 'produtosDoDono.txt'), 'utf8').split('\n').filter(Boolean);
+for (const d of LISTA) confere('produto (lista)', d, entenderProduto(d).categoria !== null, true);
+const grupo = (d: string, un?: string) => entenderProduto(d, un).cluster;
+const JUNTOS: string[][] = [
+  ['LEITE ITALAC INT 1L', 'LEITE UHT INT PIRACANJUBA 1L', 'LEITE ITALAC INT TP 1L', 'LEITE ITALAC UHT INT 1L'],
+  ['LEITE PIRACANJUBA DESL 1L', 'LEITE ZERO LACT ITALAC 1L'],
+  ['REFR COCA COLA PET 2L', 'REFR PEPSI PET 2L'],
+  ['REFR COCA ZERO PET 2L', 'REFR PEPSI BLACK 2L'],
+  ['ENERG MONSTER 473ML', 'ENERG MONST 473ML', 'MONSTER ENERGY 473ML', 'ENERG TNT ORIG 269ML', 'ENERG RED BULL 250ML'],
+  // Sem tamanho no nome ("BEB.MISTA SKOL BEATS") não entra: sem os ml, não há preço por litro.
+  ['BEB MISTA SKOL BEATS 269ML', 'BEB SKOL BEATS LT269'],
+  ['ARROZ CAMIL AGULH T1 5KG', 'ARROZ TIO JOAO AGULH T1 5KG', 'ARROZ PRATO FINO T1 5KG', 'ARROZ CAMIL 1KG'],
+  ['ARROZ TIO JOAO PARBOIL 5KG', 'ARROZ CAMIL PARBOIL T1 5KG'],
+  ['FEIJAO CAMIL CARIOCA 1KG', 'FEIJAO KICALDO CARIOCA 1KG', 'FEIJAO BROTO LEGAL CARIOCA 1KG'],
+  ['CAFE PILAO TRAD 500G', 'CAFE TRES CORAC TRAD 500G', 'CAFE CABOCLO TRAD 500G'],
+  ['BISC MARILAN MAIZENA 350G', 'BISC PIRAQUE MAIZENA 350G', 'BISC BAUDUCCO MAIZENA 350G'],
+  ['BISC PIRAQUE CREAM CRACK 350G', 'BISC MARILAN CREAM CRACK 350G', 'BISC VITARELLA CREAM CRACK 350G'],
+  ['MAC ESP ADRIA 500G', 'MAC GALO ESPAGUETE 500G', 'MAC PIRAQUE ESPAG 500G'],
+  ['PIZZA SADIA CALAB 460G', 'PIZZA SEARA CALAB 460G'],
+  ['RACAO PEDIGREE AD 2,7KG', 'RACAO ROYAL CANIN MINI AD 2,5KG', 'RACAO SPECIAL DOG AD 10,1KG'],
+  ['DIPIRONA 500MG 20CPR', 'DIPIRONA 500MG 20CPR'],
+  ['DESOD REXONA MEN 150ML', 'DESOD NIVEA MEN 150ML', 'DESOD DOVE MEN 150ML'],
+  ['CARNE BOV ALCATRA|KG', 'MIOLO ALCATRA|KG'],
+  ['CARNE BOV PATINHO KG', 'PATINHO BOV KG'],
+];
+for (const g of JUNTOS) {
+  const [a, ...resto] = g.map((d) => d.split('|'));
+  for (const b of resto) confere('produto (mesmo grupo)', `${a[0]} = ${b[0]}`, grupo(b[0], b[1]), grupo(a[0], a[1]));
+}
+const SEPARADOS: [string, string][] = [
+  ['CARNE BOV PATINHO KG', 'CARNE BOV CONTRA FILE'], ['CARNE BOV ALCATRA', 'CARNE BOV COXAO MOLE'],
+  ['REFR COCA COLA PET 2L', 'REFR GUARANA ANT PET 2L'], ['REFR COCA COLA PET 2L', 'REFR COCA ZERO PET 2L'],
+  ['REFR FANTA LARANJA 2L', 'REFR SPRITE ZERO 2L'], ['CREME LEITE NESTLE 200G', 'CREME DENT COLG TOTAL 90G'],
+  ['BEB MISTA SKOL BEATS 269ML', 'CERVEJA SKOL LT350'], ['LEITE ITALAC INT 1L', 'LEITE UHT DESN ITALAC 1L'],
+  ['LEITE ITALAC INT 1L', 'LEITE COND ITALAC 395G'], ['FEIJAO CAMIL CARIOCA 1KG', 'FEIJAO CAMIL PRETO 1KG'],
+  ['RACAO PEDIGREE AD 2,7KG', 'RACAO WHISKAS AD 1KG'], ['RACAO PEDIGREE AD 2,7KG', 'RACAO PEDIGREE FILHOTE 3KG'],
+  ['BISC OREO ORIG 90G', 'BISC MARILAN MAIZENA 350G'], ['AGUA CRYSTAL 500ML', 'AGUA CRYSTAL C/GAS 500ML'],
+  ['AGUA CRYSTAL 500ML', 'AGUA SANIT QBOA 1L'], ['AGUA CRYSTAL 500ML', 'AGUA TONICA ANTARCTICA 350ML'],
+  ['DESOD REXONA MEN 150ML', 'DESOD REXONA WOMEN 150ML'], ['QUEIJO MUSS KG', 'QUEIJO PRATO KG'],
+  ['LING TOSC SADIA KG', 'LING CALAB SEARA 400G'], ['CHOC HERSHEYS AO LEITE 92G', 'LEITE ITALAC INT 1L'],
+  ['BISC MARILAN AGUA SAL 350G', 'AGUA MINALBA 500ML'], ['CAFE NESCAFE GOLD 100G', 'CAFE PILAO TRAD 500G'],
+  ['DIPIRONA 500MG 20CPR', 'PARACETAMOL 750MG 20CP'],
+];
+for (const [a, b] of SEPARADOS) confere('produto (grupos diferentes)', `${a} ≠ ${b}`, grupo(a) === grupo(b), false);
+// Vendido por peso: o preço do quilo vira o preço por kg.
+confere('produto (peso)', 'CARNE BOV ALCATRA (UN: KG)', entenderProduto('CARNE BOV ALCATRA', 'KG').quantidadeBase, 1);
+confere('produto (peso)', 'PAO FRANCES KG', entenderProduto('PAO FRANCES KG').unidadeBase, 'kg');
+confere('produto (caixa)', 'DIPIRONA 500MG 20CPR', entenderProduto('DIPIRONA 500MG 20CPR').quantidadeBase, 20);
+confere('produto (lata)', 'CERVEJA SKOL LT350', entenderProduto('CERVEJA SKOL LT350').quantidadeBase, 0.35);
+
 console.log('\n--- produtos ---');
 for (const d of ['LEITE ITALAC INT 1L', 'LEITE ITALAC INT 1L CX 12', 'LEITE ITALAC DESN 1L', 'LEITE NINHO INT 1L', 'BISC MARILAN MAIZENA 350G',
   'BISC PIRAQUE MAIZENA 350G', 'REFR COCA COLA 2L', 'REFR GUARANA ANT 2L', 'ARROZ TIO JOAO 5KG', 'FEIJAO CAMIL CARIOCA 1KG',

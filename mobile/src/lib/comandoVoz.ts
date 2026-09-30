@@ -496,7 +496,7 @@ function interpretarRemocao(texto: string, falado: string): Intencao | null {
 const SINAL_DE_MOEDA = /(r\$|\breais\b|\breal\b|\bcontos?\b|\bpila\b|\bpor mes\b|\bao mes\b|\btodo mes\b|\btodos os meses\b|\bassinatura\b|\bassinei\b|\bmensalidade\b|\bmensalmente\b)/;
 
 const VERBO_DE_GANHO =
-  /\b(recebi|recebo|ganhei|ganho|me deu|me deram|me pagou|me pagaram|me mandou|me mandaram|me transferiu|me transferiram|me passou|me passaram|me devolveu|caiu|entrou|rendeu|vendi|vendemos|reembolso|depositou|depositaram|depositado)\b/g;
+  /\b(recebi|recebo|receber|ganhei|ganho|ganhar|me deu|me deram|me pagou|me pagaram|me mandou|me mandaram|me transferiu|me transferiram|me passou|me passaram|me devolveu|caiu|entrou|rendeu|vendi|vendemos|reembolso|depositou|depositaram|depositado)\b/g;
 
 // "deu" é gasto ("deu 23 o lanche"), mas "me deu" é ganho. Por isso os verbos
 // de gasto são procurados DEPOIS de tirar os de ganho da frase — senão "minha
@@ -506,10 +506,14 @@ const VERBO_DE_GASTO =
 
 const FIXO = /\b(fixo|fixa|todo mes|todos os meses|mensal|mensalmente|mensalidade|assinatura|assinei|por mes|ao mes)\b/;
 
-// Intenção, não fato: "vou gastar", "quero investir", "acho que vou pagar".
-// Não lança nada (decisão do dono na bateria de 01/10/2026).
+// Vontade não é plano: "quero comprar", "queria investir", "vou investir" não
+// lançam nada. Já "vou gastar 100 no mercado amanhã" LANÇA — o dono planeja
+// gastos assim (voltou atrás na decisão de 01/10/2026).
 const FUTURO =
-  /\b(vou|vamos|vai|quero|queria|pretendo|irei|preciso|tenho que)\s+(gastar|pagar|comprar|receber|ganhar|investir|aplicar|vender|depositar|transferir|colocar)\b/;
+  /\b(quero|queria)\s+(gastar|pagar|comprar|receber|ganhar|investir|aplicar|vender|depositar|transferir|colocar)\b|\b(vou|vamos|vai|pretendo|irei)\s+(investir|aplicar|colocar)\b/;
+
+/** Gasto planejado: a data dita olha PRA FRENTE ("vou pagar 100 sexta"). */
+const PLANEJADO = /\b(vou|vamos|vai|pretendo|irei)\s+(gastar|pagar|comprar|receber|ganhar|vender)\b/;
 
 // O que é contexto e não é o nome do lançamento. A ordem importa: as
 // expressões de várias palavras saem antes das de uma, senão "me deu" perderia
@@ -746,8 +750,9 @@ function lerDinheiro(frase: string, falado: string, dica: 'gasto' | 'entrada' | 
     .replace(/\s+/g, ' ')
     .trim();
 
-  // A data sai primeiro: o número dela não pode virar valor.
-  const { date, resto: semData } = extrairDataPassada(texto);
+  // A data sai primeiro: o número dela não pode virar valor. Lançamento olha
+  // pra trás ("sexta" = a última); gasto planejado, pra frente.
+  const { date, resto: semData } = PLANEJADO.test(texto) ? extrairData(texto) : extrairDataPassada(texto);
   texto = semData;
   if (variosValores(texto)) return null;
 
