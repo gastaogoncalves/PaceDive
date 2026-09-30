@@ -5,6 +5,7 @@ import { PALETA_CLARA, PALETA_ESCURA } from './paletas';
 import { radius } from './spacing';
 import { SolLua } from '../components/SolLua';
 import { ENTRA_E_SAI } from '../lib/movimento';
+import { revelarNaWeb } from './revelarNaWeb';
 
 // A troca de tema.
 //
@@ -20,7 +21,9 @@ import { ENTRA_E_SAI } from '../lib/movimento';
 // contra-escalada pra ficar parada). No fim, a tela de verdade já está igual
 // à foto, e a cobertura sai.
 //
-// Sem a peça nativa (APK antigo, site do iPhone): as cores do app andam do
+// No site, o navegador faz o mesmo círculo (revelarNaWeb.web.ts).
+//
+// Sem a peça nativa (APK antigo) nem o recurso do navegador: as cores do app andam do
 // tema velho pro novo (TemaProvider `misturarAte`), sem cobrir nada — a onda
 // antiga, que pintava a tela inteira, foi recusada pelo dono.
 
@@ -60,7 +63,7 @@ const esperarQuadro = () => new Promise<void>((r) => requestAnimationFrame(() =>
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export function TransicaoDeTema() {
-  const { revelacao, cobrir, terminar, misturarAte } = useTema();
+  const { revelacao, cobrir, terminar, misturarAte, atualizar } = useTema();
   const { width, height } = useWindowDimensions();
 
   const circulo = useRef(new Animated.Value(ENTRADA[0])).current;
@@ -87,6 +90,15 @@ export function TransicaoDeTema() {
       return;
     }
     let vivo = true;
+
+    // No site: o círculo pelo próprio navegador.
+    const naWeb = revelarNaWeb(() => atualizar({ theme: revelacao.tema }), revelacao.x, revelacao.y, raio, REVELACAO_MS);
+    if (naWeb) {
+      naWeb.then(() => vivo && terminar());
+      return () => {
+        vivo = false;
+      };
+    }
 
     // Sem a peça que fotografa a tela: as CORES andam (TemaProvider
     // `misturarAte`) — nada é coberto, textos e elementos ficam no lugar.
@@ -124,7 +136,7 @@ export function TransicaoDeTema() {
     return () => {
       vivo = false;
     };
-  }, [revelacao, circulo, cobrir, terminar, misturarAte]);
+  }, [revelacao, circulo, cobrir, terminar, misturarAte]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A foto nova carregou: o círculo cresce.
   useEffect(() => {

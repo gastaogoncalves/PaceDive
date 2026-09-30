@@ -16,7 +16,6 @@ import { processarGps } from '../data/medicaoAutomatica';
 import { quandoOGpsVir } from '../data/localizacao';
 import { avisar } from '../components';
 import { formatarRelogio } from '../lib/contador';
-import { SAIDA } from '../lib/movimento';
 import { HojeScreen } from '../screens/HojeScreen';
 import { TarefasScreen } from '../screens/TarefasScreen';
 import { MercadoScreen } from '../screens/MercadoScreen';
@@ -270,21 +269,11 @@ function Abas() {
           // Sem o círculo cinza do Android ao tocar na aba (pedido do dono): o
           // tracinho laranja e a troca de tela já dizem que tocou.
           tabBarButton: (props) => <PlatformPressable {...props} android_ripple={{ color: 'transparent' }} pressOpacity={1} />,
-          // Trocar de aba ANIMA (pedido do dono: nada instantâneo): a tela que
-          // sai desliza 40 px pro lado de onde veio a nova e some; a nova
-          // entra do outro lado. 320 ms, curva de saída do app, motor nativo.
-          animation: 'shift',
-          transitionSpec: { animation: 'timing', config: { duration: 320, easing: SAIDA } },
-          sceneStyleInterpolator: ({ current }) => ({
-            sceneStyle: {
-              // A que sai some antes (até 60% do caminho) — sem as duas
-              // telas sobrepostas no meio, como um fantasma.
-              opacity: current.progress.interpolate({ inputRange: [-1, -0.6, 0, 0.6, 1], outputRange: [0, 0, 1, 0, 0] }),
-              transform: [
-                { translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-40, 0, 40] }) },
-              ],
-            },
-          }),
+          // A tela troca na hora; quem anda é o tracinho laranja da barra (o
+          // que o dono pediu). Deslizar/esmaecer a tela inteira fazia, no
+          // Android, as sombras dos cartões virarem blocos cinza por um
+          // instante ("tilt") — por isso saiu.
+          animation: 'none',
           // Indicador ACIMA do ícone, não em volta: a pílula envolvendo o
           // ícone o cobria e ficava pesada.
           tabBarIcon: ({ color, size, focused }) => {

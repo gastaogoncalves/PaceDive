@@ -482,11 +482,11 @@ que tinham sido tiradas. `useReduzirMovimento` devolve sempre false.
   APK**): foto da raiz (`registrarRaizDoApp` no App), troca por baixo, foto
   nova dentro de um círculo escalado com a imagem contra-escalada. O módulo
   só é carregado se a peça nativa existir (importar sem ela derruba o app);
-  APK antigo e site ficam com a onda antiga.
-- **Troca de aba (2.42.0, pedido do dono: "nada instantâneo")**: bottom
-  tabs com `animation: 'shift'` + interpolador próprio (40 px, 320 ms,
-  SAIDA; a tela que sai some até 60% do caminho — sem "fantasma" das duas
-  sobrepostas). **O tracinho laranja DESLIZA de uma aba pra outra** (era o
+  APK antigo fica com a mistura de cores (`misturarAte`). **Site (2.45.3)**:
+  mesmo círculo pelo navegador (View Transitions, `theme/revelarNaWeb.web.ts`).
+- **Troca de aba**: a TELA troca na hora (`animation: 'none'`, 2.45.3 — o
+  `shift` com opacidade fazia as sombras dos cartões virarem blocos cinza
+  no Android, o "tilt" que o dono reclamou; não voltar). **O tracinho laranja DESLIZA de uma aba pra outra** (era o
   que o dono queria: "a linha de selecionar passar para outro elemento"):
   `components/IndicadorDaAba.tsx` — cada aba tem um `LugarDoTracinho`
   invisível que mede onde fica; `BarraComTracinho` (em volta da barra)
