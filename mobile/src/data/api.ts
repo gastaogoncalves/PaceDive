@@ -1243,6 +1243,20 @@ export async function salvarAvaliacao(estrelas: number, comentario: string): Pro
 }
 
 // -------------------------------------------------------------------- lugares
+// Sem categoria: gastos e produtos das notas que ficaram sem categoria, com a
+// sugestão das regras de hoje; o POST classifica o que já dá (só preenche).
+export interface SemCategoria {
+  gastos: { id: number; desc: string; valor: number; date: string; sugestao: string | null }[];
+  produtos: { descricao: string; vezes: number; sugestao: string | null }[];
+}
+export async function getSemCategoria(): Promise<SemCategoria> {
+  if (!apiIsConfigured) return { gastos: [], produtos: [] };
+  return request<SemCategoria>('/api/financeiro/sem-categoria');
+}
+export async function classificarSemCategoria(): Promise<{ gastos: number; produtos: number }> {
+  return request('/api/financeiro/sem-categoria', { method: 'POST', body: '{}' });
+}
+
 // Casa, Trabalho, Faculdade… (o Contador fecha a medição sozinho ao chegar).
 
 export async function getLugares(): Promise<Lugar[]> {

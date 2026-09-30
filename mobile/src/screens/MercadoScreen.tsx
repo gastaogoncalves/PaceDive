@@ -12,7 +12,7 @@ import type { FinanceiroStackParamList } from '../navigation/types';
 // Subaba Compras do Financeiro: as duas pontas de uma compra de mercado (o
 // que falta comprar e o cupom do que foi comprado) e o que você quer comprar.
 const OPCOES: {
-  route: 'Compras' | 'LeitorNota' | 'Wishlist';
+  route: 'Compras' | 'LeitorNota' | 'Wishlist' | 'SemCategoria';
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
 }[][] = [
@@ -21,8 +21,9 @@ const OPCOES: {
     { route: 'LeitorNota', label: 'Ler cupom fiscal', icon: 'qr-code-outline' },
   ],
   [{ route: 'Wishlist', label: 'Wishlist', icon: 'bookmark-outline' }],
+  [{ route: 'SemCategoria', label: 'Sem categoria', icon: 'pricetags-outline' }],
 ];
-const TITULOS = ['Mercado', 'Desejos'];
+const TITULOS = ['Mercado', 'Desejos', 'Organizar'];
 
 export function MercadoScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<FinanceiroStackParamList>>();

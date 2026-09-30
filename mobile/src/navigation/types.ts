@@ -35,6 +35,8 @@ export type FinanceiroStackParamList = {
   Wishlist: undefined;
   /** Gráfico em tela cheia, com o detalhe por dia e por categoria. */
   Grafico: { mes?: string } | undefined;
+  /** Gastos e produtos sem categoria: o que dá pra classificar e o que falta mapear. */
+  SemCategoria: undefined;
 };
 
 // O Perfil fica ACIMA das abas, não dentro de uma.

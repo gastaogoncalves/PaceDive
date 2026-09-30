@@ -25,6 +25,13 @@ export interface Produto {
   unidadeBase: 'L' | 'kg' | 'un' | null;
   /** categoria+variante+tamanho, sem marca. null quando não reconheço. */
   cluster: string | null;
+  /**
+   * Se o leitor SABE o que é. Sem saber, a "categoria" é só a primeira
+   * palavra do nome ("XPTO 123" → "xpto") — serve pra agrupar o mesmo item
+   * consigo mesmo, mas é um produto sem categoria de verdade (vai pro
+   * relatório "Sem categoria").
+   */
+  reconhecido: boolean;
 }
 
 // Abreviações de cupom. Sem isso "REF" nunca vira refrigerante.
@@ -524,6 +531,7 @@ export function entenderProduto(descricao: string, unidadeDaNota?: string | null
       quantidadeBase: base ? base.qtd : null,
       unidadeBase: base ? base.base : null,
       cluster: [doCat.categoria, '', variante ?? '', base?.base ?? ''].join('|'),
+      reconhecido: true,
     };
   }
 
@@ -551,6 +559,7 @@ export function entenderProduto(descricao: string, unidadeDaNota?: string | null
     quantidadeBase: base ? base.qtd : null,
     unidadeBase: base ? base.base : null,
     cluster,
+    reconhecido: !!categoriaFinal && (categoriaConhecida || !!daMarca),
   };
 }
 

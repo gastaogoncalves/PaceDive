@@ -136,7 +136,7 @@ confere('produto', 'BISC MARILAN x PIRAQUE MAIZENA 350G', entenderProduto('BISC 
 // os grupos certos — mesma coisa de marcas diferentes junta, coisa diferente
 // separa (corte de carne, sabor, integral/desnatado, cão/gato…).
 const LISTA = readFileSync(join(__dirname, 'produtosDoDono.txt'), 'utf8').split('\n').filter(Boolean);
-for (const d of LISTA) confere('produto (lista)', d, entenderProduto(d).categoria !== null, true);
+for (const d of LISTA) confere('produto (lista)', d, entenderProduto(d).reconhecido, true);
 const grupo = (d: string, un?: string) => entenderProduto(d, un).cluster;
 const JUNTOS: string[][] = [
   ['LEITE ITALAC INT 1L', 'LEITE UHT INT PIRACANJUBA 1L', 'LEITE ITALAC INT TP 1L', 'LEITE ITALAC UHT INT 1L'],

@@ -189,6 +189,16 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   (271 itens) está em `api/src/lib/__tests__/produtosDoDono.txt` e roda na
   bateria. O agrupamento é recalculado na leitura — corrigir o catálogo
   conserta o histórico.
+- **Sem categoria (2.49.0, pedido do dono)**: Financeiro → Compras →
+  Organizar → "Sem categoria" (`SemCategoriaScreen`, FinanceiroStack).
+  `GET /api/financeiro/sem-categoria` lista gastos com `category` nula e
+  produtos das notas que o leitor não reconhece (`Produto.reconhecido`: sem
+  catálogo/abreviação/marca, a "categoria" era só a 1ª palavra do nome), com
+  a sugestão das regras de hoje (`lib/semCategoria.ts` + teste). `POST`
+  classifica: gasto só PREENCHE categoria vazia (a escolhida nunca muda);
+  produto regrava categoria/marca/cluster (são derivados do nome). O que
+  continua sem saber sai em tabela ("Compartilhar os que faltam") pro dono
+  mandar e o mapa ser escrito no classificador/catálogo.
 - Data de lançamento (voz e "Outro dia" no Novo gasto): `extrairDataPassada`
   em `lib/comandoVoz.ts` olha **pra trás** ("dia 25", "sexta", "25/09" = o
   mais recente) e sai da frase **antes** do valor — o 25 de "dia 25/09" já

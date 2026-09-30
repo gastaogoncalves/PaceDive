@@ -18,6 +18,7 @@ import { getCategorias, getExpenses, getResumoMensal } from '../data/api';
 import type { Expense } from '../data/types';
 import { useResource } from '../data/useResource';
 import { money } from '../lib/date';
+import { ROTULO_CATEGORIA } from '../lib/categoriasDeGasto';
 import { spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import type { FinanceiroStackParamList } from '../navigation/types';
@@ -26,20 +27,6 @@ type Props = NativeStackScreenProps<FinanceiroStackParamList, 'Grafico'>;
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-const ROTULO_CATEGORIA: Record<string, string> = {
-  alimentacao: 'Restaurante',
-  mercado: 'Mercado',
-  transporte: 'Transporte',
-  saude: 'Saúde',
-  educacao: 'Educação',
-  assinatura: 'Assinaturas',
-  lazer: 'Lazer',
-  casa: 'Casa',
-  vestuario: 'Vestuário',
-  academia: 'Academia',
-  servicos: 'Serviços',
-  outros: 'Sem categoria',
-};
 
 type Aba = 'dia' | 'categoria' | 'mes';
 
