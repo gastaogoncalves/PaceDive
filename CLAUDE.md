@@ -444,7 +444,10 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
 - **Troca de aba (2.42.0, pedido do dono: "nada instantâneo")**: bottom
   tabs com `animation: 'shift'` + interpolador próprio (40 px, 320 ms,
   SAIDA; a tela que sai some até 60% do caminho — sem "fantasma" das duas
-  sobrepostas). O tracinho laranja da aba cresce com mola (`MarcaDaAba`).
+  sobrepostas). O tracinho laranja da aba cresce com mola (`MarcaDaAba`). Sem o
+  círculo cinza do Android ao tocar (`tabBarButton` = `PlatformPressable`
+  com ripple transparente; `@react-navigation/elements` virou dependência
+  direta).
 - **Gráfico do Financeiro**: o destaque (barra forte + valor) é o **mês que
   você está vendo** (padrão: o atual), não mais o maior; muda de barra em
   320 ms. **Saldo**: a cor anda junto com os dígitos — o `Odometro` desenha
@@ -461,6 +464,13 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
 - **Fora**: cartão que vira tela (shared element; Reanimated não instalado).
 
 ## Buscar atualização (Perfil)
+
+**Atualização automática (2.42.3):** o `ON_LOAD` baixa a versão nova mas só
+a usa quando o app abre DO ZERO — e o Android quase nunca fecha o app, então
+o dono ficava versões atrás ("não vejo a animação"). `data/atualizacaoAutomatica.ts`
+(ligado no App): ao abrir e ao voltar pro app (máx. a cada 10 min) procura e
+baixa; baixou, recarrega quando o app vai pro FUNDO — na volta já é a nova.
+Nunca recarrega na frente do dono. Web: nada (recarregar a página basta).
 
 O manifesto OTA leva `extra.pacedive = { versao, bytes: {hash: tamanho} }`
 (`api/src/app/api/updates/manifest`). O app soma só os arquivos que ainda não

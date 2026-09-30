@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -17,6 +17,7 @@ import { Avisos, ConviteBiometria, Dialogos } from './src/components';
 import { AuthProvider, useAuth } from './src/data/AuthContext';
 import { PALETA_CLARA, TemaProvider, TransicaoDeTema, useCores } from './src/theme';
 import { registrarRaizDoApp } from './src/theme/TransicaoDeTema';
+import { ligarAtualizacaoAutomatica } from './src/data/atualizacaoAutomatica';
 
 
 export default function App() {
@@ -29,6 +30,10 @@ export default function App() {
     Manrope_500Medium,
     Manrope_700Bold,
   });
+
+  // Versão nova (OTA) entra quando você sai do app e volta — sem precisar
+  // fechar de verdade (data/atualizacaoAutomatica.ts).
+  useEffect(() => ligarAtualizacaoAutomatica(), []);
 
   // Se a fonte falhar, segue com a do sistema em vez de travar o app numa tela vazia.
   // Antes das fontes, ainda não há tema carregado: vale o padrão, que é o

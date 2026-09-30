@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme, Theme } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { PlatformPressable } from '@react-navigation/elements';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Animated, AppState, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -257,6 +258,9 @@ function Abas() {
           // parou. É também mais barato que o antigo: volta a pilha ao topo
           // sem desmontar a tela, então não refaz as buscas ao sair.
           popToTopOnBlur: true,
+          // Sem o círculo cinza do Android ao tocar na aba (pedido do dono): o
+          // tracinho laranja e a troca de tela já dizem que tocou.
+          tabBarButton: (props) => <PlatformPressable {...props} android_ripple={{ color: 'transparent' }} pressOpacity={1} />,
           // Trocar de aba ANIMA (pedido do dono: nada instantâneo): a tela que
           // sai desliza 40 px pro lado de onde veio a nova e some; a nova
           // entra do outro lado. 320 ms, curva de saída do app, motor nativo.
