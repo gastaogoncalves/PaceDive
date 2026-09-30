@@ -444,7 +444,12 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
 - **Troca de aba (2.42.0, pedido do dono: "nada instantâneo")**: bottom
   tabs com `animation: 'shift'` + interpolador próprio (40 px, 320 ms,
   SAIDA; a tela que sai some até 60% do caminho — sem "fantasma" das duas
-  sobrepostas). O tracinho laranja da aba cresce com mola (`MarcaDaAba`). Sem o
+  sobrepostas). **O tracinho laranja DESLIZA de uma aba pra outra** (era o
+  que o dono queria: "a linha de selecionar passar para outro elemento"):
+  `components/IndicadorDaAba.tsx` — cada aba tem um `LugarDoTracinho`
+  invisível que mede onde fica; `BarraComTracinho` (em volta da barra)
+  desenha UM tracinho e o leva até a aba ativa (380 ms, SAIDA, estica 2,2×
+  no meio), motor nativo. Sem o
   círculo cinza do Android ao tocar (`tabBarButton` = `PlatformPressable`
   com ripple transparente; `@react-navigation/elements` virou dependência
   direta).

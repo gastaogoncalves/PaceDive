@@ -1,12 +1,13 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme, Theme } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { PlatformPressable } from '@react-navigation/elements';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Animated, AppState, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AvatarPerfil, GotaNaBarra, OlhoDosValores } from '../components';
+import { BarraComTracinho, LugarDoTracinho } from '../components/IndicadorDaAba';
 import { chegouDoBanco, ouvirLeitor } from '../data/leitorBanco';
 import { limparCache } from '../data/api';
 import { avisarNaBarra } from '../data/avisoNaBarra';
@@ -15,7 +16,7 @@ import { processarGps } from '../data/medicaoAutomatica';
 import { quandoOGpsVir } from '../data/localizacao';
 import { avisar } from '../components';
 import { formatarRelogio } from '../lib/contador';
-import { MOLA, SAIDA } from '../lib/movimento';
+import { SAIDA } from '../lib/movimento';
 import { HojeScreen } from '../screens/HojeScreen';
 import { TarefasScreen } from '../screens/TarefasScreen';
 import { MercadoScreen } from '../screens/MercadoScreen';
@@ -228,10 +229,10 @@ function Abas() {
     <Tab.Navigator
         initialRouteName="Home"
         tabBar={(props) => (
-          <View>
+          <BarraComTracinho ativa={props.state.routes[props.state.index].name} cor={colors.primary}>
             <BottomTabBar {...props} />
             <GotaNaBarra />
-          </View>
+          </BarraComTracinho>
         )}
         screenOptions={({ route }) => ({
           ...headerOptions,
@@ -282,7 +283,9 @@ function Abas() {
             const [active, inactive] = ICONS[route.name];
             return (
               <View style={estilosTab.item}>
-                <MarcaDaAba ativa={focused} estilo={[estilosTab.marca, estilosTab.marcaAtiva]} />
+                {/* O tracinho em si é UM só, desenhado pela barra, que desliza
+                    até aqui (components/IndicadorDaAba.tsx). */}
+                <LugarDoTracinho nome={route.name} />
                 <Ionicons name={focused ? active : inactive} size={size - 2} color={color} />
               </View>
             );
@@ -362,28 +365,7 @@ export function RootNavigator() {
   );
 }
 
-/**
- * O tracinho laranja em cima do ícone da aba ativa: cresce do meio pra fora
- * (mola) ao entrar e encolhe ao sair, em vez de aparecer/sumir de uma vez.
- */
-function MarcaDaAba({ ativa, estilo }: { ativa: boolean; estilo: object[] }) {
-  const v = useRef(new Animated.Value(ativa ? 1 : 0)).current;
-  useEffect(() => {
-    Animated.timing(v, {
-      toValue: ativa ? 1 : 0,
-      duration: ativa ? 420 : 200,
-      easing: ativa ? MOLA : SAIDA,
-      useNativeDriver: true,
-    }).start();
-  }, [ativa, v]);
-  return <Animated.View style={[...estilo, { opacity: v, transform: [{ scaleX: v }] }]} />;
-}
-
 const criarEstilosTab = (colors: Paleta) =>
   StyleSheet.create({
   item: { alignItems: 'center', gap: 5 },
-  // barra fina no topo do item; invisível quando a aba não está ativa, mas
-  // ocupando o mesmo espaço, pra o ícone não pular ao trocar de aba
-  marca: { width: 22, height: 3, borderRadius: 2, backgroundColor: 'transparent' },
-  marcaAtiva: { backgroundColor: colors.primary },
 });
