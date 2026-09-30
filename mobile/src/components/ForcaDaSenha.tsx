@@ -25,7 +25,11 @@ export const REGRAS_DA_SENHA: { rotulo: string; ok: (s: string) => boolean }[] =
 ];
 const NOMES = ['', 'Senha fraca', 'Senha razoável', 'Senha boa', 'Senha forte'];
 
-export function ForcaDaSenha({ senha, nome }: { senha: string; nome?: string | null }) {
+/**
+ * `espaco`: distância do campo de senha até a barra — o dono pediu o MESMO
+ * espaço que fica entre a barra e o que vem embaixo (cada tela passa o seu).
+ */
+export function ForcaDaSenha({ senha, nome, espaco = spacing.md }: { senha: string; nome?: string | null; espaco?: number }) {
   const colors = useCores();
   const s = useMemo(() => criarEstilos(colors), [colors]);
   const cumpridas = REGRAS_DA_SENHA.map((r) => r.ok(senha));
@@ -61,7 +65,7 @@ export function ForcaDaSenha({ senha, nome }: { senha: string; nome?: string | n
   });
 
   return (
-    <View style={s.caixa}>
+    <View style={[s.caixa, { marginTop: espaco }]}>
       <View style={s.barra}>
         {segmentos.map((v, i) => (
           <View key={i} style={s.trilho}>
@@ -105,7 +109,7 @@ export function ForcaDaSenha({ senha, nome }: { senha: string; nome?: string | n
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
-    caixa: { gap: spacing.sm, marginTop: spacing.xs },
+    caixa: { gap: spacing.sm },
     barra: { flexDirection: 'row', gap: 6 },
     trilho: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.surfaceHighest, overflow: 'hidden' },
     cheio: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 3 },

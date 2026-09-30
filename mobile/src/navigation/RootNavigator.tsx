@@ -258,17 +258,17 @@ function Abas() {
           // sem desmontar a tela, então não refaz as buscas ao sair.
           popToTopOnBlur: true,
           // Trocar de aba ANIMA (pedido do dono: nada instantâneo): a tela que
-          // sai desliza 24 px pro lado de onde veio a nova e some; a nova
-          // entra do outro lado. 280 ms, curva de saída do app, motor nativo.
+          // sai desliza 40 px pro lado de onde veio a nova e some; a nova
+          // entra do outro lado. 320 ms, curva de saída do app, motor nativo.
           animation: 'shift',
-          transitionSpec: { animation: 'timing', config: { duration: 280, easing: SAIDA } },
+          transitionSpec: { animation: 'timing', config: { duration: 320, easing: SAIDA } },
           sceneStyleInterpolator: ({ current }) => ({
             sceneStyle: {
               // A que sai some antes (até 60% do caminho) — sem as duas
               // telas sobrepostas no meio, como um fantasma.
               opacity: current.progress.interpolate({ inputRange: [-1, -0.6, 0, 0.6, 1], outputRange: [0, 0, 1, 0, 0] }),
               transform: [
-                { translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-24, 0, 24] }) },
+                { translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-40, 0, 40] }) },
               ],
             },
           }),

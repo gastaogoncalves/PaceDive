@@ -441,14 +441,22 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
   só é carregado se a peça nativa existir (importar sem ela derruba o app);
   APK antigo e site ficam com a onda antiga.
 - **Troca de aba (2.42.0, pedido do dono: "nada instantâneo")**: bottom
-  tabs com `animation: 'shift'` + interpolador próprio (24 px, 280 ms,
+  tabs com `animation: 'shift'` + interpolador próprio (40 px, 320 ms,
   SAIDA; a tela que sai some até 60% do caminho — sem "fantasma" das duas
   sobrepostas). O tracinho laranja da aba cresce com mola (`MarcaDaAba`).
 - **Gráfico do Financeiro**: o destaque (barra forte + valor) é o **mês que
   você está vendo** (padrão: o atual), não mais o maior; muda de barra em
   320 ms. **Saldo**: a cor anda junto com os dígitos — o `Odometro` desenha
   o número duas vezes (cor de antes embaixo, nova em cima com opacidade
-  nativa), vermelho → verde sem corte.
+  nativa), vermelho → verde sem corte. A de antes some ANTES da nova
+  aparecer (sobrepor vermelho e verde dá MARROM). Ao abrir a aba (`rodada`,
+  `useFocusEffect`), os dígitos rolam do zero e a cor vem do vermelho
+  (positivo) ou do neutro (negativo) em 1 s, ENTRA_E_SAI.
+- `ForcaDaSenha` tem `espaco`: distância do campo = distância até o que vem
+  embaixo (pedido do dono). Erro de rede ("fetch failed: java.net.
+  UnknownHost…") vira "Sem conexão…" (`ehFalhaDeRede` olha o texto, não o
+  tipo; `textoDoErro` no useResource) e GET que falha por rede tenta de novo
+  1 vez após 800 ms (POST não, pra não lançar em dobro).
 - **Fora**: cartão que vira tela (shared element; Reanimated não instalado).
 
 ## Buscar atualização (Perfil)

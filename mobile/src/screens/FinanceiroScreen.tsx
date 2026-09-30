@@ -124,6 +124,9 @@ export function FinanceiroScreen({ navigation }: Props) {
   const { valoresOcultos } = useTema();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [mes, setMes] = useState(mesAtual());
+  // Cada vez que a aba aparece o saldo rola de novo (Odometro `rodada`).
+  const [rodadaDoSaldo, setRodadaDoSaldo] = useState(0);
+  useFocusEffect(useCallback(() => setRodadaDoSaldo((r) => r + 1), []));
 
   // Guarda o que já foi carregado de cada mês. Voltar pra um mês visitado fica
   // instantâneo: os números aparecem do cache e a rede só confirma depois.
@@ -386,6 +389,10 @@ export function FinanceiroScreen({ navigation }: Props) {
             cor={valoresOcultos ? colors.onSurface : negativo ? colors.danger : colors.success}
             corSubiu={colors.success}
             corCaiu={colors.danger}
+            // Abrir a aba: os dígitos rolam do zero e a cor anda junto —
+            // saldo positivo vem do vermelho pro verde (pedido do dono).
+            rodada={valoresOcultos ? undefined : rodadaDoSaldo}
+            corDePartida={negativo ? colors.onSurfaceMuted : colors.danger}
           />
 
           <View style={styles.fluxo}>

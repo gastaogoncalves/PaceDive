@@ -168,7 +168,7 @@ export function LoginScreen() {
               onSubmitEditing={enviar}
               returnKeyType="go"
             />
-            {criando && <ForcaDaSenha senha={senha} nome={nome} />}
+            {criando && <ForcaDaSenha senha={senha} nome={nome} espaco={spacing.xl} />}
 
             <View style={{ height: spacing.xl }} />
             <Button

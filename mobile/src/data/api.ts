@@ -30,7 +30,7 @@ import { tokenAtual } from './session';
 import { avisarNaBarra, type AbaDaBarra } from './avisoNaBarra';
 import { API_KEY, API_URL, apiIsConfigured } from './endereco';
 import type { Registro } from '../lib/contador';
-import { comoFrase, ehFalhaDeRede, mensagemDeErro, recadoDoServidor } from '../lib/mensagemDeErro';
+import { SEM_CONEXAO, comoFrase, ehFalhaDeRede, mensagemDeErro, recadoDoServidor } from '../lib/mensagemDeErro';
 import type { Lugar } from '../lib/lugares';
 import {
   mockEvents,
@@ -94,6 +94,20 @@ export async function precarregar(): Promise<void> {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  // Leitura que falhou por rede (Wi-Fi piscando, DNS que não respondeu — o
+  // print do dono) tenta mais uma vez, 800 ms depois, antes de mostrar erro.
+  // Só GET: repetir um POST poderia lançar o gasto duas vezes.
+  try {
+    return await requestUmaVez<T>(path, options);
+  } catch (e) {
+    const metodo = (options.method ?? 'GET').toUpperCase();
+    if (metodo !== 'GET' || !(e instanceof Error) || e.message !== SEM_CONEXAO) throw e;
+    await new Promise((r) => setTimeout(r, 800));
+    return requestUmaVez<T>(path, options);
+  }
+}
+
+async function requestUmaVez<T>(path: string, options: RequestInit = {}): Promise<T> {
   const metodo = (options.method ?? 'GET').toUpperCase();
 
   if (metodo === 'GET') {
@@ -170,7 +184,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     if (e instanceof Error && e.name === 'AbortError') {
       throw new Error('O servidor demorou demais pra responder. Confira a internet e tente de novo.');
     }
-    if (ehFalhaDeRede(e)) throw new Error('Sem conexão com o servidor. Confira a internet e tente de novo.');
+    if (ehFalhaDeRede(e)) throw new Error(SEM_CONEXAO);
     throw e;
   } finally {
     clearTimeout(timeout);

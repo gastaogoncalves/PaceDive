@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { textoDoErro } from '../lib/mensagemDeErro';
 import { limparCache } from './api';
 
 interface Resource<T> {
@@ -60,7 +61,7 @@ export function useResource<T>(fetcher: () => Promise<T>, initial: T): Resource<
         setError(null);
       } catch (e) {
         if (meu !== corrida.current) return; // falha de busca abandonada: não é erro do usuário
-        setError(e instanceof Error ? e.message : 'Não consegui carregar os dados.');
+        setError(textoDoErro(e, 'Não consegui carregar os dados.'));
       } finally {
         if (meu === corrida.current) {
           isRefresh ? setRefreshing(false) : setLoading(false);
@@ -84,7 +85,7 @@ export function useResource<T>(fetcher: () => Promise<T>, initial: T): Resource<
         setError(null);
       } catch (e) {
         setData(snapshot); // desfaz
-        setError(e instanceof Error ? e.message : 'Não consegui salvar. Tente de novo.');
+        setError(textoDoErro(e, 'Não consegui salvar. Tente de novo.'));
       }
     },
     [setData],

@@ -83,7 +83,28 @@ export function mensagemDeErro(status: number, corpo: string): string {
   return 'Não deu certo. Tente de novo.';
 }
 
-/** Falha antes de ter resposta (sem internet, servidor fora). */
+/**
+ * Falha antes de ter resposta (sem internet, Wi-Fi sem rede, servidor fora).
+ * Cada lugar escreve de um jeito — o Android mandou "fetch failed:
+ * java.net.UnknownHostException: Unable to resolve host …" direto pra tela do
+ * dono. Por isso olha o texto, não o tipo do erro.
+ */
 export function ehFalhaDeRede(e: unknown): boolean {
-  return e instanceof TypeError && /network|fetch|conex/i.test(e.message);
+  if (!(e instanceof Error)) return false;
+  return /network request failed|failed to fetch|fetch failed|networkerror|unknownhost|unable to resolve host|no address associated|sockettimeout|timed? ?out|econn|enotfound|connection (refused|reset|abort)|java\.net\.|ssl|cleartext|internet/i.test(
+    e.message,
+  );
 }
+
+/** A frase pra QUALQUER erro que chegue na tela (de rede ou não). */
+export function textoDoErro(e: unknown, reserva = 'Não deu certo. Tente de novo.'): string {
+  if (ehFalhaDeRede(e)) return SEM_CONEXAO;
+  if (e instanceof Error && e.message) {
+    // Recado técnico cru (inglês, classe Java, JSON) não vai pra tela.
+    if (/[{}]|java\.|exception|undefined|null is not|cannot read/i.test(e.message)) return reserva;
+    return e.message;
+  }
+  return reserva;
+}
+
+export const SEM_CONEXAO = 'Sem conexão com o servidor. Confira a internet e tente de novo.';

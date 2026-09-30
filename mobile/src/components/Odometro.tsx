@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Txt } from './Txt';
 import { type } from '../theme';
-import { MOLA_SUAVE, SAIDA, useReduzirMovimento } from '../lib/movimento';
+import { ENTRA_E_SAI, MOLA_SUAVE, SAIDA, useReduzirMovimento } from '../lib/movimento';
 
 // O saldo como odômetro: cada dígito é uma coluna de 0 a 9 que ROLA até o
 // número novo (950 ms, mola suave), 60 ms de atraso por dígito da esquerda
@@ -22,6 +22,8 @@ export function Odometro({
   cor,
   corSubiu,
   corCaiu,
+  rodada,
+  corDePartida,
 }: {
   /** O valor já formatado (money), com sinal se houver. */
   texto: string;
@@ -30,6 +32,13 @@ export function Odometro({
   cor: string;
   corSubiu: string;
   corCaiu: string;
+  /**
+   * Muda a cada vez que a tela aparece: os dígitos rolam DO ZERO até o valor
+   * e a cor vem de `corDePartida` até a de agora (pedido do dono — abrir o
+   * Financeiro com o número parado parecia "sem animação").
+   */
+  rodada?: number;
+  corDePartida?: string;
 }) {
   const reduzir = useReduzirMovimento();
   const anterior = useRef(valor);
@@ -45,9 +54,9 @@ export function Odometro({
   }, [valor, corSubiu, corCaiu]);
 
   // A COR também anda, não troca de uma vez (pedido do dono): o número é
-  // desenhado duas vezes, uma em cima da outra — embaixo a cor de antes, em
-  // cima a nova, que aparece aos poucos (opacidade no motor nativo; cor de
-  // texto não anima no nativo). Vermelho → verde junto com os dígitos rolando.
+  // desenhado duas vezes, uma em cima da outra — a cor de antes vai sumindo
+  // e a nova aparecendo (opacidade no motor nativo; cor de texto não anima
+  // no nativo). Vermelho → verde junto com os dígitos rolando.
   const alvo = flash ?? cor;
   const [cores, setCores] = useState({ de: alvo, para: alvo });
   const mistura = useRef(new Animated.Value(1)).current;
@@ -58,8 +67,19 @@ export function Odometro({
     visivel.current = alvo;
     setCores({ de, para: alvo });
   }, [alvo]);
+  // Toda vez que a tela aparece: a cor sai da de partida e chega na de agora
+  // junto com os dígitos (950 ms, a mesma duração da rolagem).
   useLayoutEffect(() => {
-    if (cores.de === cores.para) return;
+    if (rodada === undefined || !corDePartida || reduzir) return;
+    setCores({ de: corDePartida, para: visivel.current });
+    mistura.setValue(0);
+    // Entra-e-sai (não a mola): o vermelho fica à vista antes de virar verde.
+    Animated.timing(mistura, { toValue: 1, duration: 1000, easing: ENTRA_E_SAI, useNativeDriver: true }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rodada]);
+
+  useLayoutEffect(() => {
+    if (cores.de === cores.para || cores.de === corDePartida) return;
     mistura.setValue(0);
     if (reduzir) {
       mistura.setValue(1);
@@ -76,15 +96,22 @@ export function Odometro({
 
   return (
     <View accessible accessibilityLabel={texto}>
-      <Linha texto={texto} cor={cores.de} reduzir={reduzir} />
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: mistura }]} importantForAccessibility="no-hide-descendants">
-        <Linha texto={texto} cor={cores.para} reduzir={reduzir} />
+      {/* A cor de antes some ANTES de a nova aparecer: vermelho e verde
+          sobrepostos no meio dão marrom (tom já recusado pelo dono). */}
+      <Animated.View style={{ opacity: mistura.interpolate({ inputRange: [0, 0.55, 1], outputRange: [1, 0, 0] }) }}>
+        <Linha texto={texto} cor={cores.de} reduzir={reduzir} rodada={rodada} />
+      </Animated.View>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { opacity: mistura.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, 0, 1] }) }]}
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Linha texto={texto} cor={cores.para} reduzir={reduzir} rodada={rodada} />
       </Animated.View>
     </View>
   );
 }
 
-function Linha({ texto, cor, reduzir }: { texto: string; cor: string; reduzir: boolean }) {
+function Linha({ texto, cor, reduzir, rodada }: { texto: string; cor: string; reduzir: boolean; rodada?: number }) {
   const caracteres = texto.split('');
   const totalDigitos = caracteres.filter((c) => /\d/.test(c)).length;
   let k = 0;
@@ -109,6 +136,7 @@ function Linha({ texto, cor, reduzir }: { texto: string; cor: string; reduzir: b
             atraso={60 * indice}
             cor={cor}
             reduzir={reduzir}
+            rodada={rodada}
           />
         );
       })}
@@ -116,8 +144,29 @@ function Linha({ texto, cor, reduzir }: { texto: string; cor: string; reduzir: b
   );
 }
 
-function Coluna({ digito, atraso, cor, reduzir }: { digito: number; atraso: number; cor: string; reduzir: boolean }) {
-  const y = useRef(new Animated.Value(digito)).current;
+function Coluna({
+  digito,
+  atraso,
+  cor,
+  reduzir,
+  rodada,
+}: {
+  digito: number;
+  atraso: number;
+  cor: string;
+  reduzir: boolean;
+  rodada?: number;
+}) {
+  const y = useRef(new Animated.Value(rodada !== undefined && !reduzir ? 0 : digito)).current;
+  // A tela apareceu de novo: volta pro zero e rola até o dígito.
+  const ultimaRodada = useRef(rodada);
+  useEffect(() => {
+    if (rodada === undefined || reduzir || rodada === ultimaRodada.current) return;
+    ultimaRodada.current = rodada;
+    y.setValue(0);
+    Animated.timing(y, { toValue: digito, duration: 950, delay: atraso, easing: MOLA_SUAVE, useNativeDriver: true }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rodada]);
   useEffect(() => {
     if (reduzir) {
       y.setValue(digito);
