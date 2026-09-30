@@ -47,3 +47,4 @@ export { MapaDeTrajetos } from './MapaDeTrajetos';
 export type { MarcadorNoMapa } from './MapaDeTrajetos';
 export { EscolherLugar } from './EscolherLugar';
 export { SubAbas, type SubAba } from './SubAbas';
+export { CampoComSugestoes } from './CampoComSugestoes';

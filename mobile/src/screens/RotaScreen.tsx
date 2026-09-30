@@ -3,10 +3,11 @@ import { Animated, Pressable, ScrollView, StyleSheet, View, useWindowDimensions 
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Card, Loading, MapaDeTrajetos, SectionLabel, Txt, type MarcadorNoMapa } from '../components';
+import { Card, EditarValor, Loading, MapaDeTrajetos, SectionLabel, Txt, type MarcadorNoMapa } from '../components';
 import { useResource } from '../data/useResource';
-import { getLugares, getTimings, getTrajetos } from '../data/api';
-import { duracaoEmMs, formatarDuracao, rotuloDoMeio, type Meio, type Registro } from '../lib/contador';
+import { deleteTiming, getLugares, getTimings, getTrajetos, updateTiming } from '../data/api';
+import { duracaoEmMs, formatarDuracao, resumirTrechos, rotuloDoMeio, type Meio, type Registro } from '../lib/contador';
+import { camposDaMedicao, mudancaDaMedicao } from '../lib/edicaoDeMedicao';
 import { ehIda, lugarPorNome, macroRotas, type Lugar, type Sentido } from '../lib/lugares';
 import type { Ponto } from '../lib/trajeto';
 import { SAIDA } from '../lib/movimento';
@@ -40,8 +41,28 @@ export function RotaScreen() {
   const { params } = useRoute<RouteProp<RootStackParamList, 'Rota'>>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { data: registros, primeiraCarga } = useResource<Registro[]>(getTimings, []);
+  const { data: registros, primeiraCarga, setData, mutate } = useResource<Registro[]>(getTimings, []);
+  // Trechos e medições desta rota moram aqui (saíram do Contador, pedido do dono).
+  const [editando, setEditando] = useState<Registro | null>(null);
   const rota = useMemo(() => macroRotas(registros).find((r) => r.id === params.id), [registros, params.id]);
+  const trechos = useMemo(() => resumirTrechos(rota?.historico ?? []), [rota]);
+
+  async function salvarEdicao(v: Record<string, string>) {
+    const r = editando;
+    if (!r) return;
+    const patch = mudancaDaMedicao(r, v);
+    const salvo = await updateTiming(r.id, patch);
+    setData(registros.map((x) => (x.id === r.id ? { ...x, ...patch, ...salvo } : x)));
+    setEditando(null);
+  }
+
+  async function apagar(r: Registro) {
+    await mutate(
+      (prev) => prev.filter((x) => x.id !== r.id),
+      () => deleteTiming(r.id),
+    );
+    setEditando(null);
+  }
   const { data: lugares } = useResource<Lugar[]>(getLugares, []);
 
   // Os caminhos gravados pelo GPS (só das medições que têm) — pro mapa.
@@ -188,7 +209,31 @@ export function RotaScreen() {
                 </Card>
               )}
 
-              <SectionLabel>Histórico</SectionLabel>
+              {trechos.length > 0 && (
+                <>
+                  <SectionLabel>Por trecho</SectionLabel>
+                  <Card padded={false}>
+                    {trechos.map((t, i) => (
+                      <View key={`${t.nome}|${t.meio ?? ''}`} style={[s.trecho, i > 0 && s.divisor]}>
+                        <View style={s.icone}>
+                          {t.meio && <MaterialCommunityIcons name={ICONE[t.meio]} size={18} color={colors.onSurfaceVariant} />}
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Txt variant="body" numberOfLines={1}>
+                            {t.nome}
+                          </Txt>
+                          <Txt variant="caption" color={colors.onSurfaceMuted}>
+                            {t.vezes === 1 ? '1 vez' : `${t.vezes} vezes · melhor ${formatarDuracao(t.melhor)}`}
+                          </Txt>
+                        </View>
+                        <Txt variant="numeric">{formatarDuracao(t.media)}</Txt>
+                      </View>
+                    ))}
+                  </Card>
+                </>
+              )}
+
+              <SectionLabel>Medições</SectionLabel>
               <Card padded={false}>
                 {rota.historico.map((r, i) => {
                   const ida = ehIda(rota, r);
@@ -197,10 +242,9 @@ export function RotaScreen() {
                     <Pressable
                       key={r.id}
                       style={[s.linha, i > 0 && s.divisor, destaque === r.id && { backgroundColor: colors.surfaceHigh }]}
-                      disabled={!comCaminho.has(r.id)}
-                      onPress={() => setDestaque(destaque === r.id ? null : r.id)}
+                      onPress={() => (comCaminho.has(r.id) ? setDestaque(destaque === r.id ? null : r.id) : setEditando(r))}
                       accessibilityRole="button"
-                      accessibilityLabel={comCaminho.has(r.id) ? 'Ver essa viagem no mapa' : undefined}
+                      accessibilityLabel={comCaminho.has(r.id) ? 'Ver essa viagem no mapa' : 'Editar medição'}
                     >
                       <View style={s.icone}>
                         {r.mode ? (
@@ -234,6 +278,15 @@ export function RotaScreen() {
                           <View style={[s.barra, { width: `${Math.max(4, (ms / max) * 100)}%` }]} />
                         </View>
                       </View>
+                      <Pressable
+                        onPress={() => setEditando(r)}
+                        hitSlop={8}
+                        style={s.editar}
+                        accessibilityRole="button"
+                        accessibilityLabel="Editar medição"
+                      >
+                        <Ionicons name="pencil" size={16} color={colors.onSurfaceMuted} />
+                      </Pressable>
                     </Pressable>
                   );
                 })}
@@ -264,6 +317,16 @@ export function RotaScreen() {
           <BlocoSentido titulo="Volta" sentido={rota?.volta ?? null} colors={colors} />
         </View>
       </Animated.View>
+
+      <EditarValor
+        key={editando ? `m${editando.id}` : 'fechado'}
+        titulo="Editar medição"
+        campos={editando ? camposDaMedicao(editando) : null}
+        onFechar={() => setEditando(null)}
+        onSalvar={salvarEdicao}
+        onExcluir={editando ? () => apagar(editando) : undefined}
+        rotuloExcluir="Apagar medição"
+      />
     </View>
   );
 }
@@ -304,5 +367,7 @@ const criarEstilos = (colors: Paleta) =>
     titulo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     legenda: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -spacing.xs },
     amostra: { width: 14, height: 4, borderRadius: 2 },
+    trecho: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+    editar: { width: 32, alignItems: 'center', justifyContent: 'center', marginRight: -spacing.sm },
     barra: { height: 4, borderRadius: 2, backgroundColor: colors.onSurfaceMuted },
   });

@@ -37,7 +37,9 @@ export function Screen({
       showsVerticalScrollIndicator={false}
       // sem isso, o primeiro toque num botão com o teclado aberto só fecha o teclado
       keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
+      // No site, focar um campo rola a página até ele — e "fechar ao
+      // arrastar" tirava o foco do campo na mesma hora (Simular rota).
+      keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
       refreshControl={
         onRefresh ? (
           <RefreshControl

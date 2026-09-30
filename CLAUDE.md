@@ -280,6 +280,20 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   ⇅ inverte. "Suas rotas" ganha título por par de setores ("CASA ⇄
   ACADEMIA"). Lugares: escolhe o setor (ou "Outro…") e depois qual é; a
   lista sai agrupada. Lógica em `lib/lugares.ts` (`lugares.test`).
+- **Contador em passos (2.47.0, pedido do dono)**: a tela abre só com o
+  cronômetro + "De onde?"; escolhido, aparece "Pra onde?"; depois "Como você
+  vai?" (chips). Escolhidos os três, vira UMA linha ("Casa da namorada →
+  Fábrica" / "a pé") com ⇄ e o Iniciar; tocar na linha reabre os passos.
+  Campo com sugestões suspensas embaixo (`components/CampoComSugestoes.tsx`:
+  lugares salvos por setor + nomes já usados; Enter pega a 1ª). Cada passo
+  entra com `Aparecer` (280 ms, nativo). "Suas rotas" = uma linha por rota
+  (ida/volta com o tempo); **Por trecho e as medições (com lápis pra editar)
+  saíram do Contador e moram na RotaScreen** (`lib/edicaoDeMedicao.ts`).
+  "Outros tempos" compacto (tocar edita a mais recente). Embaixo, **Simular
+  rota** (`lib/simulacao.ts` + `simulacao.test`): medido → volta → trechos
+  juntados (Dijkstra nos trechos/rotas medidos, nos dois sentidos) → pela
+  distância entre lugares salvos (×1,35 de ruas, km/h por meio). No site,
+  `Screen` não fecha o teclado ao rolar (tirava o foco do campo).
 - Título da RotaScreen usa `colors.primary` (igual aos cabeçalhos; o
   `primaryText` ficou "outro tom de laranja" pro dono).
 
