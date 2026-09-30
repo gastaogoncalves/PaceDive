@@ -11,6 +11,7 @@ import {
 import { estadoBiometria, pedirDigital, type ResultadoDigital } from '../lib/biometria';
 import { entrarComGoogle as autorizarNoGoogle, retornoDoGoogle } from '../lib/google';
 import type { Profile } from './types';
+import { apagarGuardado } from './guardado';
 
 interface AuthState {
   profile: Profile | null;
@@ -117,6 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const sair = useCallback(async () => {
+    apagarGuardado(); // as cópias offline deste perfil saem com ele
     await api.logout();
     await limparSessao();
     limparCache(); // ninguém depois de você lê o que ficou em memória

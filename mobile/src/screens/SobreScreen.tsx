@@ -11,6 +11,7 @@ import { medirVelocidade } from '../data/velocidade';
 import { ListaDeAjustes, LinhaDeAjuste, Screen, SectionLabel, Txt } from '../components';
 import { MEDIA_ATTRIBUTION } from '../data/exercises';
 import { VERSAO } from '../versao';
+import { ehFalhaDeRede, textoDoErro } from '../lib/mensagemDeErro';
 import { spacing, useCores } from '../theme';
 import { Alerta as Alert } from '../components';
 
@@ -53,7 +54,7 @@ export function SobreScreen() {
               await Updates.fetchUpdateAsync();
               await Updates.reloadAsync(); // reinicia já com o código novo
             } catch (e) {
-              Alert.alert('Falhou', e instanceof Error ? e.message : 'Tente de novo.');
+              Alert.alert('Não consegui baixar', erroDeAtualizacao(e));
             } finally {
               setChecando(false);
             }
@@ -61,7 +62,7 @@ export function SobreScreen() {
         },
       ]);
     } catch (e) {
-      Alert.alert('Não consegui checar', e instanceof Error ? e.message : 'Tente de novo.');
+      Alert.alert('Não consegui procurar', erroDeAtualizacao(e));
     } finally {
       setChecando(false);
     }
@@ -136,3 +137,16 @@ async function descreverAtualizacao(novo: unknown): Promise<string> {
 const styles = StyleSheet.create({
   creditos: { gap: spacing.xs, paddingHorizontal: spacing.xs },
 });
+
+/**
+ * O expo-updates fala em inglês técnico ("Call to function
+ * 'ExpoUpdates.checkForUpdateAsync' has been rejected… Failed to check for
+ * update") — o dono recebeu isso na tela. Quase sempre é internet.
+ */
+function erroDeAtualizacao(e: unknown): string {
+  const msg = e instanceof Error ? e.message : '';
+  if (ehFalhaDeRede(e) || /failed to (check|fetch)|rejected|download/i.test(msg)) {
+    return 'Não consegui falar com o servidor de atualizações. Confira a internet e tente de novo.';
+  }
+  return textoDoErro(e, 'Tente de novo daqui a pouco.');
+}

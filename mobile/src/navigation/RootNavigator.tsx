@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AvatarPerfil, GotaNaBarra, OlhoDosValores } from '../components';
 import { BarraComTracinho, LugarDoTracinho } from '../components/IndicadorDaAba';
 import { chegouDoBanco, ouvirLeitor } from '../data/leitorBanco';
-import { limparCache } from '../data/api';
+import { limparCache, quandoFicarSemInternet } from '../data/api';
 import { avisarNaBarra } from '../data/avisoNaBarra';
 import { tokenAtual } from '../data/session';
 import { processarGps } from '../data/medicaoAutomatica';
@@ -217,10 +217,18 @@ function Abas() {
         } else if (r.pontos.length) avisar(`Ponto marcado: ${r.pontos.join(', ')}`);
       });
     verificar();
+    // Sem internet, as telas mostram a última cópia guardada no aparelho
+    // (data/guardado.ts) — e aqui avisa, pra ninguém achar que é o dado de agora.
+    const tiraOffline = quandoFicarSemInternet((desde) => {
+      const min = Math.round((Date.now() - desde) / 60000);
+      const quando = min < 2 ? 'agora há pouco' : min < 60 ? `há ${min} min` : min < 60 * 24 ? `há ${Math.round(min / 60)} h` : `há ${Math.round(min / 1440)} dia(s)`;
+      avisar(`Sem internet · mostrando o que estava salvo (${quando})`, 'offline');
+    });
     const tira = quandoOGpsVir(verificar);
     const app = AppState.addEventListener('change', (e) => e === 'active' && verificar());
     return () => {
       tira();
+      tiraOffline();
       app.remove();
     };
   }, []);

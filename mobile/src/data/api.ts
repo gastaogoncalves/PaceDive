@@ -27,6 +27,7 @@ import {
   TreinoDeAmigo,
 } from './types';
 import { tokenAtual } from './session';
+import { guardar, lerGuardado } from './guardado';
 import { avisarNaBarra, type AbaDaBarra } from './avisoNaBarra';
 import { API_KEY, API_URL, apiIsConfigured } from './endereco';
 import type { Registro } from '../lib/contador';
@@ -97,14 +98,48 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   // Leitura que falhou por rede (Wi-Fi piscando, DNS que não respondeu — o
   // print do dono) tenta mais uma vez, 800 ms depois, antes de mostrar erro.
   // Só GET: repetir um POST poderia lançar o gasto duas vezes.
+  const metodo = (options.method ?? 'GET').toUpperCase();
+  const sessao = tokenAtual();
   try {
-    return await requestUmaVez<T>(path, options);
+    let dados: T;
+    try {
+      dados = await requestUmaVez<T>(path, options);
+    } catch (e) {
+      if (metodo !== 'GET' || !(e instanceof Error) || e.message !== SEM_CONEXAO) throw e;
+      await new Promise((r) => setTimeout(r, 800));
+      dados = await requestUmaVez<T>(path, options);
+    }
+    // Deu certo: guarda a cópia no aparelho pra quando faltar internet.
+    if (metodo === 'GET' && sessao) guardar(sessao, path, dados);
+    return dados;
   } catch (e) {
-    const metodo = (options.method ?? 'GET').toUpperCase();
-    if (metodo !== 'GET' || !(e instanceof Error) || e.message !== SEM_CONEXAO) throw e;
-    await new Promise((r) => setTimeout(r, 800));
-    return requestUmaVez<T>(path, options);
+    // Sem internet: a última cópia guardada, se houver (data/guardado.ts).
+    if (metodo === 'GET' && sessao && e instanceof Error && e.message === SEM_CONEXAO) {
+      const copia = await lerGuardado<T>(sessao, path);
+      if (copia) {
+        avisarSemInternet(copia.quando);
+        return copia.dados;
+      }
+    }
+    throw e;
   }
+}
+
+// ------------------------------------------------------------- sem internet
+// Quem mostra o aviso ("Sem internet — mostrando o que estava salvo") se
+// inscreve aqui; avisa no máximo 1 vez a cada 30 s.
+const ouvintesSemInternet = new Set<(desde: number) => void>();
+let ultimoAvisoSemInternet = 0;
+export function quandoFicarSemInternet(f: (desde: number) => void): () => void {
+  ouvintesSemInternet.add(f);
+  return () => {
+    ouvintesSemInternet.delete(f);
+  };
+}
+function avisarSemInternet(desde: number) {
+  if (Date.now() - ultimoAvisoSemInternet < 30_000) return;
+  ultimoAvisoSemInternet = Date.now();
+  ouvintesSemInternet.forEach((f) => f(desde));
 }
 
 async function requestUmaVez<T>(path: string, options: RequestInit = {}): Promise<T> {

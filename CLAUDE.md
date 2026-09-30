@@ -478,6 +478,17 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
   1 vez após 800 ms (POST não, pra não lançar em dobro).
 - **Fora**: cartão que vira tela (shared element; Reanimated não instalado).
 
+## Sem internet (2.44.0, pedido do dono: "abri sem internet e nada rodou")
+
+Toda leitura (GET) que dá certo é **guardada no aparelho**
+(`data/guardado.ts`: arquivo na pasta privada do app; web: localStorage),
+com a chave = resumo da sessão + endereço (outro perfil não vê). Sem
+internet, `request` (data/api.ts) devolve a última cópia e avisa
+"Sem internet · mostrando o que estava salvo (há N min)" (`avisar(texto,
+'offline')`, ícone de nuvem neutra). **Sair apaga as cópias.** "Buscar
+atualização" traduz o erro do expo-updates ("…has been rejected / Failed to
+check for update") pra frase de gente.
+
 ## Buscar atualização (Perfil)
 
 **Atualização automática (2.42.3):** o `ON_LOAD` baixa a versão nova mas só
@@ -597,7 +608,8 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    confundir com "Acesso a notificações" (o leitor do Nubank).
 1. **Registro de hábito concluído** — tabela `habit_logs (habit_id, date)`.
 2. **Notificações locais** (`expo-notifications`).
-3. **Cache offline** (AsyncStorage).
+3. **Offline — escrever sem internet**: LER já funciona (2.44.0, abaixo);
+   criar/editar sem internet ainda falha com "Sem conexão" (falta uma fila).
 4. **Gastos fixos do dono** — faltam os valores (Claude Code, Wellhub Basic+,
    Spotify estudante, academia da namorada). Não inventar.
 5. **Parser do extrato Nubank em PDF** — classificador pronto; parser espera

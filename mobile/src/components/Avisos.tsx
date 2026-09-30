@@ -21,14 +21,16 @@ const MAXIMO = 3;
 interface Aviso {
   id: number;
   texto: string;
+  /** 'ok' = check verde (confirmação); 'offline' = nuvem cortada, neutra. */
+  tipo: 'ok' | 'offline';
 }
 
 let proximoId = 1;
 let mostrar: ((a: Aviso) => void) | null = null;
 
 /** Mostra um aviso curto embaixo da tela. */
-export function avisar(texto: string): void {
-  mostrar?.({ id: proximoId++, texto });
+export function avisar(texto: string, tipo: Aviso['tipo'] = 'ok'): void {
+  mostrar?.({ id: proximoId++, texto, tipo });
 }
 
 export function Avisos() {
@@ -52,6 +54,7 @@ export function Avisos() {
         <UmAviso
           key={a.id}
           texto={a.texto}
+          tipo={a.tipo}
           posicao={visiveis.length - 1 - i}
           aoSumir={() => tirar(a.id)}
         />
@@ -60,7 +63,17 @@ export function Avisos() {
   );
 }
 
-function UmAviso({ texto, posicao, aoSumir }: { texto: string; posicao: number; aoSumir: () => void }) {
+function UmAviso({
+  texto,
+  tipo,
+  posicao,
+  aoSumir,
+}: {
+  texto: string;
+  tipo: Aviso['tipo'];
+  posicao: number;
+  aoSumir: () => void;
+}) {
   const colors = useCores();
   const s = useMemo(() => criarEstilos(colors), [colors]);
   const entrada = useRef(new Animated.Value(0)).current; // 0 = embaixo, 1 = no lugar
@@ -114,9 +127,15 @@ function UmAviso({ texto, posicao, aoSumir }: { texto: string; posicao: number; 
         },
       ]}
     >
-      <View style={s.ok}>
-        <Ionicons name="checkmark" size={14} color={colors.onNovidade} />
-      </View>
+      {tipo === 'offline' ? (
+        <View style={[s.ok, { backgroundColor: colors.onSurfaceVariant }]}>
+          <Ionicons name="cloud-offline-outline" size={13} color={colors.surface} />
+        </View>
+      ) : (
+        <View style={s.ok}>
+          <Ionicons name="checkmark" size={14} color={colors.onNovidade} />
+        </View>
+      )}
       <Txt variant="subheading" color={colors.surface} style={{ flex: 1 }}>
         {texto}
       </Txt>
