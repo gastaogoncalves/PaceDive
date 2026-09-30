@@ -45,9 +45,6 @@ export function NaoLidasDoBanco() {
           {lista.length === 1 ? 'Nubank: não consegui ler 1 mensagem' : `Nubank: não consegui ler ${lista.length} mensagens`}
         </Txt>
       </View>
-      <Txt variant="caption" color={colors.onSurfaceMuted}>
-        Nada foi lançado. Mande um print pro Claude ensinar o app a ler esse tipo.
-      </Txt>
       {lista.map((n) => (
         <View key={n.id} style={styles.item}>
           <View style={styles.flex}>

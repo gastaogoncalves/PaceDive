@@ -6,33 +6,63 @@ import type { Conquista } from '../lib/perfil';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
-// As conquistas numa GRADE PARADA de 3 colunas (o dono achou feio a
-// prateleira que rolava de lado): as feitas acesas, e a próxima de cada
-// trilha apagada, com quanto falta. Usada no seu Perfil e no de um amigo.
+// Conquistas: UM cartão por trilha (treinos, semanas, tarefas, medições),
+// numa grade parada de 2 colunas. Simetria: todo cartão tem as mesmas
+// linhas na mesma altura — título, próximo passo, barra.
+
+interface Trilha {
+  icone: string;
+  feita: Conquista | null;
+  proxima: Conquista | null;
+}
+
+function porTrilha(marcos: Conquista[]): Trilha[] {
+  const trilhas = new Map<string, Trilha>();
+  for (const c of marcos) {
+    const t = trilhas.get(c.icone) ?? { icone: c.icone, feita: null, proxima: null };
+    if (c.feita) t.feita = c;
+    else t.proxima = c;
+    trilhas.set(c.icone, t);
+  }
+  return [...trilhas.values()];
+}
+
 export function PrateleiraDeConquistas({ marcos }: { marcos: Conquista[] }) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   return (
     <View style={styles.grade}>
-      {marcos.map((c) => (
-        <View key={c.id} style={styles.medalha}>
-          <View style={[styles.selo, c.feita ? styles.seloFeito : styles.seloPendente]}>
-            <Ionicons
-              name={c.icone as keyof typeof Ionicons.glyphMap}
-              size={24}
-              color={c.feita ? colors.onPrimary : colors.onSurfaceMuted}
-            />
-          </View>
-          <Txt variant="caption" center numberOfLines={2} color={c.feita ? colors.onSurface : colors.onSurfaceMuted}>
-            {c.titulo}
-          </Txt>
-          {!c.feita && (
-            <View style={styles.trilhaProgresso}>
-              <View style={[styles.progresso, { width: `${Math.min(100, (c.atual / c.alvo) * 100)}%` }]} />
+      {porTrilha(marcos).map((t) => {
+        const conquistou = !!t.feita;
+        const p = t.proxima;
+        const fracao = p ? Math.min(1, p.atual / p.alvo) : 1;
+        return (
+          <View key={t.icone} style={styles.cartao}>
+            <View style={[styles.selo, conquistou ? styles.seloFeito : styles.seloPendente]}>
+              <Ionicons
+                name={t.icone as keyof typeof Ionicons.glyphMap}
+                size={22}
+                color={conquistou ? colors.onPrimary : colors.onSurfaceMuted}
+              />
             </View>
-          )}
-        </View>
-      ))}
+            <Txt
+              variant="callout"
+              center
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              color={conquistou ? colors.onSurface : colors.onSurfaceMuted}
+            >
+              {t.feita?.titulo ?? p?.titulo ?? ''}
+            </Txt>
+            <Txt variant="caption" center numberOfLines={1} adjustsFontSizeToFit color={colors.onSurfaceMuted}>
+              {p ? (conquistou ? `próximo: ${p.titulo}` : `${p.atual}/${p.alvo}`) : 'completo'}
+            </Txt>
+            <View style={styles.trilho}>
+              <View style={[styles.progresso, { width: `${fracao * 100}%` }]} />
+            </View>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -40,32 +70,38 @@ export function PrateleiraDeConquistas({ marcos }: { marcos: Conquista[] }) {
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
     grade: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    medalha: {
-      // 3 por linha, sobrando o espaço dos 2 vãos
-      width: '31.5%',
+    cartao: {
+      width: '48.5%',
       alignItems: 'center',
       gap: spacing.xs,
       paddingVertical: spacing.md,
-      paddingHorizontal: spacing.sm,
+      paddingHorizontal: spacing.md,
       borderRadius: radius.lg,
       backgroundColor: colors.surfaceContainer,
     },
-    selo: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+    selo: {
+      width: 48,
+      height: 48,
+      borderRadius: radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.xs,
+    },
     seloPendente: {
       backgroundColor: colors.surfaceHigh,
       borderWidth: 1.5,
       borderColor: colors.outlineVariant,
       borderStyle: 'dashed',
     },
-    trilhaProgresso: {
-      width: '80%',
+    // Laranja = conquistado. É a única cor da grade: diz "já tem".
+    seloFeito: { backgroundColor: colors.primary },
+    trilho: {
+      width: '100%',
       height: 4,
       borderRadius: 2,
       backgroundColor: colors.surfaceHigh,
       overflow: 'hidden',
-      marginTop: 2,
+      marginTop: spacing.xs,
     },
     progresso: { height: 4, backgroundColor: colors.primary },
-    // Laranja = conquistado. É a única cor da prateleira: diz "já tem".
-    seloFeito: { backgroundColor: colors.primary },
   });

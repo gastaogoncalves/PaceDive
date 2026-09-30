@@ -20,11 +20,10 @@ import { ENTRA_E_SAI } from '../lib/movimento';
 // contra-escalada pra ficar parada). No fim, a tela de verdade já está igual
 // à foto, e a cobertura sai.
 //
-// Sem a peça nativa (APK antigo, site do iPhone), fica a ONDA de antes: um
-// círculo da cor do tema novo cobre a tela, o tema troca por baixo e ele some.
+// Sem a peça nativa (APK antigo, site do iPhone): as cores do app andam do
+// tema velho pro novo (TemaProvider `misturarAte`), sem cobrir nada — a onda
+// antiga, que pintava a tela inteira, foi recusada pelo dono.
 
-const ABERTURA_MS = 420;
-const SUMICO_MS = 260;
 const REVELACAO_MS = 720;
 
 // A raiz do app (tudo menos esta camada), pra fotografar.
@@ -61,15 +60,13 @@ const esperarQuadro = () => new Promise<void>((r) => requestAnimationFrame(() =>
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export function TransicaoDeTema() {
-  const { revelacao, cobrir, terminar } = useTema();
+  const { revelacao, cobrir, terminar, misturarAte } = useTema();
   const { width, height } = useWindowDimensions();
 
-  const escala = useRef(new Animated.Value(0)).current;
-  const opacidade = useRef(new Animated.Value(1)).current;
   const circulo = useRef(new Animated.Value(ENTRADA[0])).current;
   const [fotos, setFotos] = useState<{ velha: string; nova: string | null } | null>(null);
   const [novaPronta, setNovaPronta] = useState(false);
-  const [modo, setModo] = useState<'onda' | 'foto' | null>(null);
+  const [modo, setModo] = useState<'foto' | null>(null);
 
   const raio = useMemo(() => {
     if (!revelacao) return 0;
@@ -91,31 +88,13 @@ export function TransicaoDeTema() {
     }
     let vivo = true;
 
-    const onda = () => {
-      setModo('onda');
-      escala.setValue(0);
-      opacidade.setValue(1);
-      Animated.timing(escala, {
-        toValue: 1,
-        duration: ABERTURA_MS,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }).start(({ finished }) => {
-        if (!finished) return;
-        cobrir(); // a tela está toda coberta: troca o tema aqui, invisível
-        Animated.timing(opacidade, {
-          toValue: 0,
-          duration: SUMICO_MS,
-          delay: 90,
-          easing: Easing.in(Easing.quad),
-          useNativeDriver: true,
-        }).start(() => terminar());
-      });
-    };
-
+    // Sem a peça que fotografa a tela: as CORES andam (TemaProvider
+    // `misturarAte`) — nada é coberto, textos e elementos ficam no lugar.
     if (!fotografar || !raiz) {
-      onda();
-      return;
+      misturarAte(revelacao.tema).then(() => vivo && terminar());
+      return () => {
+        vivo = false;
+      };
     }
 
     (async () => {
@@ -145,7 +124,7 @@ export function TransicaoDeTema() {
     return () => {
       vivo = false;
     };
-  }, [revelacao, escala, opacidade, circulo, cobrir, terminar]);
+  }, [revelacao, circulo, cobrir, terminar, misturarAte]);
 
   // A foto nova carregou: o círculo cresce.
   useEffect(() => {
@@ -160,24 +139,7 @@ export function TransicaoDeTema() {
 
   if (!revelacao || !modo) return null;
 
-  if (modo === 'onda') {
-    return (
-      <Animated.View style={[StyleSheet.absoluteFill, styles.palco, { opacity: opacidade }]}>
-        <Animated.View
-          style={{
-            position: 'absolute',
-            left: revelacao.x - raio,
-            top: revelacao.y - raio,
-            width: raio * 2,
-            height: raio * 2,
-            borderRadius: raio,
-            backgroundColor: revelacao.cor,
-            transform: [{ scale: escala }],
-          }}
-        />
-      </Animated.View>
-    );
-  }
+
 
   const escuro = revelacao.tema === 'escuro';
   const antes = escuro ? PALETA_CLARA : PALETA_ESCURA;

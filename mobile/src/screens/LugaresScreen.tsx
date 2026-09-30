@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -205,12 +205,6 @@ export function LugaresScreen() {
     <>
       <Screen onRefresh={reload}>
         {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
-        {!localizacaoExiste && Platform.OS === 'android' && (
-          <Banner
-            tone="warning"
-            message="Dá pra salvar lugares digitando o endereço. Pro Contador parar sozinho ao chegar e gravar o caminho, instale o APK novo (ele traz o GPS)."
-          />
-        )}
         {erro && <Banner tone="danger" message={erro} onDismiss={() => setErro(null)} />}
 
         <Card>

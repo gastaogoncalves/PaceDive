@@ -67,6 +67,8 @@ Ficaram de fora:
 
 ## Decisões que valem sempre
 
+- **Simetria é essencial**: cartões irmãos iguais, linhas alinhadas, grade sem buraco.
+- **Nada de mensagem pro dev na tela** ("mande print pro Claude", "APK do PC").
 - **Sem texto explicativo na tela**: a explicação aparece quando eu uso a função (ao tocar), não como legenda. Na linha, só título e estado.
 
 - Laranja vivo (#FC5200), em pouco lugar; nada de âmbar, amarelo ou marrom.

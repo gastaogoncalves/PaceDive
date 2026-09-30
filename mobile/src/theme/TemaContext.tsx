@@ -33,6 +33,11 @@ interface Estado {
   cobrir: () => void;
   /** Chamado quando a onda termina de sumir. */
   terminar: () => void;
+  /**
+   * Troca o tema MISTURANDO as cores aos poucos (sem foto da tela): textos e
+   * elementos ficam parados, só as cores andam. Resolve quando acabou.
+   */
+  misturarAte: (tema: Tema) => Promise<void>;
   /** "Ocultar valores": todo dinheiro vira R$ •••• (lib/privacidade.ts). */
   valoresOcultos: boolean;
   alternarValores: () => void;
@@ -163,10 +168,45 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
     atualizarRef.current = atualizar;
   }, [atualizar]);
 
+  // Troca de tema sem a foto da tela (APK sem a peça nativa, site): em vez de
+  // cobrir a tela com um círculo (o dono não quer a tela "pintada"), a paleta
+  // inteira anda do tema velho pro novo em ~600 ms — textos e elementos
+  // parados, só a cor muda. Redesenha a cada ~45 ms (não a cada quadro:
+  // é o app todo redesenhando).
+  const [paletaNoMeio, setPaletaNoMeio] = useState<Paleta | null>(null);
+  const paletaRef = useRef(paleta);
+  paletaRef.current = paleta;
+  const misturarAte = useCallback(
+    (tema: Tema) =>
+      new Promise<void>((pronto) => {
+        const de = paletaRef.current;
+        const para = construirPaleta(COR_DO_APP, tema === 'claro' ? 'light' : 'dark');
+        const inicio = Date.now();
+        let ultimo = 0;
+        const passo = () => {
+          const agora = Date.now();
+          const p = Math.min(1, (agora - inicio) / DURACAO_DA_MISTURA);
+          if (p >= 1) {
+            atualizarRef.current({ theme: tema });
+            setPaletaNoMeio(null);
+            pronto();
+            return;
+          }
+          if (agora - ultimo >= 45) {
+            ultimo = agora;
+            setPaletaNoMeio(misturarPaletas(de, para, entraESai(p)));
+          }
+          requestAnimationFrame(passo);
+        };
+        requestAnimationFrame(passo);
+      }),
+    [],
+  );
+
   return (
     <Ctx.Provider
       value={{
-        paleta,
+        paleta: paletaNoMeio ?? paleta,
         settings,
         atualizar,
         recarregar,
@@ -174,6 +214,7 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
         revelacao,
         cobrir,
         terminar,
+        misturarAte,
         valoresOcultos,
         alternarValores,
       }}
@@ -181,6 +222,31 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
       {children}
     </Ctx.Provider>
   );
+}
+
+const DURACAO_DA_MISTURA = 600;
+const entraESai = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+const HEX = /^#[0-9a-f]{6}$/i;
+function misturarHex(a: string, b: string, t: number): string {
+  const c = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return (
+    '#' +
+    [0, 1, 2]
+      .map((i) => Math.round(c(a, i) + (c(b, i) - c(a, i)) * t).toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+/** Cada cor da paleta no meio do caminho (hex com hex; o resto troca na metade). */
+function misturarPaletas(de: Paleta, para: Paleta, t: number): Paleta {
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(para) as (keyof Paleta)[]) {
+    const a = de[k];
+    const b = para[k];
+    out[k] = typeof a === 'string' && typeof b === 'string' && HEX.test(a) && HEX.test(b) ? misturarHex(a, b, t) : t < 0.5 ? a : b;
+  }
+  return out as unknown as Paleta;
 }
 
 export function useTema(): Estado {

@@ -32,6 +32,15 @@ e forma:
 - Não inventar ícone/arte: um ícone minimalista criado pelo Claude foi
   rejeitado ("odiei"). Usar a arte que ele manda.
 - Na dúvida sobre forma, mostrar antes de publicar.
+- **Simetria é essencial** (regra do dono): elementos irmãos com o mesmo
+  tamanho e as mesmas linhas na mesma altura (título, legenda, barra
+  alinhados entre cartões); grade sem "buraco" na última linha — se o número
+  de itens não fecha a grade, mude a organização (ex.: conquistas viraram 1
+  cartão por trilha, 2×2). Texto que pode quebrar em 2 linhas quebra a
+  simetria: 1 linha, ajustando o tamanho.
+- **Nada de mensagem ao desenvolvedor na tela**: nunca "mande print pro
+  Claude", "APK gerado no PC", "precisa do APK novo (…)" — o usuário do app
+  não é o dev. Falta peça no app instalado = "Atualize o app pra usar".
 - **Sem texto explicativo na tela** (regra do dono, 2.45.0): nada de
   legenda/rodapé explicando como a coisa funciona ("Baixa só o que mudou,
   sem reinstalar", "Galaxy Watch: mostra um código…", "feriados do
@@ -447,8 +456,15 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
   ficava apertada, pedido do dono); título "Perfil" em `colors.primary`.
   **2.45.0**: 88% da tela; ícones do menu MaterialCommunityIcons SEM a
   caixinha cinza (`LinhaDeAjuste` `mci` + `iconeSolto`; os do Ionicons
-  pareciam esticados); conquistas numa **grade parada de 3 colunas**
-  (a prateleira que rolava de lado ficou feia).
+  pareciam esticados); conquistas = **1 cartão por trilha numa grade 2×2
+  parada** (medalha, título da maior conquista, próximo passo, barra — tudo
+  na mesma altura; a prateleira que rolava de lado e a grade de 3 com barras
+  desalinhadas foram recusadas).
+- **Troca de tema sem o APK novo (2.45.0)**: a onda que pintava a tela
+  inteira foi recusada. Sem a peça que fotografa a tela, `misturarAte`
+  (TemaProvider) leva a PALETA inteira do tema velho pro novo em 600 ms
+  (hex a hex, redesenho a cada ~45 ms): textos e elementos parados, só a
+  cor muda. Com o APK novo, volta a revelação em círculo aprovada.
 - **Avaliar o app** (Perfil → Avaliar, `AvaliarScreen`): estrelas
   **laranja** (âmbar recusado), tabela `app_ratings`, `/api/avaliacao`.
 - **Força da senha** (`ForcaDaSenha`, criar perfil e trocar senha via

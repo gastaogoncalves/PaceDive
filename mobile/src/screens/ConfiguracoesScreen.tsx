@@ -243,7 +243,7 @@ A trava não foi ativada.`);
             titulo="Ler notificações do Nubank"
             detalhe="Indisponível"
             onPress={() =>
-              Alert.alert('Precisa do app novo', 'Esta versão instalada ainda não tem o leitor. Instale o APK novo (gerado no PC).')
+              Alert.alert('Precisa do app novo', 'Esta versão do app ainda não tem o leitor de notificações. Atualize o app pra usar.')
             }
           />
         ) : (
