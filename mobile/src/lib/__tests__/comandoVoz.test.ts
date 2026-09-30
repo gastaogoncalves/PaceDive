@@ -173,8 +173,35 @@ for (const [frase, tipo] of NAO_DINHEIRO) {
 }
 console.log(`não-dinheiro: ${nok}/${NAO_DINHEIRO.length}`);
 
+// Investimento (o dono digitou "investimento de 1414,38 reais em CDB 130%" e
+// o app entendeu GASTO de R$ 130) e números grandes que eram lidos pela metade.
+const INVEST: [string, { valor: number; produto?: string; taxa?: string | null; instituicao?: string | null } | { gasto: number }][] = [
+  ['investimento de 1414,38 reais em CDB 130%', { valor: 1414.38, produto: 'CDB', taxa: '130% do CDI', instituicao: null }],
+  ['apliquei 500 no tesouro selic', { valor: 500, produto: 'Tesouro Selic', taxa: null }],
+  ['investi 2 mil na caixinha do nubank', { valor: 2000, produto: 'Caixinha', instituicao: 'Nubank' }],
+  ['investimento de 1.000 em LCI 95% do CDI no inter', { valor: 1000, produto: 'LCI', taxa: '95% do CDI', instituicao: 'Inter' }],
+  ['gastei 1414,38 no notebook', { gasto: 1414.38 }],
+  ['gastei 1.000 no aluguel', { gasto: 1000 }],
+];
+let iok = 0;
+for (const [frase, esperado] of INVEST) {
+  const r = interpretar(frase);
+  let bate: boolean;
+  if ('gasto' in esperado) bate = r?.tipo === 'gasto' && Math.abs(r.valor - esperado.gasto) < 0.001;
+  else
+    bate =
+      r?.tipo === 'investimento' &&
+      Math.abs(r.valor - esperado.valor) < 0.001 &&
+      (esperado.produto === undefined || r.produto === esperado.produto) &&
+      (esperado.taxa === undefined || r.taxa === esperado.taxa) &&
+      (esperado.instituicao === undefined || r.instituicao === esperado.instituicao);
+  if (bate) iok++;
+  console.log(`${bate ? 'OK  ' : 'ERRO'} ${frase.padEnd(50)} -> ${JSON.stringify(r)}`);
+}
+console.log(`investimento/valores: ${iok}/${INVEST.length}`);
+
 process.exit(
-  falhas.length === 0 && qok === QTD.length && rok === REAIS.length && lok === LIVRE.length && nok === NAO_DINHEIRO.length
+  iok === INVEST.length && falhas.length === 0 && qok === QTD.length && rok === REAIS.length && lok === LIVRE.length && nok === NAO_DINHEIRO.length
     ? 0
     : 1,
 );

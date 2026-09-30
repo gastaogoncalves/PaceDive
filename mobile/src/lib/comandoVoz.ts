@@ -28,6 +28,17 @@ export type Intencao =
       date?: string | null;
     }
   | { tipo: 'entrada'; desc: string; valor: number; date?: string | null }
+  | {
+      /** "investimento de 1414,38 reais em CDB 130%", "apliquei 500 no Tesouro Selic". */
+      tipo: 'investimento';
+      produto: string;
+      /** Banco dito na frase ("no Nubank"); nulo = não disse. */
+      instituicao: string | null;
+      /** "130% do CDI", "12% ao ano"; nulo = não disse. */
+      taxa: string | null;
+      valor: number;
+      date?: string | null;
+    }
   | { tipo: 'nota'; titulo: string }
   | { tipo: 'evento'; titulo: string; date: string; time: string | null }
   | {
@@ -169,13 +180,17 @@ function extrairHora(texto: string): { time: string | null; resto: string } {
  *   3. o último da frase                     (o preço costuma fechar a fala)
  */
 function extrairValor(texto: string, marca = ' '): { valor: number | null; resto: string } {
-  const NUM = /(^|\s|r\$\s?|por\s|a\s)(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(reais|real|conto|pila)?/g;
+  // O `(?!\d)` importa: sem ele "1414,38" casava só "141" (a primeira forma,
+  // de até 3 dígitos, aceitava parar no meio do número).
+  const NUM =
+    /(^|\s|r\$\s?|por\s|a\s)(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d))(\s*mil\b)?\s*(reais|real|conto|pila)?/g;
 
   const achados = [...texto.matchAll(NUM)].map((m) => ({
     texto: m[0],
     numero: m[2],
+    mil: !!m[3],
     aposPreposicao: /por\s|a\s|r\$/.test(m[1]),
-    comMoeda: !!m[3],
+    comMoeda: !!m[4] || !!m[3],
   }));
   if (achados.length === 0) return { valor: null, resto: texto };
 
@@ -192,7 +207,10 @@ function extrairValor(texto: string, marca = ' '): { valor: number | null; resto
   // "1.200,50" -> 1200.50   |   "50,90" -> 50.90   |   "50.90" -> 50.90
   let bruto = escolhido.numero;
   if (bruto.includes(',')) bruto = bruto.replace(/\./g, '').replace(',', '.');
-  const valor = parseFloat(bruto);
+  // "1.000" / "12.500": ponto de milhar (3 dígitos depois), não decimal.
+  else if (/^\d{1,3}(\.\d{3})+$/.test(bruto)) bruto = bruto.replace(/\./g, '');
+  // "2 mil", "1,5 mil"
+  const valor = parseFloat(bruto) * (escolhido.mil ? 1000 : 1);
   if (!Number.isFinite(valor) || valor <= 0) return { valor: null, resto: texto };
 
   return { valor, resto: texto.replace(escolhido.texto, marca) };
@@ -343,6 +361,9 @@ const arrumar = (s: string) => {
 
 // ------------------------------------------------------------------ gatilhos
 const GATILHOS: { tipo: Intencao['tipo']; re: RegExp }[] = [
+  // Investimento ANTES de tudo: "investimento de 1414,38 em CDB 130%" caía no
+  // "achar dinheiro na frase" e virava GASTO de R$ 130 (o número do 130%).
+  { tipo: 'investimento', re: /^(novo investimento|investimento|investi|investir|apliquei|aplicar|aplicacao|apliquei)\b/ },
   // "primeira parcela de 4 de 155,69 no capacete" não começa com verbo
   // nenhum — quem fala de parcela já está falando de gasto.
   // "gasto" pode vir qualificado antes do valor — "gasto fixo de 90",
@@ -601,6 +622,72 @@ function interpretarDinheiro(frase: string, falado: string): Intencao | null {
   return { tipo: 'gasto', desc: desc || 'Gasto', valor, fixo: FIXO.test(texto), date };
 }
 
+// ------------------------------------------------------------------ investimento
+
+const PRODUTOS: [RegExp, string][] = [
+  [/\btesouro selic\b/, 'Tesouro Selic'],
+  [/\btesouro ipca\+?/, 'Tesouro IPCA+'],
+  [/\btesouro prefixado\b/, 'Tesouro Prefixado'],
+  [/\btesouro( direto)?\b/, 'Tesouro Direto'],
+  [/\bcdb\b/, 'CDB'],
+  [/\blci\b/, 'LCI'],
+  [/\blca\b/, 'LCA'],
+  [/\bcri\b/, 'CRI'],
+  [/\bcra\b/, 'CRA'],
+  [/\bpoupanca\b/, 'Poupança'],
+  [/\bcaixinhas?\b/, 'Caixinha'],
+  [/\bdebentures?\b/, 'Debênture'],
+  [/\bfii|fundos? imobiliarios?\b/, 'FII'],
+  [/\bfundos?\b/, 'Fundo'],
+  [/\bacoes|acao\b/, 'Ações'],
+];
+/** Produtos que rendem "% do CDI" — "CDB 130%" quer dizer 130% do CDI. */
+const ATRELADO_AO_CDI = ['CDB', 'LCI', 'LCA', 'CRI', 'CRA', 'Caixinha'];
+
+const BANCOS: [RegExp, string][] = [
+  [/\bnubank|\bnu\b/, 'Nubank'],
+  [/\bitau\b/, 'Itaú'],
+  [/\bbradesco\b/, 'Bradesco'],
+  [/\binter\b/, 'Inter'],
+  [/\bc6\b/, 'C6 Bank'],
+  [/\bxp\b/, 'XP'],
+  [/\brico\b/, 'Rico'],
+  [/\bbtg\b/, 'BTG Pactual'],
+  [/\bsantander\b/, 'Santander'],
+  [/\bcaixa( economica)?\b/, 'Caixa'],
+  [/\bbanco do brasil|\bbb\b/, 'Banco do Brasil'],
+  [/\bpicpay\b/, 'PicPay'],
+  [/\bmercado pago\b/, 'Mercado Pago'],
+  [/\bpagbank|pagseguro\b/, 'PagBank'],
+  [/\bsofisa\b/, 'Sofisa'],
+  [/\bneon\b/, 'Neon'],
+];
+
+function interpretarInvestimento(texto: string): Intencao | null {
+  const { date, resto: semData } = extrairDataPassada(texto);
+  let r = ` ${semData} `;
+
+  // A TAXA sai antes do valor: o "130" de "130%" não é dinheiro.
+  let taxa: string | null = null;
+  const t = r.match(/(\d+(?:[.,]\d+)?)\s*(?:%|por ?cento)(\s*(?:do|de|da)\s*cdi|\s*(?:ao ano|a\.?a\.?))?/);
+  if (t) {
+    const n = t[1].replace('.', ',');
+    taxa = t[2] ? (/cdi/.test(t[2]) ? `${n}% do CDI` : `${n}% ao ano`) : `${n}%`;
+    r = r.replace(t[0], ' ');
+  }
+
+  const { valor, resto } = extrairValor(r.trim());
+  if (valor === null) return null;
+
+  const produto = PRODUTOS.find(([re]) => re.test(resto))?.[1] ?? null;
+  const instituicao = BANCOS.find(([re]) => re.test(resto))?.[1] ?? null;
+  if (!produto && !instituicao) return null; // "investi 50" sozinho: onde?
+  // "CDB 130%" = 130% do CDI.
+  if (taxa && /%$/.test(taxa) && produto && ATRELADO_AO_CDI.includes(produto)) taxa = `${taxa} do CDI`;
+
+  return { tipo: 'investimento', produto: produto ?? 'Investimento', instituicao, taxa, valor, date };
+}
+
 /**
  * Interpreta a frase falada. `null` = não entendi — a tela cai no modo
  * manual em vez de criar algo errado.
@@ -687,6 +774,8 @@ export function interpretar(falado: string): Intencao | null {
       const titulo = arrumar(semCat);
       return titulo ? { tipo: 'tarefa', titulo: comoFoiDito(titulo, falado), categoria, dueDate: date } : null;
     }
+    case 'investimento':
+      return interpretarInvestimento(semGatilho);
     case 'remover':
       return null; // remoção é resolvida antes dos gatilhos
   }
@@ -735,6 +824,10 @@ export function descrever(i: Intencao): string {
     }
     case 'entrada':
       return `Entrada de R$ ${i.valor.toFixed(2)} — ${i.desc}${quando(i.date)}`;
+    case 'investimento':
+      return `Investimento de R$ ${i.valor.toFixed(2)} — ${i.produto}${i.taxa ? ` ${i.taxa}` : ''}${
+        i.instituicao ? ` · ${i.instituicao}` : ''
+      }${quando(i.date)}`;
     case 'nota':
       return `Nota "${i.titulo}"`;
     case 'evento': {

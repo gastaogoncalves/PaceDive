@@ -617,7 +617,7 @@ export async function getInvestments(): Promise<Investment[]> {
   return (await request<Raw<Investment, 'amount'>[]>('/api/investments')).map(toInvestment);
 }
 
-export async function createInvestment(input: Omit<Investment, 'id'>): Promise<Investment> {
+async function createInvestmentSemAviso(input: Omit<Investment, 'id'>): Promise<Investment> {
   if (!apiIsConfigured) {
     const inv: Investment = { ...input, id: nextId(local.investments) };
     local.investments = [inv, ...local.investments];
@@ -1168,6 +1168,7 @@ export const createEvent = comAviso(createEventSemAviso, 'Tarefas');
 export const createNote = comAviso(createNoteSemAviso, 'Notas');
 export const createExpense = comAviso(createExpenseSemAviso, 'Financeiro');
 export const createIncome = comAviso(createIncomeSemAviso, 'Financeiro');
+export const createInvestment = comAviso(createInvestmentSemAviso, 'Financeiro');
 export const criarParcelado = comAviso(criarParceladoSemAviso, 'Financeiro');
 export const registrarTreino = comAviso(registrarTreinoSemAviso, 'Rotina');
 

@@ -34,6 +34,7 @@ import {
   updateIncome,
   reajustarEntrada,
   updateInvestment,
+  createInvestment,
 } from '../data/api';
 import type { Expense, ExpenseType, Income, Investment } from '../data/types';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -226,6 +227,39 @@ export function FinanceiroScreen({ navigation }: Props) {
         }
 
         await updateIncome(i.id, { desc: v.desc.trim(), amount: novo });
+        reload();
+      },
+    });
+
+  // Novo investimento pelo "+" da seção (pedido do dono). Mesma folha da
+  // edição; a data já vem com hoje.
+  const novoInvestimento = () =>
+    setEditando({
+      titulo: 'Novo investimento',
+      campos: [
+        { chave: 'institution', rotulo: 'Instituição', valor: '', placeholder: 'Nubank, Inter, XP…' },
+        { chave: 'product', rotulo: 'Produto', valor: '', placeholder: 'CDB, LCI, Tesouro Selic…' },
+        { chave: 'rate', rotulo: 'Taxa', valor: '', placeholder: '130% do CDI', opcional: true },
+        { chave: 'amount', rotulo: 'Valor (R$)', valor: '', tipo: 'dinheiro', placeholder: '1.414,38' },
+        { chave: 'appliedAt', rotulo: 'Aplicado em (AAAA-MM-DD)', valor: todayISO(), placeholder: todayISO() },
+      ],
+      salvar: async (v) => {
+        const valor = paraNumero(v.amount);
+        if (!(valor > 0)) throw new Error('Informe o valor aplicado.');
+        // "130%" num CDB/LCI/LCA quer dizer 130% do CDI — é assim que o
+        // rendimento é calculado no servidor.
+        let taxa = v.rate.trim() || null;
+        if (taxa && /^\d+(?:[.,]\d+)?\s*%$/.test(taxa) && /\b(cdb|lci|lca|cri|cra|caixinha)\b/i.test(v.product)) {
+          taxa = `${taxa.replace(/\s+/g, '')} do CDI`;
+        }
+        await createInvestment({
+          institution: v.institution.trim(),
+          product: v.product.trim(),
+          rate: taxa,
+          amount: valor,
+          appliedAt: /^\d{4}-\d{2}-\d{2}$/.test(v.appliedAt.trim()) ? v.appliedAt.trim() : todayISO(),
+          rendimento: null,
+        });
         reload();
       },
     });
@@ -539,9 +573,20 @@ export function FinanceiroScreen({ navigation }: Props) {
         {/* ------------------------------------------------ investimentos */}
         <SectionLabel
           right={
-            <Txt variant="caption" color={colors.onSurfaceMuted}>
-              {data.investments.length} posições
-            </Txt>
+            <View style={styles.cabecalhoInvest}>
+              <Txt variant="caption" color={colors.onSurfaceMuted}>
+                {data.investments.length} {data.investments.length === 1 ? 'posição' : 'posições'}
+              </Txt>
+              <Pressable
+                onPress={novoInvestimento}
+                hitSlop={10}
+                style={({ pressed }) => [styles.botaoMais, pressed && { opacity: 0.7 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Novo investimento"
+              >
+                <Ionicons name="add" size={20} color={colors.onPrimary} />
+              </Pressable>
+            </View>
           }
         >
           Investimentos
@@ -908,6 +953,17 @@ const criarEstilos = (colors: Paleta) =>
   divisorH: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant },
   acoes: { flexDirection: 'row', gap: spacing.md },
   investHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
+  cabecalhoInvest: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  // O "+" de novo investimento: quadrado de cantos arredondados (não
+  // círculo), laranja = ação.
+  botaoMais: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   investRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
   expandir: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   investValor: { alignItems: 'flex-end' },

@@ -12,6 +12,7 @@ import {
   createEvent,
   createExpense,
   createIncome,
+  createInvestment,
   createNote,
   createTask,
   criarParcelado,
@@ -156,6 +157,18 @@ export function ComandoRapido({ onCriado }: Props) {
           break;
         case 'entrada':
           await createIncome({ desc: i.desc, amount: i.valor, date: i.date ?? todayISO(), recurring: false });
+          break;
+        case 'investimento':
+          // Banco não dito: fica "Não informado" — dá pra corrigir tocando no
+          // investimento no Financeiro.
+          await createInvestment({
+            institution: i.instituicao ?? 'Não informado',
+            product: i.produto,
+            rate: i.taxa,
+            amount: i.valor,
+            appliedAt: i.date ?? todayISO(),
+            rendimento: null,
+          });
           break;
         case 'nota':
           await createNote({ title: i.titulo, category: 'pessoal', content: '' });

@@ -113,6 +113,16 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   agora (`corNaTela`). Tipo que já tem cor não pergunta de novo (`corDoTipo`,
   o mais recente vence). Âmbar saiu da lista; os antigos aparecem petróleo.
   Tocar num compromisso edita (numa série, edita a série).
+- **Investimento por voz/texto (2.43.0)**: "investimento de 1414,38 reais
+  em CDB 130%" virava GASTO de R$ 130. Intenção `investimento` em
+  `comandoVoz` (gatilho antes de tudo: investimento/investi/apliquei…): a
+  TAXA sai antes do valor; produto e banco por listas (CDB, LCI, Tesouro…;
+  Nubank, Inter…); "CDB 130%" = "130% do CDI" (o servidor calcula o
+  rendimento por esse texto). Banco não dito = "Não informado". Junto,
+  `extrairValor` lia números grandes pela metade: "1414,38" → 141, "1.000"
+  → 1, "2 mil" → 2 (corrigido; casos no `comandoVoz.test`). Financeiro:
+  botão **+** laranja (quadrado arredondado) na seção Investimentos abre
+  "Novo investimento".
 - Data de lançamento (voz e "Outro dia" no Novo gasto): `extrairDataPassada`
   em `lib/comandoVoz.ts` olha **pra trás** ("dia 25", "sexta", "25/09" = o
   mais recente) e sai da frase **antes** do valor — o 25 de "dia 25/09" já
