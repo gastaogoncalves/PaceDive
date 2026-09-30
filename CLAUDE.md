@@ -425,7 +425,8 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
 - **Perfil = gaveta** (`components/Gaveta.tsx`): a rota `Perfil` é
   `transparentModal`; entra pela direita (lado da foto), 72%, véu, blocos em
   cascata (inclusive os que chegam depois de carregar); fechar anima antes
-  de sair (`beforeRemove`).
+  de sair (`beforeRemove`). Linhas do menu **só com título** (sem legenda — a gaveta
+  ficava apertada, pedido do dono); título "Perfil" em `colors.primary`.
 - **Avaliar o app** (Perfil → Avaliar, `AvaliarScreen`): estrelas
   **laranja** (âmbar recusado), tabela `app_ratings`, `/api/avaliacao`.
 - **Força da senha** (`ForcaDaSenha`, criar perfil e trocar senha via

@@ -56,7 +56,7 @@ async function buscarNumeros(): Promise<Numeros> {
 // moram nelas, não aqui — a tela principal fica sobre você (pedido do dono).
 export function PerfilScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { profile, sair } = useAuth();
+  const { sair } = useAuth();
   const novidades = useNovidades();
   const { atualizar: atualizarAparencia } = useTema();
   const { data, primeiraCarga, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
@@ -129,43 +129,35 @@ export function PerfilScreen() {
         </>
       )}
 
+      {/* Só o título em cada linha: a gaveta tem 72% da tela e as legendas
+          ("Tema, salário e local"…) apertavam tudo — pedido do dono. O selo
+          +N de Amigos continua avisando as novidades. */}
       <SectionLabel>Mais</SectionLabel>
       <ListaDeAjustes>
         <LinhaDeAjuste
           icone="people-outline"
           titulo="Amigos"
-          legenda={
-            novidades.pedidos > 0
-              ? `${novidades.pedidos} ${novidades.pedidos === 1 ? 'pedido de amizade' : 'pedidos de amizade'}`
-              : novidades.conversas.length > 0
-                ? 'Mensagem nova'
-                : 'Treinos, conquistas e conversa'
-          }
           selo={novidades.total}
           onPress={() => navigation.navigate('Amigos')}
         />
         <LinhaDeAjuste
           icone="color-palette-outline"
           titulo="Personalização"
-          legenda="Tema, salário e local"
           onPress={() => navigation.navigate('Personalizacao')}
         />
         <LinhaDeAjuste
           icone="shield-checkmark-outline"
           titulo="Configurações"
-          legenda="Digital e senha"
           onPress={() => navigation.navigate('Configuracoes')}
         />
         <LinhaDeAjuste
           icone="star-outline"
           titulo="Avaliar o app"
-          legenda="De 1 a 5 estrelas"
           onPress={() => navigation.navigate('Avaliar')}
         />
         <LinhaDeAjuste
           icone="information-circle-outline"
           titulo="Sobre"
-          legenda="Versão, atualização e créditos"
           onPress={() => navigation.navigate('Sobre')}
         />
       </ListaDeAjustes>
@@ -174,7 +166,6 @@ export function PerfilScreen() {
         <LinhaDeAjuste
           icone="log-out-outline"
           titulo="Sair"
-          legenda={profile?.name ? `Perfil ativo: ${profile.name}` : undefined}
           onPress={sair}
           perigo
         />

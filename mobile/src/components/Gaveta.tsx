@@ -89,7 +89,7 @@ export function Gaveta({ titulo, children }: { titulo: string; children: React.R
         ]}
       >
         <View style={s.cabeca}>
-          <Txt variant="title" color={colors.primaryText} style={{ flex: 1 }}>
+          <Txt variant="title" color={colors.primary} style={{ flex: 1 }}>
             {titulo}
           </Txt>
           <Pressable onPress={fechar} style={s.fechar} accessibilityRole="button" accessibilityLabel="Fechar">
