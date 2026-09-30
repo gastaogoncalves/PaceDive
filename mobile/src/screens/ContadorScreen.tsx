@@ -470,9 +470,7 @@ export function ContadorScreen() {
             >
               <Ionicons name="location-outline" size={16} color={colors.onSurfaceVariant} />
               <Txt variant="caption" color={colors.onSurfaceVariant} style={styles.flex}>
-                {lugares.length
-                  ? `Seus lugares (${lugares.length}) · o GPS para sozinho ao chegar num deles`
-                  : 'Salve sua casa, o trabalho… e o GPS para sozinho ao chegar'}
+                {lugares.length ? `Seus lugares (${lugares.length})` : 'Seus lugares'}
               </Txt>
               <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceMuted} />
             </Pressable>

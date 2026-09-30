@@ -230,7 +230,7 @@ export function GraficoScreen({ route }: Props) {
                 <Txt variant="numericLarge">{money(maiorDia.total)}</Txt>
                 <Txt variant="caption" color={colors.onSurfaceMuted}>
                   {maiorDia.data
-                    ? `maior dia do mês (${Number(maiorDia.data.slice(8, 10))}) · toque numa coluna`
+                    ? `maior dia do mês (${Number(maiorDia.data.slice(8, 10))})`
                     : 'nenhum gasto neste mês'}
                 </Txt>
               </>
@@ -341,9 +341,7 @@ export function GraficoScreen({ route }: Props) {
                 </Txt>
               </>
             ) : (
-              <Txt variant="caption" color={colors.onSurfaceMuted}>
-                Toque num mês para ver o saldo. Linha pontilhada é projeção.
-              </Txt>
+              null
             )}
           </View>
 

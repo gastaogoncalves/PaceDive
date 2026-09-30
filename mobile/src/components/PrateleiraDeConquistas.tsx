@@ -1,18 +1,19 @@
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Txt } from './Txt';
 import type { Conquista } from '../lib/perfil';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
-// Uma prateleira que rola de lado: as conquistas feitas acesas, e a próxima de
-// cada trilha apagada, com quanto falta. Usada no seu Perfil e no de um amigo.
+// As conquistas numa GRADE PARADA de 3 colunas (o dono achou feio a
+// prateleira que rolava de lado): as feitas acesas, e a próxima de cada
+// trilha apagada, com quanto falta. Usada no seu Perfil e no de um amigo.
 export function PrateleiraDeConquistas({ marcos }: { marcos: Conquista[] }) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.prateleira}>
+    <View style={styles.grade}>
       {marcos.map((c) => (
         <View key={c.id} style={styles.medalha}>
           <View style={[styles.selo, c.feita ? styles.seloFeito : styles.seloPendente]}>
@@ -32,15 +33,16 @@ export function PrateleiraDeConquistas({ marcos }: { marcos: Conquista[] }) {
           )}
         </View>
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
-    prateleira: { gap: spacing.md, paddingRight: spacing.lg },
+    grade: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     medalha: {
-      width: 96,
+      // 3 por linha, sobrando o espaço dos 2 vãos
+      width: '31.5%',
       alignItems: 'center',
       gap: spacing.xs,
       paddingVertical: spacing.md,

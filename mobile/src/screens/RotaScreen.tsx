@@ -177,11 +177,7 @@ export function RotaScreen() {
                           a viagem escolhida
                         </Txt>
                       </>
-                    ) : (
-                      <Txt variant="caption" color={colors.onSurfaceMuted} style={{ flex: 1, textAlign: 'right' }}>
-                        toque numa viagem pra ver
-                      </Txt>
-                    )}
+                    ) : null}
                   </View>
                 </>
               ) : (

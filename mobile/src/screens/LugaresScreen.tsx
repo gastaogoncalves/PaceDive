@@ -423,11 +423,6 @@ export function LugaresScreen() {
             ))}
           </Card>
         )}
-        {lugares.length > 0 && (
-          <Txt variant="caption" color={colors.onSurfaceMuted}>
-            Toque num lugar pra renomear ou mudar a distância. O mapinha muda onde ele fica.
-          </Txt>
-        )}
       </Screen>
 
       <EditarValor

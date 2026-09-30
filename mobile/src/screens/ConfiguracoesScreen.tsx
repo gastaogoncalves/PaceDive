@@ -194,7 +194,6 @@ A trava não foi ativada.`);
           <LinhaDeAjuste
             icone="finger-print-outline"
             titulo={`Desbloquear com ${metodo}`}
-            legenda={bio.ativa ? `Pede sua ${metodo} ao abrir o app` : 'O app abre direto, sem pedir nada'}
             onPress={alternarBiometria}
             acessibilidade={{ role: 'switch', checked: bio.ativa }}
             direita={
@@ -207,28 +206,26 @@ A trava não foi ativada.`);
             }
           />
         )}
-        {/* Quando não dá pra oferecer, DIZ o motivo. Sumir da tela é
-            indistinguível de aparelho sem leitor. */}
+        {/* Quando não dá pra oferecer, a linha fica (sumir parece que não
+            existe) e o motivo aparece AO TOCAR — sem texto explicativo
+            poluindo a tela (pedido do dono). */}
         {!bio.indisponivel && bio.temHardware && !bio.cadastrada && (
           <LinhaDeAjuste
             icone="finger-print-outline"
             titulo="Desbloqueio por digital"
-            legenda="Cadastre uma digital nos ajustes do Android para usar aqui"
+            detalhe="Indisponível"
+            onPress={() =>
+              Alert.alert('Nenhuma digital cadastrada', 'Cadastre uma digital nos ajustes do Android e volte aqui pra ligar.')
+            }
           />
         )}
         <LinhaDeAjuste
           icone="key-outline"
           titulo="Trocar senha"
-          legenda="Desconecta os outros aparelhos"
           onPress={abrirTrocaDeSenha}
         />
       </ListaDeAjustes>
 
-      {!bio.temHardware && (
-        <Txt variant="caption" color={colors.onSurfaceMuted}>
-          Este aparelho não tem leitor de digital.
-        </Txt>
-      )}
 
       {/* Aparece SEMPRE (lição do relógio): quando não dá, diz o porquê. */}
       <SectionLabel>Nubank</SectionLabel>
@@ -237,24 +234,23 @@ A trava não foi ativada.`);
           <LinhaDeAjuste
             icone="notifications-outline"
             titulo="Ler notificações do Nubank"
-            legenda="Só no Android: o iPhone não deixa um app ler as notificações de outro"
+            detalhe="Indisponível"
+            onPress={() => Alert.alert('Só no Android', 'O iPhone não deixa um app ler as notificações de outro.')}
           />
         ) : !leitorExiste ? (
           <LinhaDeAjuste
             icone="notifications-outline"
             titulo="Ler notificações do Nubank"
-            legenda="Precisa do APK novo (gerado no PC) — esta versão instalada ainda não tem o leitor"
+            detalhe="Indisponível"
+            onPress={() =>
+              Alert.alert('Precisa do app novo', 'Esta versão instalada ainda não tem o leitor. Instale o APK novo (gerado no PC).')
+            }
           />
         ) : (
           <LinhaDeAjuste
             icone="notifications-outline"
             titulo="Ler notificações do Nubank"
-            legenda={
-              lendoBanco
-                ? 'Ligado: compras e Pix viram lançamento na hora'
-                : 'Desligado — toque pra permitir'
-            }
-            detalhe={lendoBanco ? 'Ligado' : undefined}
+            detalhe={lendoBanco ? 'Ligado' : 'Desligado'}
             onPress={explicarLeitor}
           />
         )}
@@ -265,14 +261,12 @@ A trava não foi ativada.`);
         <LinhaDeAjuste
           icone="watch-outline"
           titulo="Conectar relógio"
-          legenda="Galaxy Watch: mostra um código pra digitar nele"
           onPress={conectarRelogio}
         />
         {relogios !== null && relogios > 0 && (
           <LinhaDeAjuste
             icone="close-circle-outline"
             titulo={relogios === 1 ? '1 relógio conectado' : `${relogios} relógios conectados`}
-            legenda="Tocar desconecta"
             onPress={desconectar}
             perigo
           />

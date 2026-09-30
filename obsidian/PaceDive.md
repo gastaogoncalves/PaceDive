@@ -1,7 +1,7 @@
 ---
 tipo: projeto
 status: ativo
-versao: 2.42.0
+versao: 2.45.0
 atualizado: 2026-09-29
 tags: [projeto, pacedive, app]
 ---
@@ -66,6 +66,8 @@ Ficaram de fora:
 - Cartão que vira tela
 
 ## Decisões que valem sempre
+
+- **Sem texto explicativo na tela**: a explicação aparece quando eu uso a função (ao tocar), não como legenda. Na linha, só título e estado.
 
 - Laranja vivo (#FC5200), em pouco lugar; nada de âmbar, amarelo ou marrom.
 - Cor tem que significar algo. Vermelho = gasto/perigo; verde = entrada/feito.

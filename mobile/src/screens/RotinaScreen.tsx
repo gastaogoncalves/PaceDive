@@ -132,9 +132,6 @@ export function RotinaScreen({ navigation }: Props) {
           <IconBadge icon="barbell-outline" size={38} />
           <View style={styles.flex}>
             <Txt variant="bodyMedium">Treino</Txt>
-            <Txt variant="caption" color={colors.onSurfaceMuted}>
-              Push · Pull · Legs, com animação de cada exercício
-            </Txt>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
         </Pressable>
@@ -233,9 +230,6 @@ export function RotinaScreen({ navigation }: Props) {
           />
           <Button icon="add" onPress={add} a11yLabel="Adicionar hábito" disabled={!novo.trim()} />
         </View>
-        <Txt variant="caption" color={colors.onSurfaceMuted} style={{ marginTop: spacing.sm }}>
-          Depois de criar, toque nos dias da semana em que ele acontece.
-        </Txt>
       </Card>
     </Screen>
   );

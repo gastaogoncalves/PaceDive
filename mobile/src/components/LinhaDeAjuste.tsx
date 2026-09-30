@@ -1,22 +1,36 @@
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Txt } from './Txt';
 import { radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
 type Icone = keyof typeof Ionicons.glyphMap;
+type IconeMci = keyof typeof MaterialCommunityIcons.glyphMap;
 
 /**
  * Ícone de linha de ajuste: neutro. Cor aqui só diria "é um ícone" — e cor
  * tem que dizer alguma coisa (diretriz do dono). A exceção é o perigo (Sair).
  */
-export function IconeNeutro({ icone, perigo }: { icone: Icone; perigo?: boolean }) {
+export function IconeNeutro({
+  icone,
+  mci,
+  perigo,
+  solto,
+}: {
+  icone: Icone;
+  /** Ícone do MaterialCommunityIcons no lugar do Ionicons (traço mais cheio). */
+  mci?: IconeMci;
+  perigo?: boolean;
+  /** Sem a caixinha cinza atrás — só o ícone (menu da gaveta, pedido do dono). */
+  solto?: boolean;
+}) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const cor = perigo ? colors.danger : colors.onSurfaceVariant;
   return (
-    <View style={styles.icone}>
-      <Ionicons name={icone} size={19} color={perigo ? colors.danger : colors.onSurfaceVariant} />
+    <View style={solto ? styles.iconeSolto : styles.icone}>
+      {mci ? <MaterialCommunityIcons name={mci} size={22} color={cor} /> : <Ionicons name={icone} size={19} color={cor} />}
     </View>
   );
 }
@@ -42,8 +56,12 @@ export function LinhaDeAjuste({
   direita,
   acessibilidade,
   selo,
+  mci,
+  iconeSolto,
 }: {
   icone: Icone;
+  mci?: IconeMci;
+  iconeSolto?: boolean;
   titulo: string;
   legenda?: string;
   detalhe?: string;
@@ -64,7 +82,7 @@ export function LinhaDeAjuste({
       accessibilityState={acessibilidade?.checked !== undefined ? { checked: acessibilidade.checked } : undefined}
       style={({ pressed }) => [styles.linha, pressed && onPress && { backgroundColor: colors.surfaceHigh }]}
     >
-      <IconeNeutro icone={icone} perigo={perigo} />
+      <IconeNeutro icone={icone} mci={mci} perigo={perigo} solto={iconeSolto} />
       <View style={styles.flex}>
         <Txt variant="bodyMedium" color={perigo ? colors.danger : colors.onSurface}>
           {titulo}
@@ -107,6 +125,7 @@ const criarEstilos = (colors: Paleta) =>
       backgroundColor: colors.primary,
       alignItems: 'center',
     },
+    iconeSolto: { width: 28, alignItems: 'center', justifyContent: 'center' },
     icone: {
       width: 36,
       height: 36,

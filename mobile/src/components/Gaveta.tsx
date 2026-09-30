@@ -11,13 +11,13 @@ import { SAIDA } from '../lib/movimento';
 // A foto do cabeçalho abre o Perfil como GAVETA lateral (pedido do dono:
 // "o menu lateral é a própria foto, só que com animação"), aprovada na
 // prévia:
-//  - entra do lado da foto (direita), ocupa 72% da largura (460 ms, saída);
+//  - entra do lado da foto (direita), ocupa 88% da largura (460 ms, saída);
 //  - o resto da tela escurece (300 ms); tocar fora fecha;
 //  - os blocos entram um a um: fade + 18 px, 140 ms + 50 ms × posição.
 // A tela é um "transparentModal" do RootStack; fechar (toque fora, voltar do
 // Android, X) anima a saída antes de a rota sair.
 
-const LARGURA = 0.72;
+const LARGURA = 0.88;
 
 export function Gaveta({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   const colors = useCores();

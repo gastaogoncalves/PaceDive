@@ -136,27 +136,37 @@ export function PerfilScreen() {
       <ListaDeAjustes>
         <LinhaDeAjuste
           icone="people-outline"
+          mci="account-group-outline"
+          iconeSolto
           titulo="Amigos"
           selo={novidades.total}
           onPress={() => navigation.navigate('Amigos')}
         />
         <LinhaDeAjuste
           icone="color-palette-outline"
+          mci="palette-outline"
+          iconeSolto
           titulo="Personalização"
           onPress={() => navigation.navigate('Personalizacao')}
         />
         <LinhaDeAjuste
           icone="shield-checkmark-outline"
+          mci="cog-outline"
+          iconeSolto
           titulo="Configurações"
           onPress={() => navigation.navigate('Configuracoes')}
         />
         <LinhaDeAjuste
           icone="star-outline"
+          mci="star-outline"
+          iconeSolto
           titulo="Avaliar o app"
           onPress={() => navigation.navigate('Avaliar')}
         />
         <LinhaDeAjuste
           icone="information-circle-outline"
+          mci="information-outline"
+          iconeSolto
           titulo="Sobre"
           onPress={() => navigation.navigate('Sobre')}
         />
@@ -165,6 +175,8 @@ export function PerfilScreen() {
       <ListaDeAjustes>
         <LinhaDeAjuste
           icone="log-out-outline"
+          mci="logout"
+          iconeSolto
           titulo="Sair"
           onPress={sair}
           perigo

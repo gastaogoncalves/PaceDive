@@ -125,9 +125,6 @@ export function FinanceiroScreen({ navigation }: Props) {
   const { valoresOcultos } = useTema();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [mes, setMes] = useState(mesAtual());
-  // Cada vez que a aba aparece o saldo rola de novo (Odometro `rodada`).
-  const [rodadaDoSaldo, setRodadaDoSaldo] = useState(0);
-  useFocusEffect(useCallback(() => setRodadaDoSaldo((r) => r + 1), []));
 
   // Guarda o que já foi carregado de cada mês. Voltar pra um mês visitado fica
   // instantâneo: os números aparecem do cache e a rede só confirma depois.
@@ -423,10 +420,6 @@ export function FinanceiroScreen({ navigation }: Props) {
             cor={valoresOcultos ? colors.onSurface : negativo ? colors.danger : colors.success}
             corSubiu={colors.success}
             corCaiu={colors.danger}
-            // Abrir a aba: os dígitos rolam do zero e a cor anda junto —
-            // saldo positivo vem do vermelho pro verde (pedido do dono).
-            rodada={valoresOcultos ? undefined : rodadaDoSaldo}
-            corDePartida={negativo ? colors.onSurfaceMuted : colors.danger}
           />
 
           <View style={styles.fluxo}>
@@ -542,9 +535,6 @@ export function FinanceiroScreen({ navigation }: Props) {
             <IconBadge icon="home" size={38} />
             <View style={styles.flex}>
               <Txt variant="bodyMedium">Patrimônio</Txt>
-              <Txt variant="caption" color={colors.onSurfaceMuted}>
-                Casa, moto e outros bens
-              </Txt>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
           </Pressable>
@@ -562,9 +552,6 @@ export function FinanceiroScreen({ navigation }: Props) {
             <IconBadge icon="bookmark" size={38} />
             <View style={styles.flex}>
               <Txt variant="bodyMedium">Wishlist</Txt>
-              <Txt variant="caption" color={colors.onSurfaceMuted}>
-                O que quero comprar
-              </Txt>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.onSurfaceMuted} />
           </Pressable>

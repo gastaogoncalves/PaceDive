@@ -186,7 +186,6 @@ export function AmigosScreen() {
           <LinhaDeAjuste
             icone="people-outline"
             titulo="Nenhum amigo ainda"
-            legenda="Mande seu código ou digite o de alguém acima"
           />
         ) : null}
         {dados.amigos.map((p) => (
@@ -248,9 +247,6 @@ export function AmigosScreen() {
           />
         ))}
       </ListaDeAjustes>
-      <Txt variant="caption" color={colors.onSurfaceMuted} style={styles.nota}>
-        Dinheiro nunca é compartilhado. Vale pra todos os seus amigos.
-      </Txt>
     </Screen>
   );
 }

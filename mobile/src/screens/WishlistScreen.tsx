@@ -336,9 +336,6 @@ function OpcaoSheet({
         <Txt variant="title" numberOfLines={1}>
           {wish?.title}
         </Txt>
-        <Txt variant="caption" color={colors.onSurfaceMuted}>
-          A data de inclusão é registrada sozinha.
-        </Txt>
 
         <Input
           label="Link"

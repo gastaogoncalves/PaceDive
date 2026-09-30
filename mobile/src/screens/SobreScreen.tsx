@@ -76,7 +76,6 @@ export function SobreScreen() {
         <LinhaDeAjuste
           icone="cloud-download-outline"
           titulo={checando ? 'Procurando…' : 'Buscar atualização'}
-          legenda="Baixa só o que mudou, sem reinstalar"
           onPress={checando ? undefined : checarAtualizacao}
         />
       </ListaDeAjustes>
@@ -85,9 +84,6 @@ export function SobreScreen() {
       <View style={styles.creditos}>
         <Txt variant="body" color={colors.onSurfaceVariant}>
           Animações dos exercícios: {MEDIA_ATTRIBUTION}.
-        </Txt>
-        <Txt variant="caption" color={colors.onSurfaceMuted}>
-          A licença do banco de exercícios pede esse crédito.
         </Txt>
       </View>
     </Screen>

@@ -63,10 +63,6 @@ export function MercadoScreen({ navigation }: Props) {
         ))}
       </Card>
 
-      <Txt variant="caption" color={colors.onSurfaceMuted}>
-        O cupom lido vira um gasto com a data e o valor da nota, e os itens
-        alimentam a comparação de preços.
-      </Txt>
     </Screen>
   );
 }

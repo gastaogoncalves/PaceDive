@@ -193,9 +193,7 @@ export function ComandoRapido({ onCriado }: Props) {
         <Ionicons name="mic-outline" size={18} color={colors.onSurfaceVariant} />
         <Txt variant="subheading">Comando rápido</Txt>
       </View>
-      <Txt variant="caption" color={colors.onSurfaceMuted} style={{ marginBottom: spacing.md }}>
-        Toque no microfone e fale, ou digite.
-      </Txt>
+      <View style={{ height: spacing.md }} />
 
       <View style={styles.entrada}>
         <Input

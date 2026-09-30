@@ -32,6 +32,14 @@ e forma:
 - Não inventar ícone/arte: um ícone minimalista criado pelo Claude foi
   rejeitado ("odiei"). Usar a arte que ele manda.
 - Na dúvida sobre forma, mostrar antes de publicar.
+- **Sem texto explicativo na tela** (regra do dono, 2.45.0): nada de
+  legenda/rodapé explicando como a coisa funciona ("Baixa só o que mudou,
+  sem reinstalar", "Galaxy Watch: mostra um código…", "feriados do
+  calendário", "Toque num lugar pra…"). Polui mais do que diz. A explicação
+  aparece **quando a pessoa usa** a função (ao tocar: diálogo, aviso, folha).
+  Na linha fica só o título e, se tiver, o ESTADO/valor (Ligado, Indisponível,
+  "Mogi das Cruzes, SP", "Definir"). Estados vazios (EmptyState) e dicas
+  dentro de formulário continuam.
 
 ## Decisões fechadas (não reabrir)
 
@@ -433,10 +441,14 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
   na porta em `auth.ts`; `lib/resumoArquivo.ts` + `resumoArquivo.test`,
   PDF com `pdf-lib`), aberto no navegador. Nome **"financ set 26.pdf"**.
 - **Perfil = gaveta** (`components/Gaveta.tsx`): a rota `Perfil` é
-  `transparentModal`; entra pela direita (lado da foto), 72%, véu, blocos em
+  `transparentModal`; entra pela direita (lado da foto), 88%, véu, blocos em
   cascata (inclusive os que chegam depois de carregar); fechar anima antes
   de sair (`beforeRemove`). Linhas do menu **só com título** (sem legenda — a gaveta
   ficava apertada, pedido do dono); título "Perfil" em `colors.primary`.
+  **2.45.0**: 88% da tela; ícones do menu MaterialCommunityIcons SEM a
+  caixinha cinza (`LinhaDeAjuste` `mci` + `iconeSolto`; os do Ionicons
+  pareciam esticados); conquistas numa **grade parada de 3 colunas**
+  (a prateleira que rolava de lado ficou feia).
 - **Avaliar o app** (Perfil → Avaliar, `AvaliarScreen`): estrelas
   **laranja** (âmbar recusado), tabela `app_ratings`, `/api/avaliacao`.
 - **Força da senha** (`ForcaDaSenha`, criar perfil e trocar senha via
@@ -465,12 +477,13 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
   direta).
 - **Gráfico do Financeiro**: o destaque (barra forte + valor) é o **mês que
   você está vendo** (padrão: o atual), não mais o maior; muda de barra em
-  320 ms. **Saldo**: a cor anda junto com os dígitos — o `Odometro` desenha
-  o número duas vezes (cor de antes embaixo, nova em cima com opacidade
-  nativa), vermelho → verde sem corte. A de antes some ANTES da nova
-  aparecer (sobrepor vermelho e verde dá MARROM). Ao abrir a aba (`rodada`,
-  `useFocusEffect`), os dígitos rolam do zero e a cor vem do vermelho
-  (positivo) ou do neutro (negativo) em 1 s, ENTRA_E_SAI.
+  320 ms. **Saldo**: o `Odometro` é o ORIGINAL APROVADO — não mexer (2.42 trocou
+  por duas camadas cruzando cor e o dono perdeu a animação: "antes
+  funcionava"). Spec do dono: cada dígito é uma coluna 0–9 que rola até o
+  valor (950 ms, MOLA_SUAVE, 60 ms por dígito da esquerda pra direita);
+  subiu = verde, caiu = vermelho por ~1,3 s, depois a cor normal. Único
+  acréscimo (2.45.0): cada coluna nasce no 0, então ao abrir o Financeiro o
+  saldo chega rolando.
 - `ForcaDaSenha` tem `espaco`: distância do campo = distância até o que vem
   embaixo (pedido do dono). Erro de rede ("fetch failed: java.net.
   UnknownHost…") vira "Sem conexão…" (`ehFalhaDeRede` olha o texto, não o

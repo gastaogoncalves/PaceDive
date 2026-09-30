@@ -106,7 +106,6 @@ export function PersonalizacaoScreen() {
         <LinhaDeAjuste
           icone="cash-outline"
           titulo="Salário mensal"
-          legenda="Vai pro Financeiro todo mês"
           detalhe={data.monthlyBudget > 0 ? money(data.monthlyBudget) : 'Definir'}
           onPress={() =>
             setEditandoSalario([
@@ -124,8 +123,7 @@ export function PersonalizacaoScreen() {
           <LinhaDeAjuste
             icone="location-outline"
             titulo="Local"
-            legenda={local ? `${local.cidade}, ${local.uf} · feriados do calendário` : 'Define os feriados do calendário'}
-            detalhe={local ? undefined : 'Definir'}
+            detalhe={local ? `${local.cidade}, ${local.uf}` : 'Definir'}
             onPress={() => setEscolhendoLocal(true)}
           />
         )}
