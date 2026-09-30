@@ -125,6 +125,8 @@ export function FinanceiroScreen({ navigation }: Props) {
   const { valoresOcultos } = useTema();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [mes, setMes] = useState(mesAtual());
+  const [vezesNaTela, setVezesNaTela] = useState(0);
+  useFocusEffect(useCallback(() => setVezesNaTela((n) => n + 1), []));
 
   // Guarda o que já foi carregado de cada mês. Voltar pra um mês visitado fica
   // instantâneo: os números aparecem do cache e a rede só confirma depois.
@@ -415,6 +417,8 @@ export function FinanceiroScreen({ navigation }: Props) {
           {/* Oculto, nem o sinal nem a cor aparecem: verde/vermelho já diria
               se sobrou ou faltou. */}
           <Odometro
+            // Cada vez que a aba aparece, o saldo nasce de novo e rola do 0.
+            key={`saldo-${vezesNaTela}`}
             texto={`${valoresOcultos ? '' : negativo ? '− ' : '+ '}${money(Math.abs(resumo.saldo))}`}
             valor={valoresOcultos ? 0 : resumo.saldo}
             cor={valoresOcultos ? colors.onSurface : negativo ? colors.danger : colors.success}

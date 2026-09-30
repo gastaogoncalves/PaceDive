@@ -35,7 +35,10 @@ export function PrateleiraDeConquistas({ marcos }: { marcos: Conquista[] }) {
       {porTrilha(marcos).map((t) => {
         const conquistou = !!t.feita;
         const p = t.proxima;
-        const fracao = p ? Math.min(1, p.atual / p.alvo) : 1;
+        // Medalha pintada = conquistou: a barra fica CHEIA (barra pela metade
+        // com medalha pintada parecia contraditório). O caminho até o
+        // próximo vai no texto ("próximo: 10 treinos").
+        const fracao = conquistou || !p ? 1 : Math.min(1, p.atual / p.alvo);
         return (
           <View key={t.icone} style={styles.cartao}>
             <View style={[styles.selo, conquistou ? styles.seloFeito : styles.seloPendente]}>
@@ -96,7 +99,7 @@ const criarEstilos = (colors: Paleta) =>
     // Laranja = conquistado. É a única cor da grade: diz "já tem".
     seloFeito: { backgroundColor: colors.primary },
     trilho: {
-      width: '100%',
+      width: '70%',
       height: 4,
       borderRadius: 2,
       backgroundColor: colors.surfaceHigh,

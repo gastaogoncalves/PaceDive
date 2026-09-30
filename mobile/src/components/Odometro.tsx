@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Txt } from './Txt';
 import { type } from '../theme';
-import { MOLA_SUAVE, useReduzirMovimento } from '../lib/movimento';
+import { MOLA_SUAVE } from '../lib/movimento';
 
 // O saldo como odômetro: cada dígito é uma coluna de 0 a 9 que ROLA até o
 // número novo (950 ms, mola suave), 60 ms de atraso por dígito da esquerda
@@ -10,7 +10,8 @@ import { MOLA_SUAVE, useReduzirMovimento } from '../lib/movimento';
 // de sempre. Aprovado na prévia do dono.
 //
 // Com os valores ocultos o texto não tem dígito ("R$ **,**") e nada rola.
-// É animação grande: com "reduzir movimento" o número só troca.
+// Roda SEMPRE, mesmo com "reduzir animações" do Android ligado: o dono quer
+// ver o saldo rolando (no celular dele ela sumia por causa desse ajuste).
 
 const ALTURA = Math.round((type.numericLarge.fontSize ?? 26) * 1.25);
 const DIGITOS = '0123456789'.split('');
@@ -30,7 +31,7 @@ export function Odometro({
   corSubiu: string;
   corCaiu: string;
 }) {
-  const reduzir = useReduzirMovimento();
+  const reduzir = false;
   const anterior = useRef(valor);
   const [flash, setFlash] = useState<string | null>(null);
 
@@ -77,7 +78,7 @@ export function Odometro({
 
 function Coluna({ digito, atraso, cor, reduzir }: { digito: number; atraso: number; cor: string; reduzir: boolean }) {
   // Nasce no 0 e rola até o dígito: ao abrir o Financeiro o saldo já chega
-  // rolando (com "reduzir movimento", aparece pronto).
+  // rolando.
   const y = useRef(new Animated.Value(reduzir ? digito : 0)).current;
   useEffect(() => {
     if (reduzir) {

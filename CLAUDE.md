@@ -425,8 +425,10 @@ app fechado** (endereço, chave e token chegam por `configurar`, chamado em
 Prévia: https://claude.ai/artifact/T2fY1cmFAETYbJmZZ5vJxY. Curvas em
 `lib/movimento.ts` (MOLA, MOLA_SUAVE, SAIDA, ENTRA_E_SAI — os números do
 protótipo CSS). Tudo em `Animated` com `useNativeDriver` (lição da gota);
-nada de SVG redesenhado pelo JS. "Reduzir movimento" (`useReduzirMovimento`):
-só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
+nada de SVG redesenhado pelo JS. **"Reduzir/remover animações" do Android é
+IGNORADO** (2.45.2): o celular do dono tem isso ligado e ele quer as
+animações — respeitar apagava o saldo rolando e o gráfico subindo e parecia
+que tinham sido tiradas. `useReduzirMovimento` devolve sempre false.
 
 - **Avisos** (`components/Avisos.tsx`, `avisar(texto)`, montado no App):
   escuro embaixo, check verde, empilham (máx. 3), somem em 3,2 s. Só onde a
@@ -459,7 +461,9 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
   pareciam esticados); conquistas = **1 cartão por trilha numa grade 2×2
   parada** (medalha, título da maior conquista, próximo passo, barra — tudo
   na mesma altura; a prateleira que rolava de lado e a grade de 3 com barras
-  desalinhadas foram recusadas).
+  desalinhadas foram recusadas). Medalha pintada = barra CHEIA (barra pela metade com
+  medalha pintada é contraditório); a barra ocupa 70% do cartão (100% ficou
+  feio).
 - **Troca de tema sem o APK novo (2.45.0)**: a onda que pintava a tela
   inteira foi recusada. Sem a peça que fotografa a tela, `misturarAte`
   (TemaProvider) leva a PALETA inteira do tema velho pro novo em 600 ms
@@ -498,8 +502,8 @@ só as grandes (saldo, gráfico) respeitam; as pequenas rodam sempre.
   funcionava"). Spec do dono: cada dígito é uma coluna 0–9 que rola até o
   valor (950 ms, MOLA_SUAVE, 60 ms por dígito da esquerda pra direita);
   subiu = verde, caiu = vermelho por ~1,3 s, depois a cor normal. Único
-  acréscimo (2.45.0): cada coluna nasce no 0, então ao abrir o Financeiro o
-  saldo chega rolando.
+  acréscimo: cada coluna nasce no 0 e o Odometro é remontado (`key`) toda
+  vez que a aba Financeiro aparece — o saldo chega rolando sempre.
 - `ForcaDaSenha` tem `espaco`: distância do campo = distância até o que vem
   embaixo (pedido do dono). Erro de rede ("fetch failed: java.net.
   UnknownHost…") vira "Sem conexão…" (`ehFalhaDeRede` olha o texto, não o

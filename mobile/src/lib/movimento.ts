@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Easing } from 'react-native';
+import { Easing } from 'react-native';
 
 // As curvas das animações novas (aprovadas pelo dono numa prévia HTML).
 // Os mesmos números do protótipo em CSS, pra o app ficar igual à prévia.
@@ -14,24 +13,13 @@ export const SAIDA = Easing.bezier(0.22, 1, 0.36, 1);
 export const ENTRA_E_SAI = Easing.bezier(0.65, 0, 0.35, 1);
 
 /**
- * O "reduzir movimento" do sistema.
+ * O "reduzir movimento" do sistema — IGNORADO de propósito (2.45.2).
  *
- * Só as animações GRANDES (saldo rolando, gráfico crescendo) respeitam — as
- * pequenas rodam sempre, como a gota do +1: no celular do dono essa opção
- * estava ligada e apagava a animação, e ele quer ver.
+ * O celular do dono tem "Remover animações" ligado e ele QUER as animações
+ * (saldo rolando, gráfico subindo): respeitar o ajuste apagava as duas e
+ * parecia que tinham sido tiradas. Devolve sempre false; o gancho fica pra
+ * não mexer em quem chama.
  */
 export function useReduzirMovimento(): boolean {
-  const [reduzir, setReduzir] = useState(false);
-  useEffect(() => {
-    let vivo = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((v) => vivo && setReduzir(v))
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduzir);
-    return () => {
-      vivo = false;
-      sub.remove();
-    };
-  }, []);
-  return reduzir;
+  return false;
 }
