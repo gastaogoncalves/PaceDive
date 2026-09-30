@@ -152,6 +152,29 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   → 1, "2 mil" → 2 (corrigido; casos no `comandoVoz.test`). Financeiro:
   botão **+** laranja (quadrado arredondado) na seção Investimentos abre
   "Novo investimento".
+- **Bateria de frases do dono (2.48.0)**: `mobile/src/lib/__tests__/bateria.test.ts`
+  (386 frases de voz e treino) e `api/src/lib/__tests__/bateria.test.ts` (173:
+  categoria, frase→categoria, Nubank, nota fiscal) — rodam no `npm test`.
+  Frase nova que falhar no celular = acrescentar ali primeiro. Decisões:
+  **uma operação por frase** (gasto+entrada/investimento juntos, ou dois
+  valores com dois lugares → "não entendi"); **intenção futura não lança**
+  ("vou gastar", "quero investir" → nada; isso inverteu o antigo "amanhã vou
+  gastar"); "preciso/tenho que" = tarefa; frase que começa com verbo no
+  infinitivo e sem valor = tarefa ("pagar o boleto sexta", "tirar o lixo");
+  "tenho <x> <quando>" = compromisso; "dentista às 14" sem verbo = nada;
+  **nota guarda o texto como foi dito** (acento, pontuação; `nota()` usa o
+  original); uma unidade não ganha "1x"; "assinatura/assinei" = fixo;
+  "essa semana" = hoje; "semana passada" = −7 dias; "de manhã" sem hora =
+  sem horário; capacete = Transporte; Mercado Pago/Apple Store = Serviços;
+  Pix cancelado/recusado fica em "não consegui ler" (sem print real ainda).
+  Uma leitura de dinheiro só (`lerDinheiro`: gasto, entrada e fala solta),
+  números por extenso em `lib/extenso.ts` (também no treino; tolera 1 letra
+  errada em palavra longa), "1k", hesitação ("uns", "tipo"), correção
+  ("50, não, 55"). Classificador: termo de até 5 letras só como palavra
+  inteira ("GAS" não pega "GASTO"), `=TERMO` = nome inteiro, e 1 letra
+  errada tolerada ("mercdo", "carrefur"). Nubank: compra
+  cancelada/recusada/não aprovada = ignorar, "R$ 50" sem centavos, "no
+  cartão final". **Sem lookbehind `(?<` nas regex do app** (motor do celular).
 - Data de lançamento (voz e "Outro dia" no Novo gasto): `extrairDataPassada`
   em `lib/comandoVoz.ts` olha **pra trás** ("dia 25", "sexta", "25/09" = o
   mais recente) e sai da frase **antes** do valor — o 25 de "dia 25/09" já

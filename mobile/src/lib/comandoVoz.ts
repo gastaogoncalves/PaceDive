@@ -1,5 +1,6 @@
 import { TASK_CATEGORIES, type TaskCategory } from '../data/types';
 import { addDays, todayISO } from './date';
+import { porExtenso } from './extenso';
 
 // Interpretador de comando falado.
 //
@@ -66,6 +67,13 @@ const limpar = (s: string) =>
     .toLowerCase()
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
+    // Pontuação vira espaço ("gastei... acho que foi cinquenta..."), MENOS a
+    // que faz parte de número, hora ou data: "1.200,50", "14:30", "25/09".
+    .replace(/(\d)([.,:])(?=\d)/g, (_, d: string, sep: string) => d + ({ '.': '\u0001', ',': '\u0002', ':': '\u0003' } as Record<string, string>)[sep])
+    .replace(/[.,:;!?…"“”()]/g, ' ')
+    .replace(/\u0001/g, '.')
+    .replace(/\u0002/g, ',')
+    .replace(/\u0003/g, ':')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -110,6 +118,8 @@ function comoFoiDito(texto: string, original: string): string {
     })
     .join(' ');
 
+  // "iFood", "iPhone": quem já tem maiúscula no meio fica como foi dito.
+  if (/^[a-z]+[A-Z]/.test(restaurado)) return restaurado;
   return restaurado.charAt(0).toUpperCase() + restaurado.slice(1);
 }
 
@@ -118,22 +128,40 @@ const DIAS_SEMANA: Record<string, number> = {
   domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6,
 };
 
-/** Acha uma referência de data e devolve a data + a frase sem ela. */
+/** Acha uma referência de data (olhando PRA FRENTE) e devolve a data + a frase sem ela. */
 function extrairData(texto: string): { date: string | null; resto: string } {
   const hoje = todayISO();
 
   const simples: [RegExp, string][] = [
+    [/\b(depois de amanha)\b/, addDays(hoje, 2)],
     [/\b(hoje|agora)\b/, hoje],
     [/\b(amanha)\b/, addDays(hoje, 1)],
-    [/\b(depois de amanha)\b/, addDays(hoje, 2)],
     [/\b(semana que vem|proxima semana)\b/, addDays(hoje, 7)],
   ];
   for (const [re, date] of simples) {
     if (re.test(texto)) return { date, resto: texto.replace(re, ' ') };
   }
 
-  // "na sexta", "sexta feira" -> próxima ocorrência desse dia
-  const dia = texto.match(/\b(?:na|no|)\s*(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:\s*-?\s*feira)?\b/);
+  // "mês que vem": o mesmo dia no mês seguinte (ou o último, se não existir).
+  if (/\b(?:no\s+)?(mes que vem|proximo mes)\b/.test(texto)) {
+    const [a, m, d] = hoje.split('-').map(Number);
+    const ultimoDia = new Date(a, m + 1, 0).getDate();
+    const alvo = new Date(a, m, Math.min(d, ultimoDia));
+    return { date: iso(alvo), resto: texto.replace(/\b(?:no\s+)?(mes que vem|proximo mes)\b/, ' ') };
+  }
+
+  // "20/10", "dia 20/10/2027": o próximo (se já passou este ano, o do ano que vem).
+  const dm = texto.match(/\b(?:(?:no|em)\s+)?(?:dia\s+)?(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{4}|\d{2}))?\b/);
+  if (dm) {
+    const agora = new Date();
+    let ano = dm[3] ? Number(dm[3]) + (dm[3].length === 2 ? 2000 : 0) : agora.getFullYear();
+    let data = dataValida(ano, Number(dm[2]) - 1, Number(dm[1]));
+    if (data && !dm[3] && data < hoje) data = dataValida(++ano, Number(dm[2]) - 1, Number(dm[1]));
+    if (data) return { date: data, resto: texto.replace(dm[0], ' ') };
+  }
+
+  // "na sexta", "na próxima sexta", "sexta feira" -> próxima ocorrência desse dia
+  const dia = texto.match(/\b(?:(?:na|no)\s+)?(?:(?:proxima|proximo)\s+)?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:\s*-?\s*feira)?\b/);
   if (dia) {
     const alvo = DIAS_SEMANA[dia[1]];
     const atual = new Date().getDay();
@@ -142,32 +170,59 @@ function extrairData(texto: string): { date: string | null; resto: string } {
   }
 
   // "dia 20"
-  const diaMes = texto.match(/\bdia (\d{1,2})\b/);
+  const diaMes = texto.match(/\b(?:(?:no|em)\s+)?dia (\d{1,2})\b/);
   if (diaMes) {
     const d = Number(diaMes[1]);
     const agora = new Date();
     // se o dia já passou neste mês, entende como o mês que vem
     const mes = d < agora.getDate() ? agora.getMonth() + 1 : agora.getMonth();
     const data = new Date(agora.getFullYear(), mes, d);
-    const iso = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
-    return { date: iso, resto: texto.replace(diaMes[0], ' ') };
+    return { date: iso(data), resto: texto.replace(diaMes[0], ' ') };
   }
 
   return { date: null, resto: texto };
 }
 
-/** "as 14h", "as 14:30", "as 9 horas" */
+const iso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const HORA_POR_EXTENSO: Record<string, number> = {
+  uma: 1, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12,
+};
+
+/**
+ * O horário: "às 14h", "14:30", "às 8h30", "8 e meia", "às 8", "ao meio-dia",
+ * "às duas da tarde", "às 7 da noite". "De manhã"/"à tarde" sem número não
+ * dão horário (só saem do título).
+ */
 function extrairHora(texto: string): { time: string | null; resto: string } {
-  const m = texto.match(/\b(?:as|às)?\s*(\d{1,2})(?::(\d{2}))?\s*(?:h|horas|hrs)?\b(?!\s*(?:reais|real))/);
-  if (!m) return { time: null, resto: texto };
-  const h = Number(m[1]);
-  if (h > 23) return { time: null, resto: texto };
-  // um número solto sem "h"/"as" é ambíguo demais pra virar horário
-  if (!/h|hora|as |às /.test(m[0])) return { time: null, resto: texto };
-  return {
-    time: `${String(h).padStart(2, '0')}:${m[2] ?? '00'}`,
-    resto: texto.replace(m[0], ' '),
-  };
+  let t = texto.replace(/\bas (uma|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)\b/, (_, p: string) => `as ${HORA_POR_EXTENSO[p]}`);
+  const pronto = (h: number, m: number, trecho: string) => ({
+    time: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
+    resto: t.replace(trecho, ' '),
+  });
+
+  const meio = t.match(/\b(?:ao\s+|as\s+)?meio[\s-]?dia\b/);
+  if (meio) return pronto(12, 0, meio[0]);
+  const noite = t.match(/\b(?:a\s+)?meia[\s-]?noite\b/);
+  if (noite) return pronto(0, 0, noite[0]);
+
+  const m = t.match(
+    /\b(?:as\s+)?(\d{1,2})(?:(?::|h)(\d{2})|\s+e\s+meia)?(?:\s*(?:h\b|horas?\b|hrs?\b))?(?:\s+(?:da|de)\s+(manha|tarde|noite))?/,
+  );
+  if (m) {
+    const dito = m[0];
+    const temMarca = /:|h|hora|^as |e meia| da | de /.test(dito);
+    let h = Number(m[1]);
+    const min = m[2] ? Number(m[2]) : /e meia/.test(dito) ? 30 : 0;
+    if (temMarca && h <= 23 && min <= 59) {
+      if ((m[3] === 'tarde' || m[3] === 'noite') && h < 12) h += 12;
+      return pronto(h, min, dito);
+    }
+  }
+  // Período sem número: sai do título, não vira horário.
+  t = t.replace(/\b(?:de|pela|a)\s+(manha|tarde|noite)\b/, ' ');
+  return { time: null, resto: t };
 }
 
 /**
@@ -181,27 +236,37 @@ function extrairHora(texto: string): { time: string | null; resto: string } {
  */
 function extrairValor(texto: string, marca = ' '): { valor: number | null; resto: string } {
   // O `(?!\d)` importa: sem ele "1414,38" casava só "141" (a primeira forma,
-  // de até 3 dígitos, aceitava parar no meio do número).
+  // de até 3 dígitos, aceitava parar no meio do número). A preposição ("por",
+  // "a") só conta como palavra inteira — antes o "a" de "custa 100" era lido
+  // como preposição e comia a letra da palavra.
   const NUM =
-    /(^|\s|r\$\s?|por\s|a\s)(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d))(\s*mil\b)?\s*(reais|real|conto|pila)?/g;
+    /(^|\s)((?:(?:por|a|deu|paguei|custou|saiu|ficou|foi|foram)\s+)?(?:r\$\s?)?)(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d))(\s*mil\b)?\s*(reais|real|contos?|pila)?/g;
 
+  // "me deu 40" é ganho: o "deu" ali não é o "deu 80" do preço. Colado com
+  // um marcador pra regra acima não ver um "deu" solto.
+  const original = texto;
+  texto = texto.replace(/\bme deu\b/g, 'me\u0005deu');
   const achados = [...texto.matchAll(NUM)].map((m) => ({
-    texto: m[0],
-    numero: m[2],
-    mil: !!m[3],
-    aposPreposicao: /por\s|a\s|r\$/.test(m[1]),
-    comMoeda: !!m[4] || !!m[3],
+    texto: m[0].slice(m[1].length),
+    numero: m[3],
+    mil: !!m[4],
+    aposPreposicao: /^(por|a)\s/.test(m[2]),
+    aposVerbo: /^[a-z]{3,}\s/.test(m[2]) && !/^(por|a)\s/.test(m[2]),
+    comMoeda: !!m[5] || !!m[4] || /r\$/.test(m[2]),
   }));
-  if (achados.length === 0) return { valor: null, resto: texto };
+  if (achados.length === 0) return { valor: null, resto: original };
 
   // "gastei 30 em 3 cervejas": 30 é o preço (vem colado no verbo) e 3 é a
-  // quantidade. Já em "12 ovos por 15", o "por" manda e o preço é 15.
+  // quantidade. Já em "12 ovos por 15", o "por" manda e o preço é 15; em
+  // "peguei 3 camisetas e deu 150", o "deu"; e em "comprei 2 e deu 50
+  // reais", quem diz "reais" é o preço.
   const comecaComNumero = /^\s*\d/.test(texto);
 
   const escolhido =
     achados.find((a) => a.aposPreposicao) ??
-    (comecaComNumero ? achados[0] : undefined) ??
+    achados.find((a) => a.aposVerbo) ??
     achados.find((a) => a.comMoeda) ??
+    (comecaComNumero ? achados[0] : undefined) ??
     achados[achados.length - 1];
 
   // "1.200,50" -> 1200.50   |   "50,90" -> 50.90   |   "50.90" -> 50.90
@@ -210,10 +275,10 @@ function extrairValor(texto: string, marca = ' '): { valor: number | null; resto
   // "1.000" / "12.500": ponto de milhar (3 dígitos depois), não decimal.
   else if (/^\d{1,3}(\.\d{3})+$/.test(bruto)) bruto = bruto.replace(/\./g, '');
   // "2 mil", "1,5 mil"
-  const valor = parseFloat(bruto) * (escolhido.mil ? 1000 : 1);
-  if (!Number.isFinite(valor) || valor <= 0) return { valor: null, resto: texto };
+  const valor = Math.round(parseFloat(bruto) * (escolhido.mil ? 1000 : 1) * 100) / 100;
+  if (!Number.isFinite(valor) || valor <= 0) return { valor: null, resto: original };
 
-  return { valor, resto: texto.replace(escolhido.texto, marca) };
+  return { valor, resto: texto.replace(escolhido.texto, marca).replace(/\u0005/g, ' ') };
 }
 
 // A categoria é só uma DICA: a palavra CONTINUA no título. Antes eu removia,
@@ -221,12 +286,14 @@ function extrairValor(texto: string, marca = ' '): { valor: number | null; resto
 // "trabalho" ali é substantivo do título, não rótulo.
 function extrairCategoria(texto: string): { categoria: TaskCategory; resto: string } {
   const apelidos: Record<TaskCategory, RegExp> = {
-    trabalho: /\b(trabalho|servico|job)\b/,
-    faculdade: /\b(faculdade|facul|aula|estudo|universidade)\b/,
-    academia: /\b(academia|treino|gym)\b/,
+    trabalho: /\b(trabalho|servico|job|empresa|escritorio|cliente|chefe|expediente)\b/,
+    faculdade: /\b(faculdade|facul|aula|aulas|estud\w*|universidade|prova|provas|atividade|trabalho da faculdade|tcc|materia|matematica|calculo)\b/,
+    academia: /\b(academia|trein\w*|gym|musculacao|peito|perna|pernas|costas|biceps|triceps)\b/,
     pessoal: /\b(pessoal)\b/,
   };
-  for (const cat of TASK_CATEGORIES) {
+  // Faculdade antes de trabalho: "o trabalho da faculdade" é da faculdade.
+  const ordem: TaskCategory[] = ['faculdade', 'trabalho', 'academia', 'pessoal'];
+  for (const cat of ordem.filter((c) => TASK_CATEGORIES.includes(c))) {
     const re = apelidos[cat];
     if (re.test(texto)) return { categoria: cat, resto: texto };
   }
@@ -237,7 +304,7 @@ function extrairCategoria(texto: string): { categoria: TaskCategory; resto: stri
 // "gastei 50 no mercado" deixa "no mercado", e "adicionar gasto de 99 na
 // academia" deixa "de na academia". Limpa até parar de mudar.
 // qualquer palavra, e "academia" viraria "cademia".
-const INICIO = /^(de|do|da|dos|das|com|no|na|nos|nas|em|para|pra|pro|por|o|a|os|as|um|uma)\b\s*/;
+const INICIO = /^(de|do|da|dos|das|com|no|na|nos|nas|em|para|pra|pro|por|pelo|pela|o|a|os|as|um|uma)\b\s*/;
 // "por" no fim sobra sempre que o valor vem depois: "dois guarda-chuvas POR 67,98"
 const FIM = /\s*\b(de|do|da|com|no|na|em|para|pra|pro|por|a|ao)\s*$/;
 
@@ -276,78 +343,75 @@ const numeroDe = (bruto: string): number | null => {
  * da frase; sem nada disso, mensal, que é como quase todo parcelamento é.
  */
 function extrairParcelas(texto: string): { parcelas: Parcelamento | null; resto: string } {
-  let resto = texto;
+  let resto = texto.replace(/\bsem juros\b/g, ' ');
 
   let periodo: Parcelamento['periodo'] = 'mensal';
   if (/\bquinzena(l|is)?\b/.test(resto)) periodo = 'quinzenal';
   else if (/\bsemana(l|is)?\b/.test(resto)) periodo = 'semanal';
-  resto = resto.replace(/\b(quinzena(l|is)?|semana(l|is)?|mensa(l|is)?)\b/g, ' ');
+  const semPeriodo = (r: string) =>
+    r.replace(/\b(quinzena(l|is)?|semana(l|is)?|mensa(l|is)|(uma\s+)?por mes|ao mes)\b/g, ' ');
+
+  const achou = (total: number, atual: number, trecho: string) => ({
+    parcelas: { total, atual, periodo },
+    resto: semPeriodo(resto.replace(trecho, ' ')).replace(/\b(parcelado|parcelada|dividi|dividido)\b/g, ' '),
+  });
 
   // "parcela 2 de 6": o número da vez vem DEPOIS da palavra.
   let m = resto.match(/\bparcela\s+(\d+)\s+de\s+(\d+)\b/);
   if (m) {
     const atual = Number(m[1]);
     const total = Number(m[2]);
-    if (total >= 2 && atual >= 1 && atual <= total) {
-      resto = resto.replace(m[0], ' ');
-      return { parcelas: { total, atual, periodo }, resto };
-    }
+    if (total >= 2 && atual >= 1 && atual <= total) return achou(total, atual, m[0]);
   }
+
+  // "4 parcelas", "em 4 parcelas semanais": a CONTAGEM vem antes.
+  m = resto.match(/\b(?:em\s+)?(\d+)\s+parcelas\b/);
+  if (m && Number(m[1]) >= 2) return achou(Number(m[1]), 1, m[0]);
 
   // "primeira parcela de 4": o ordinal vem ANTES.
   m = resto.match(/\b([a-zç]+|\d+)[ªaº°]?\s+parcela\s*(?:de|em)?\s*(\d+)?\b/);
   if (m) {
     const atual = numeroDe(m[1]) ?? 1;
     const total = m[2] ? Number(m[2]) : atual;
-    if (total >= 2 && atual >= 1 && atual <= total) {
-      resto = resto.replace(m[0], ' ');
-      return { parcelas: { total, atual, periodo }, resto };
-    }
+    if (total >= 2 && atual >= 1 && atual <= total) return achou(total, atual, m[0]);
   }
 
-  // "parcela de 4" (sem ordinal antes)
-  m = resto.match(/\bparcela(?:do|s)?\s*(?:de|em)\s*(\d+)\b/);
-  if (m) {
-    const total = Number(m[1]);
-    if (total >= 2) {
-      resto = resto.replace(m[0], ' ');
-      return { parcelas: { total, atual: 1, periodo }, resto };
-    }
-  }
+  // "parcelado em 10", "parcelado em 10x" (sem ordinal antes)
+  m = resto.match(/\bparcela(?:do|da|s)?\s*(?:de|em)\s*(\d+)\s*(?:x\b|vezes\b)?/);
+  if (m && Number(m[1]) >= 2) return achou(Number(m[1]), 1, m[0]);
 
   // "4x", "4 vezes", "em 3 vezes"
   m = resto.match(/\b(?:em\s+)?(\d+)\s*(?:x|vezes)\b/);
-  if (m) {
-    const total = Number(m[1]);
-    if (total >= 2) {
-      resto = resto.replace(m[0], ' ');
-      return { parcelas: { total, atual: 1, periodo }, resto };
-    }
-  }
+  if (m && Number(m[1]) >= 2) return achou(Number(m[1]), 1, m[0]);
 
   return { parcelas: null, resto: texto };
 }
 
-/** Separa a quantidade do começo da descrição. */
+/** Separa a quantidade do começo da descrição ("2 guarda-chuvas", "4 latas de energético"). */
 function extrairQuantidade(texto: string): { qtd: number | null; resto: string } {
-  const m = texto.match(/^(\d{1,3}|[a-zç]+)\s+(.+)$/);
+  const m = texto.match(/^(\d{1,3})\s+(.+)$/);
   if (!m) return { qtd: null, resto: texto };
-
-  const bruto = m[1];
-  const qtd = /^\d+$/.test(bruto) ? Number(bruto) : EXTENSO[bruto];
+  const qtd = Number(m[1]);
   // "1x alguma coisa" não agrega nada, então só conta de 2 pra cima
-  if (!qtd || qtd < 2) return { qtd: null, resto: texto };
-
-  return { qtd, resto: m[2] };
+  if (!qtd || qtd < 2) return { qtd: null, resto: m[2] };
+  // A embalagem não é o produto: "4 latas de energético" = 4x Energético.
+  const resto = m[2].replace(/^(latas?|latinhas?|caixas?|pacotes?|garrafas?|unidades?|potes?|sacos?|kits?)\s+de\s+/, '');
+  return { qtd, resto };
 }
 
 /** Plural simples, pra "2x guarda-chuvas" virar "2x guarda-chuva". */
 function singular(palavra: string): string {
   if (/oes$/.test(palavra)) return palavra.replace(/oes$/, 'ao');
+  if (/aes$/.test(palavra)) return palavra.replace(/aes$/, 'ao');
   if (/ns$/.test(palavra)) return palavra.replace(/ns$/, 'm');
+  // "tênis", "lápis", "ônibus" são iguais no singular.
+  if (/(is|us)$/.test(palavra)) return palavra;
   if (/[^s]s$/.test(palavra) && palavra.length > 3) return palavra.slice(0, -1);
   return palavra;
 }
+
+/** "pao" → "pão": a forma com til que o singular perdeu no caminho. */
+const comTil = (palavra: string) => palavra.replace(/ao$/, 'ão');
 
 const arrumar = (s: string) => {
   let t = s.replace(/\s+/g, ' ').trim();
@@ -361,19 +425,23 @@ const arrumar = (s: string) => {
 
 // ------------------------------------------------------------------ gatilhos
 const GATILHOS: { tipo: Intencao['tipo']; re: RegExp }[] = [
-  // Investimento ANTES de tudo: "investimento de 1414,38 em CDB 130%" caía no
-  // "achar dinheiro na frase" e virava GASTO de R$ 130 (o número do 130%).
-  { tipo: 'investimento', re: /^(novo investimento|investimento|investi|investir|apliquei|aplicar|aplicacao|apliquei)\b/ },
-  // "primeira parcela de 4 de 155,69 no capacete" não começa com verbo
-  // nenhum — quem fala de parcela já está falando de gasto.
+  // Nota primeiro: "anotar que gastei 50" é uma NOTA (o comando que abre manda).
+  { tipo: 'nota', re: /^(nova nota|anotar|anota|nota|escrever)\b/ },
+  // Investimento ANTES de dinheiro: "investimento de 1414,38 em CDB 130%" caía
+  // no "achar dinheiro na frase" e virava GASTO de R$ 130. "Coloquei" só é
+  // investimento com produto ou banco na frase ("coloquei 50 de gasolina" não).
+  { tipo: 'investimento', re: /^(novo investimento|fiz um investimento|investimento|investi|investir|apliquei|aplicar|aplica|aplicacao|coloquei)\b/ },
+  // "primeira parcela de 4 de 155,69 no capacete" e "4x de 120 no tênis" não
+  // começam com verbo nenhum — quem fala de parcela já está falando de gasto.
   // "gasto" pode vir qualificado antes do valor — "gasto fixo de 90",
-  // "gasto mensal de 90", "despesa de 90". O gatilho antigo só aceitava
-  // "gasto de" colado, e a frase mais natural pra conta fixa não casava.
-  { tipo: 'gasto', re: /^(gastei|paguei|comprei|gasto|despesa|adicionar gasto|novo gasto|lancar gasto|[a-zç]+[ªaº°]?\s*parcela|parcela|parcelado)\b/ },
+  // "despesa de 90", "nova despesa de 90".
+  {
+    tipo: 'gasto',
+    re: /^(gastei|paguei|pagui|comprei|peguei|levei|dividi|assinei|gasto|despesa|nova despesa|adicionar gasto|novo gasto|lancar gasto|[a-zç]+[ªaº°]?\s*parcela|parcela|parcelado|\d+\s*(?:x|vezes|parcelas)\b)/,
+  },
   { tipo: 'entrada', re: /^(recebi|entrada de|ganhei|adicionar entrada|nova entrada|caiu)\b/ },
   { tipo: 'evento', re: /^(agendar|marcar|compromisso|evento|reuniao)\b/ },
-  { tipo: 'nota', re: /^(anotar|anota|nota|nova nota|escrever)\b/ },
-  { tipo: 'tarefa', re: /^(adicionar tarefa|nova tarefa|tarefa|adicionar|lembrar de|lembrar|preciso de|preciso|tenho que)\b/ },
+  { tipo: 'tarefa', re: /^(adicionar tarefa|nova tarefa|tarefa|adicionar|lembrar de|lembrar da|lembrar do|lembrar|preciso de|preciso|tenho que)\b/ },
 ];
 
 // ------------------------------------------------------------------ remover
@@ -403,7 +471,11 @@ function interpretarRemocao(texto: string, falado: string): Intencao | null {
   }
   const { valor, resto: semValor } = /\d/.test(resto) ? extrairValor(resto) : { valor: null, resto };
   if (!alvo && valor === null) return null;
-  const busca = arrumar(semValor.replace(/\b(o|a|os|as|aquele|aquela|meu|minha|ultimo|ultima|reais|real)\b/g, ' '));
+  let busca = arrumar(
+    semValor.replace(/\b(o|a|os|as|aquele|aquela|meu|minha|meus|minhas|ultimo|ultima|reais|real|sobre|com)\b/g, ' '),
+  );
+  // "cancelar minha reunião": a própria palavra é o nome do compromisso.
+  if (!busca && alvo === 'compromisso' && /\breuni(ao|oes)\b/.test(texto)) busca = 'Reunião';
   if (!busca && valor === null) return null;
   return { tipo: 'remover', alvo, busca: busca ? comoFoiDito(busca, falado) : '', valor };
 }
@@ -421,18 +493,23 @@ function interpretarRemocao(texto: string, falado: string): Intencao | null {
 // "por mês", ou um verbo de gasto ou de ganho junto com um número —, pra não
 // transformar "reunião às 14" ou "treino de 3 séries" num lançamento.
 
-const SINAL_DE_MOEDA = /(r\$|\breais\b|\breal\b|\bcontos?\b|\bpila\b|\bpor mes\b|\bao mes\b)/;
+const SINAL_DE_MOEDA = /(r\$|\breais\b|\breal\b|\bcontos?\b|\bpila\b|\bpor mes\b|\bao mes\b|\btodo mes\b|\btodos os meses\b|\bassinatura\b|\bassinei\b|\bmensalidade\b|\bmensalmente\b)/;
 
 const VERBO_DE_GANHO =
-  /\b(recebi|recebo|vou receber|ganhei|ganho|vou ganhar|me deu|me deram|me pagou|me pagaram|me mandou|me mandaram|me transferiu|me passou|me devolveu|caiu|entrou|rendeu|vendi|vendo|vendemos|reembolso)\b/g;
+  /\b(recebi|recebo|ganhei|ganho|me deu|me deram|me pagou|me pagaram|me mandou|me mandaram|me transferiu|me transferiram|me passou|me passaram|me devolveu|caiu|entrou|rendeu|vendi|vendemos|reembolso|depositou|depositaram|depositado)\b/g;
 
 // "deu" é gasto ("deu 23 o lanche"), mas "me deu" é ganho. Por isso os verbos
 // de gasto são procurados DEPOIS de tirar os de ganho da frase — senão "minha
 // avó me deu 40" viraria gasto pelo "deu".
 const VERBO_DE_GASTO =
-  /\b(gastei|gasto|gastar|gastando|paguei|pago|pagar|pagando|comprei|compro|comprar|comprando|custou|custa|custar|ficou em|saiu por|saiu|deu|coloquei|abasteci|conserto|despesa)\b/;
+  /\b(gastei|gasto|gastar|gastando|paguei|pagui|pago|pagar|pagando|comprei|compro|comprar|comprando|custou|custa|custar|ficou|saiu|sai|deu|coloquei|abasteci|conserto|despesa|peguei|levei|assinei|dividi)\b/;
 
-const FIXO = /\b(fixo|fixa|todo mes|todos os meses|mensal|mensalidade|assinatura|por mes|ao mes)\b/;
+const FIXO = /\b(fixo|fixa|todo mes|todos os meses|mensal|mensalmente|mensalidade|assinatura|assinei|por mes|ao mes)\b/;
+
+// Intenção, não fato: "vou gastar", "quero investir", "acho que vou pagar".
+// Não lança nada (decisão do dono na bateria de 01/10/2026).
+const FUTURO =
+  /\b(vou|vamos|vai|quero|queria|pretendo|irei|preciso|tenho que)\s+(gastar|pagar|comprar|receber|ganhar|investir|aplicar|vender|depositar|transferir|colocar)\b/;
 
 // O que é contexto e não é o nome do lançamento. A ordem importa: as
 // expressões de várias palavras saem antes das de uma, senão "me deu" perderia
@@ -440,24 +517,37 @@ const FIXO = /\b(fixo|fixa|todo mes|todos os meses|mensal|mensalidade|assinatura
 const RUIDO = [
   'todos os meses', 'todo mes', 'por mes', 'ao mes', 'vou receber', 'vou ganhar',
   'vou gastar', 'vou pagar', 'vou comprar', 'me deram', 'me pagaram', 'me mandaram',
-  'me deu', 'me pagou', 'me mandou', 'me transferiu', 'me passou', 'me devolveu',
-  'ficou em', 'saiu por', 'tem um', 'tem uma', 'tenho um', 'tenho uma', 'teve um',
-  'teve uma', 'foi de', 'deu problema',
-  'hoje', 'ontem', 'anteontem', 'amanha', 'agora', 'eu', 'vou', 'vai', 'ia',
-  'gastei', 'gasto', 'gastar', 'gastando', 'paguei', 'pago', 'pagar', 'pagando',
+  'me transferiram', 'me passaram', 'me deu', 'me pagou', 'me mandou', 'me transferiu', 'me passou',
+  'me devolveu', 'ficou em', 'saiu por', 'tem um', 'tem uma', 'tenho um', 'tenho uma', 'teve um',
+  'teve uma', 'tive um', 'tive uma', 'foi de', 'deu problema', 'no valor de', 'no valor', 'sem juros',
+  'nova entrada', 'entrada de', 'entrada',
+  'na minha conta', 'na conta', 'para ajudar', 'pra ajudar', 'de volta', 'o dinheiro da',
+  'o dinheiro do', 'a compra', 'um negocio', 'uma coisa', 'umas coisas', 'acho que foi', 'acho que',
+  'acabei de', 'essa semana', 'esta semana', 'nessa semana', 'nova despesa', 'novo gasto',
+  'uma despesa', 'um gasto', 'uma assinatura', 'a assinatura',
+  'hoje', 'ontem', 'anteontem', 'amanha', 'agora', 'eu', 'vou', 'vai', 'ia', 'fui', 'tipo',
+  'gastei', 'gasto', 'gastar', 'gastando', 'paguei', 'pagui', 'pago', 'pagar', 'pagando',
   'comprei', 'compro', 'comprar', 'comprando', 'custou', 'custa', 'custar', 'ficou',
-  'saiu', 'deu', 'veio', 'vieram', 'coloquei', 'abasteci',
+  'saiu', 'sai', 'deu', 'veio', 'vieram', 'coloquei', 'abasteci', 'peguei', 'levei', 'foram', 'foi',
   'recebi', 'recebo', 'receber', 'ganhei', 'ganho', 'ganhar', 'caiu', 'entrou',
-  'rendeu', 'vendi', 'vendo', 'vendemos',
-  'fixo', 'fixa', 'mensal', 'mensalidade', 'despesa',
+  'rendeu', 'vendi', 'vendo', 'vendemos', 'depositou', 'depositaram', 'depositado', 'assinei', 'dividi',
+  'fixo', 'fixa', 'mensal', 'mensalmente', 'mensalidade', 'despesa', 'assinatura', 'parcelado',
   // o porquê, não o quê: "o sapato QUEBROU" explica, não nomeia
   'quebrou', 'quebrei', 'estragou', 'furou',
   'r$', 'reais', 'real', 'contos', 'conto', 'pila',
 ];
 
 /** Tira o ruído por palavra inteira — sem expressão regular montada em texto. */
+// Nomes que contêm uma palavra de ruído ("Mercado PAGO", "PAGA Menos"):
+// protegidos antes da limpeza, devolvidos depois.
+const NOMES_PROTEGIDOS: [string, string][] = [
+  ['mercado pago', 'mercado\u0004pago'],
+  ['pague menos', 'pague\u0004menos'],
+];
+
 function semRuido(trecho: string): string {
   let t = ` ${trecho.replace(/\s+/g, ' ').trim()} `;
+  for (const [nome, guardado] of NOMES_PROTEGIDOS) t = t.split(nome).join(guardado);
   let antes = '';
   while (t !== antes) {
     antes = t;
@@ -467,7 +557,7 @@ function semRuido(trecho: string): string {
     // feijão".
     if (t.endsWith(' e ')) t = t.slice(0, -2);
   }
-  return arrumar(t);
+  return arrumar(t.replace(/\u0004/g, ' '));
 }
 
 // Serviço genérico: sozinho não diz nada ("conserto"), então ganha o objeto
@@ -479,6 +569,11 @@ const SERVICOS = new Set([
 ]);
 
 const POSSESSIVO = /^(meu|minha|meus|minhas|o|a|os|as)\s+/;
+
+// "Minha avó me deu 40": o possessivo é parte do nome (quem deu). Nos outros
+// casos ("meu aluguel", "vendi meu monitor") ele sai.
+const PESSOA =
+  /^(meu|minha|meus|minhas)\s+(avo|avos|pai|mae|pais|irmao|irma|tio|tia|primo|prima|namorad[oa]|espos[oa]|marido|mulher|chefe|amig[oa]s?|filh[oa]s?|sogr[oa]|cunhad[oa]|padrinho|madrinha|empresa|patrao|cliente|vo|vovo)\b/;
 
 const MESES = [
   'janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho',
@@ -511,7 +606,10 @@ export function extrairDataPassada(texto: string): { date: string | null; resto:
   const achou = (date: string | null, trecho: string) =>
     date ? { date, resto: texto.replace(trecho, ' ') } : null;
 
+  // "essa semana" não diz o dia: sai da frase e fica hoje.
+  texto = texto.replace(/\b(?:n?essa|n?esta)\s+semana\b/, ' ');
   const relativos: [RegExp, number][] = [
+    [/\b(?:na\s+)?semana passada\b/, -7],
     [/\banteontem\b/, -2],
     [/\bontem\b/, -1],
     [/\bamanha\b/, 1],
@@ -575,7 +673,7 @@ export function extrairDataPassada(texto: string): { date: string | null; resto:
  * trabalho", o "de" é do "60", e deixá-lo produzia "Reembolso de do trabalho".
  */
 function nomeEmVolta(resto: string, marca: string, falado: string): string {
-  const semPreposicao = resto.replace(/\b(de|em|por|a|no|na)\s*§/, marca);
+  const semPreposicao = resto.replace(/\b(de|em|por|a|no|na|com)\s*§/, marca);
   const [antesBruto, depoisBruto = ''] = semPreposicao.split(marca);
   const antes = semRuido(antesBruto);
   const depois = semRuido(depoisBruto);
@@ -593,33 +691,106 @@ function nomeEmVolta(resto: string, marca: string, falado: string): string {
     // "Reembolso trabalho".
     nome = semRuido(`${antesBruto} ${depoisBruto}`).toLowerCase();
   } else {
-    nome = depois || antes;
+    nome = (depois || antes).toLowerCase();
   }
-  return nome ? comoFoiDito(nome, falado) : '';
+  nome = nome.trim();
+  if (!PESSOA.test(nome)) nome = nome.replace(/^(meu|minha|meus|minhas)\s+/, '');
+  nome = arrumar(nome).toLowerCase();
+  // Só um número (a quantidade sem nome): não é nome.
+  if (/^\d+$/.test(nome)) return '';
+
+  // "2 guarda-chuvas" vira "2x Guarda-chuva"; "4 latas de energético", "4x Energético".
+  const { qtd, resto: coisa } = extrairQuantidade(nome);
+  if (qtd) {
+    const singulares = coisa.split(' ').map((p) => comTil(singular(p)));
+    const dito = comoFoiDito(singulares.join(' '), falado);
+    return `${qtd}x ${dito.charAt(0).toUpperCase()}${dito.slice(1)}`;
+  }
+  return coisa ? comoFoiDito(coisa, falado) : '';
 }
 
-function interpretarDinheiro(frase: string, falado: string): Intencao | null {
-  // A data sai primeiro: o número dela não pode virar valor.
-  const { date, resto: texto } = extrairDataPassada(frase);
-  const ganho = new RegExp(VERBO_DE_GANHO.source).test(texto);
-  const semGanho = texto.replace(VERBO_DE_GANHO, ' ');
-  const gasto = VERBO_DE_GASTO.test(semGanho);
-  const temNumero = /\d/.test(texto);
+/**
+ * Duas operações de dinheiro na mesma frase ("paguei 50 e recebi 20 de troco",
+ * "100 no mercado, 50 na farmácia"). Decisão do dono: uma operação por frase —
+ * nessas o app responde "não entendi" em vez de lançar só metade.
+ */
+function variasOperacoes(texto: string): boolean {
+  const gasto = /\b(gastei|paguei|comprei|peguei|levei)\b/.test(texto);
+  const ganho = /\b(recebi|ganhei|vendi|me deu|me pagou|me transferiu|de volta|troco)\b/.test(texto);
+  const investiu = /\b(investi|apliquei)\b/.test(texto);
+  return [gasto, ganho, investiu].filter(Boolean).length >= 2;
+}
 
-  // Sem sinal claro de dinheiro, não é dinheiro. É o que protege "reunião às
-  // 14" e "treino de 3 séries" de virarem lançamento.
-  if (!temNumero || !(SINAL_DE_MOEDA.test(texto) || ganho || gasto)) return null;
+/** Dois valores, cada um com o seu lugar: "100 no mercado, 50 na farmácia". */
+const variosValores = (texto: string) =>
+  /\d[\d.,]*\s+(?:reais\s+)?(?:no|na|em)\s+[a-z]\S*(?:\s+[a-z]\S*)?\s+(?:e\s+)?\d[\d.,]*(?!\s*%)(?:\s|$)/.test(texto);
+
+/**
+ * Gasto e entrada, com ou sem verbo no começo — um caminho só pra tudo que é
+ * dinheiro: número por extenso, "1k", hesitação ("uns", "tipo"), correção
+ * ("50, não, 55"), data dita, parcelas, fixo, e o nome do lançamento.
+ * `dica` é o que o gatilho já disse (gasto/entrada); sem ela, a frase precisa
+ * de um sinal claro de dinheiro, pra "reunião às 14" não virar lançamento.
+ */
+function lerDinheiro(frase: string, falado: string, dica: 'gasto' | 'entrada' | null): Intencao | null {
+  if (FUTURO.test(frase)) return null;
+  if (variasOperacoes(frase)) return null;
+
+  let texto = porExtenso(frase)
+    // "1k", "1,5k"
+    .replace(/(\d+(?:[.,]\d+)?)\s*k\b/g, (_, n: string) => String(Math.round(parseFloat(n.replace(',', '.')) * 1000)))
+    // Correção no meio da fala: "cinquenta reais, não, foram cinquenta e cinco".
+    .replace(/\b\d[\d.,]*\s*(?:reais|real|contos?)?\s+(?:nao|alias|quer dizer|na verdade)\s+(?:foram|foi|era|e|sao)?\s*(?=\d)/, '')
+    // Hesitação: "uns 30", "tipo 100", "cerca de 50".
+    .replace(/\b(uns|umas|cerca de|mais ou menos|aproximadamente|por volta de|tipo)\s+(?=(?:r\$\s?)?\d)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // A data sai primeiro: o número dela não pode virar valor.
+  const { date, resto: semData } = extrairDataPassada(texto);
+  texto = semData;
+  if (variosValores(texto)) return null;
+
+  const ganho = new RegExp(VERBO_DE_GANHO.source).test(texto);
+  const gastoVerbo = VERBO_DE_GASTO.test(texto.replace(VERBO_DE_GANHO, ' '));
+  const tipo: 'gasto' | 'entrada' = dica ?? (ganho && !gastoVerbo ? 'entrada' : 'gasto');
+
+  const { parcelas, resto: semParcelas } = tipo === 'gasto' ? extrairParcelas(texto) : { parcelas: null, resto: texto };
+  const fixo = !parcelas && tipo === 'gasto' && FIXO.test(texto);
+  texto = semParcelas.replace(/\s+/g, ' ').trim();
+
+  if (!/\d/.test(texto)) return null;
+  // Sem gatilho, só é dinheiro com sinal claro: moeda, verbo, parcela, fixo,
+  // ou "<quantidade> <coisa> por <valor>".
+  if (!dica && !(SINAL_DE_MOEDA.test(texto) || ganho || gastoVerbo || parcelas || fixo || /\bpor\s+\d/.test(texto))) {
+    return null;
+  }
 
   const MARCA = '§';
+  // O verbo do gatilho sai antes do valor: em "gastei 30 em 3 cervejas", o
+  // número colado no verbo é o preço (e o 3, a quantidade).
+  if (dica) {
+    texto = texto
+      .replace(/^(gastei|paguei|pagui|comprei|peguei|levei|dividi|assinei|nova despesa|novo gasto|adicionar gasto|lancar gasto|gasto|despesa|recebi|entrada de|ganhei|adicionar entrada|nova entrada|caiu)\b/, ' ')
+      .trim();
+  }
   const { valor, resto } = extrairValor(texto, MARCA);
   if (valor === null) return null;
+  let desc = nomeEmVolta(resto, MARCA, falado);
 
-  const desc = nomeEmVolta(resto, MARCA, falado);
-
-  if (ganho && !gasto) {
+  if (tipo === 'entrada') {
+    if (/\bsalario\b/.test(frase)) desc = 'Salário';
+    else if (!desc && /\brend(eu|imento)\b/.test(frase)) desc = 'Rendimento';
     return { tipo: 'entrada', desc: desc || 'Entrada', valor, date };
   }
-  return { tipo: 'gasto', desc: desc || 'Gasto', valor, fixo: FIXO.test(texto), date };
+  return {
+    tipo: 'gasto',
+    desc: desc || 'Gasto',
+    valor,
+    fixo,
+    date,
+    ...(parcelas ? { parcelas } : {}),
+  };
 }
 
 // ------------------------------------------------------------------ investimento
@@ -664,7 +835,8 @@ const BANCOS: [RegExp, string][] = [
 ];
 
 function interpretarInvestimento(texto: string): Intencao | null {
-  const { date, resto: semData } = extrairDataPassada(texto);
+  if (variasOperacoes(texto)) return null;
+  const { date, resto: semData } = extrairDataPassada(porExtenso(texto));
   let r = ` ${semData} `;
 
   // A TAXA sai antes do valor: o "130" de "130%" não é dinheiro.
@@ -688,9 +860,46 @@ function interpretarInvestimento(texto: string): Intencao | null {
   return { tipo: 'investimento', produto: produto ?? 'Investimento', instituicao, taxa, valor, date };
 }
 
+/** A nota guarda o texto COMO FOI DITO: acento, pontuação, maiúsculas. */
+function nota(falado: string): Intencao | null {
+  let t = falado
+    .trim()
+    .replace(/^(nova nota|anotar|anota|nota|escrever)(?=[\s:–-]|$)\s*[:–-]?\s*/i, '')
+    .replace(/^que\s+/i, '')
+    .trim();
+  // Aspas em volta de tudo: "reunião cancelada".
+  t = t.replace(/^["“'](.*)["”']$/, '$1').trim();
+  return t ? { tipo: 'nota', titulo: t.charAt(0).toUpperCase() + t.slice(1) } : null;
+}
+
+function compromisso(resto: string, dito: string, falado: string): Intencao | null {
+  const { date, resto: semData } = extrairData(resto);
+  const { time, resto: semHora } = extrairHora(semData);
+  // Quando o gatilho é um SUBSTANTIVO ("reunião", "compromisso"), ele é o
+  // próprio título. "Reunião amanhã às 14" tirava o gatilho, a data e a
+  // hora, não sobrava nada — e virava "não entendi" uma frase perfeita.
+  // "reunião com o chefe amanhã" continua "Reunião com o chefe".
+  const substantivo = ['reuniao', 'compromisso', 'evento'].includes(dito);
+  const titulo = arrumar(substantivo && dito === 'reuniao' ? `${dito} ${semHora}` : semHora) || (substantivo ? arrumar(dito) : '');
+  if (!titulo) return null;
+  return { tipo: 'evento', titulo: comoFoiDito(titulo, falado), date: date ?? todayISO(), time };
+}
+
+function tarefa(resto: string, falado: string): Intencao | null {
+  const { date, resto: semData } = extrairData(resto);
+  const { categoria, resto: semCat } = extrairCategoria(semData);
+  const titulo = arrumar(semCat);
+  return titulo ? { tipo: 'tarefa', titulo: comoFoiDito(titulo, falado), categoria, dueDate: date } : null;
+}
+
 /**
  * Interpreta a frase falada. `null` = não entendi — a tela cai no modo
  * manual em vez de criar algo errado.
+ *
+ * O comando que ABRE a frase manda ("anotar que gastei 50" é nota; "lembrar
+ * de pagar 50" é tarefa). Sem comando no começo: dinheiro dito em qualquer
+ * lugar, "tenho <compromisso> <quando>", e por fim um verbo no infinitivo
+ * ("pagar o boleto sexta") vira tarefa.
  */
 export function interpretar(falado: string): Intencao | null {
   const texto = limpar(falado);
@@ -700,85 +909,51 @@ export function interpretar(falado: string): Intencao | null {
   if (remocao) return remocao;
 
   const gatilho = GATILHOS.find((g) => g.re.test(texto));
-  // Nenhum gatilho no começo: tenta achar dinheiro na frase inteira antes de
-  // desistir. Vem DEPOIS dos gatilhos de propósito — tudo que já era entendido
-  // continua sendo entendido do mesmo jeito.
-  if (!gatilho) return interpretarDinheiro(texto, falado);
+  const dito = (texto.match(gatilho?.re ?? /$^/)?.[0] ?? '').trim();
+  const semGatilho = gatilho ? texto.replace(gatilho.re, ' ').trim() : texto;
 
-  const semGatilho = texto.replace(gatilho.re, ' ').trim();
-
-  switch (gatilho.tipo) {
-    case 'gasto': {
-      // As parcelas saem do texto COMPLETO, não do que sobrou depois do
-      // gatilho: quando a frase começa em "primeira parcela", o próprio
-      // gatilho é essa palavra, e removê-lo antes apagava a informação.
-      const { parcelas, resto: semParcelas } = extrairParcelas(texto);
-      // Sai só o verbo — "gasto", "paguei". O qualificador ("fixo", "mensal")
-      // fica no texto de propósito: é dele que sai a marcação de gasto fixo
-      // logo abaixo, e removê-lo junto com o verbo apagaria a informação antes
-      // de ela ser lida.
-      // A data sai antes do valor — o "25" de "dia 25/09" não é dinheiro.
-      const { date, resto: semData } = extrairDataPassada(semParcelas);
-      const semVerbo = semData
-        .trim()
-        .replace(/^(gastei|paguei|comprei|adicionar gasto|novo gasto|lancar gasto|gasto|despesa)\b/, ' ')
-        .trim();
-      const { valor, resto } = extrairValor(semVerbo);
-      if (valor === null) return null; // gasto sem valor não é gasto
-      const fixo = /\b(fixo|todo mes|mensal|assinatura)\b/.test(resto);
-
-      // A data dita ("hoje", "ontem"…) vira a data do gasto e sai do nome —
-      // "gastei 12 de gasolina hoje" dava um gasto chamado "Gasolina hoje".
-      const limpo = arrumar(
-        resto.replace(/\b(fixo|todo mes|mensal|hoje|ontem|anteontem|amanha)\b/g, ''),
-      );
-      // "dois guarda-chuvas" vira "2x Guarda-chuva", em vez de repetir a frase
-      const { qtd, resto: semQtd } = extrairQuantidade(limpo.toLowerCase());
-      const nome = arrumar(qtd ? semQtd.split(' ').map(singular).join(' ') : limpo);
-
-      return {
-        tipo: 'gasto',
-        desc: nome ? (qtd ? `${qtd}x ${nome}` : comoFoiDito(nome, falado)) : 'Gasto',
-        valor,
-        fixo,
-        date,
-        ...(parcelas ? { parcelas } : {}),
-      };
+  switch (gatilho?.tipo) {
+    case 'nota':
+      return nota(falado);
+    case 'investimento': {
+      if (FUTURO.test(texto)) return null;
+      const inv = interpretarInvestimento(semGatilho);
+      if (inv) return inv;
+      // "coloquei 50 de gasolina": não era investimento — segue como dinheiro.
+      return lerDinheiro(texto, falado, null);
     }
-    case 'entrada': {
-      const { date, resto: semData } = extrairDataPassada(semGatilho);
-      const { valor, resto } = extrairValor(semData.trim(), '§');
-      if (valor === null) return null;
-      const desc = nomeEmVolta(resto, '§', falado);
-      return { tipo: 'entrada', desc: desc || 'Entrada', valor, date };
-    }
-    case 'evento': {
-      const { date, resto } = extrairData(semGatilho);
-      const { time, resto: semHora } = extrairHora(resto);
-      // Quando o gatilho é um SUBSTANTIVO ("reunião", "compromisso"), ele é o
-      // próprio título. "Reunião amanhã às 14" tirava o gatilho, a data e a
-      // hora, não sobrava nada — e virava "não entendi" uma frase perfeita.
-      const dito = (texto.match(gatilho.re)?.[0] ?? '').trim();
-      const substantivo = ['reuniao', 'compromisso', 'evento'].includes(dito);
-      const titulo = arrumar(semHora) || (substantivo ? arrumar(dito) : '');
-      if (!titulo) return null;
-      return { tipo: 'evento', titulo: comoFoiDito(titulo, falado), date: date ?? todayISO(), time };
-    }
-    case 'nota': {
-      const titulo = arrumar(semGatilho);
-      return titulo ? { tipo: 'nota', titulo: comoFoiDito(titulo, falado) } : null;
-    }
-    case 'tarefa': {
-      const { date, resto } = extrairData(semGatilho);
-      const { categoria, resto: semCat } = extrairCategoria(resto);
-      const titulo = arrumar(semCat);
-      return titulo ? { tipo: 'tarefa', titulo: comoFoiDito(titulo, falado), categoria, dueDate: date } : null;
-    }
-    case 'investimento':
-      return interpretarInvestimento(semGatilho);
-    case 'remover':
-      return null; // remoção é resolvida antes dos gatilhos
+    case 'gasto':
+      return lerDinheiro(texto, falado, 'gasto');
+    case 'entrada':
+      return lerDinheiro(texto, falado, 'entrada');
+    case 'evento':
+      return compromisso(semGatilho, dito, falado);
+    case 'tarefa':
+      return tarefa(semGatilho, falado);
   }
+
+  // Nenhum comando no começo: dinheiro dito em qualquer lugar da frase.
+  const dinheiro = lerDinheiro(texto, falado, null);
+  if (dinheiro) return dinheiro;
+
+  // "tenho dentista amanhã às 14", "tenho reunião amanhã": compromisso, se
+  // disser quando.
+  const tenho = texto.match(/^tenho\s+(?!que\b|\d)(.+)$/);
+  if (tenho) {
+    const { date } = extrairData(tenho[1]);
+    const { time } = extrairHora(tenho[1]);
+    if (date || time) return compromisso(tenho[1], '', falado);
+    return null;
+  }
+
+  // "pagar o boleto sexta", "tirar o lixo amanhã": começa com verbo no
+  // infinitivo e não tem valor → é um lembrete.
+  // "excluir a nota": pedido de remoção que não disse qual — não vira tarefa.
+  const pedidoDeRemocao = VERBO_REMOVER.test(texto) && ALVOS.some(([re]) => re.test(texto));
+  if (!pedidoDeRemocao && /^[a-z]{3,}(ar|er|ir)\s+\S/.test(texto) && !/\d/.test(texto.replace(/\bdia \d+|\d+\/\d+/g, ''))) {
+    return tarefa(texto, falado);
+  }
+  return null;
 }
 
 /** Frase de confirmação pra mostrar antes de gravar. */

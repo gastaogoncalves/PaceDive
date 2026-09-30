@@ -29,6 +29,8 @@ const TESTES = [
   'src/lib/__tests__/resumoArquivo.test.ts',
   'src/lib/__tests__/geocodificar.test.ts',
   'src/lib/__tests__/senha.test.ts',
+  // a bateria de frases do dono (categoria, Nubank, nota fiscal)
+  'src/lib/__tests__/bateria.test.ts',
   // regras do app
   path.join(MOBILE, 'src/lib/__tests__/tonal.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/gotaNaBarra.test.ts'),
@@ -47,6 +49,9 @@ const TESTES = [
   path.join(MOBILE, 'src/lib/__tests__/atualizacao.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/coresDeEvento.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/perfil.test.ts'),
+  path.join(MOBILE, 'src/lib/__tests__/simulacao.test.ts'),
+  // a bateria de frases do dono (voz e treino)
+  path.join(MOBILE, 'src/lib/__tests__/bateria.test.ts'),
 ];
 
 const falharam: string[] = [];

@@ -1,4 +1,5 @@
 import { searchExercises } from '../data/exercises';
+import { porExtenso } from './extenso';
 
 // Montar o treino falando.
 //
@@ -30,11 +31,6 @@ export interface ExercicioFalado {
 const PADRAO_SERIES = 3;
 const PADRAO_REPS = '10-12';
 
-const EXTENSO: Record<string, number> = {
-  um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6,
-  sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, quinze: 15,
-  vinte: 20, trinta: 30,
-};
 
 /** Tira acento e pontuação, e normaliza o espaço. */
 function limpar(texto: string): string {
@@ -53,21 +49,8 @@ function limpar(texto: string): string {
     .trim();
 }
 
-/**
- * Números por extenso viram dígitos, pra um padrão só valer pros dois jeitos.
- *
- * Por palavra, e não por expressão regular, de propósito: `limpar` já deixou o
- * texto com um espaço entre palavras, então dividir é exato — e uma expressão
- * com limite de palavra aqui é justamente o tipo de coisa que já quebrou neste
- * projeto quando o escape se perdeu no caminho, virando um caractere de
- * controle que nunca casa com nada.
- */
-function digitos(texto: string): string {
-  return texto
-    .split(' ')
-    .map((palavra) => (palavra in EXTENSO ? String(EXTENSO[palavra]) : palavra))
-    .join(' ');
-}
+/** Números por extenso viram dígitos ("cento e vinte" → 120), pra um padrão valer pros dois jeitos. */
+const digitos = porExtenso;
 
 // Os verbos que abrem a frase e não fazem parte do nome do exercício.
 const ADICIONAR = /^(adicionar|adiciona|incluir|inclui|colocar|coloca|botar|bota|poe|por|novo|nova|criar|cria|quero)\b\s*/;
@@ -75,7 +58,12 @@ const REMOVER = /^(remover|remove|tirar|tira|apagar|apaga|excluir|exclui|deletar
 
 // Sobras de ligação que ficam grudadas no nome depois de extrair os números.
 const LIXO_FIM = /\s+(de|do|da|com|e|no|na|em|pra|para|series?|serie|repeticoes?|reps?|x)\s*$/;
-const LIXO_INICIO = /^(o|a|os|as|um|uma|de|do|da)\s+/;
+const LIXO_INICIO = /^(o|a|os|as|um|uma|de|do|da|exercicio)\s+/;
+
+// Não é comando pra montar o treino: intenção ("vou tirar o supino amanhã"),
+// passado ("tirei 40kg no supino" é registro, não remoção) ou outra coisa
+// ("preciso tirar foto do treino").
+const NAO_E_COMANDO = /^(vou|vamos|preciso|tenho que|tirei|fiz|acho|quero tirar)\b|\bfoto\b/;
 
 /**
  * Dicionário do que se fala pro que o catálogo de animações tem.
@@ -119,6 +107,19 @@ function animacao(nome: string): { exerciseId: string | null; gif: string | null
   return { exerciseId: achado.id, gif: achado.gifUrl.split('/').pop() ?? null };
 }
 
+/** Devolve às palavras o acento com que foram ditas ("triceps" → "tríceps"). */
+function comoFoiDito(nome: string, falado: string): string {
+  const formas = new Map<string, string>();
+  for (const bruta of falado.split(/\s+/)) {
+    const palavra = bruta.replace(/^[.,!?;:]+|[.,!?;:]+$/g, '');
+    if (palavra) formas.set(limpar(palavra), palavra.toLowerCase());
+  }
+  return nome
+    .split(' ')
+    .map((p) => formas.get(p) ?? p)
+    .join(' ');
+}
+
 /** Deixa o nome apresentável: sem sobras de ligação e com a primeira maiúscula. */
 function arrumarNome(bruto: string): string {
   let nome = bruto.trim();
@@ -138,16 +139,20 @@ function arrumarNome(bruto: string): string {
  */
 export function interpretarExercicio(falado: string): ExercicioFalado | null {
   const original = limpar(falado);
-  if (!original) return null;
+  if (!original || NAO_E_COMANDO.test(original)) return null;
 
   let texto = digitos(original);
 
   const remover = REMOVER.test(texto);
   texto = texto.replace(remover ? REMOVER : ADICIONAR, '');
+  // "apaga o exercício leg press": a palavra "exercício" não é o nome.
+  if (remover) texto = texto.replace(/^(?:(?:o|a)\s+)?exercicio\s+/, '');
 
-  // Remover não leva número nenhum: "tira o supino" é só o nome.
+  // Remover não leva número nenhum: "tira o supino" é só o nome. Com número
+  // ("tira 40 no supino") é outra coisa — não remove.
   if (remover) {
-    const nome = arrumarNome(texto);
+    if (/\d/.test(texto)) return null;
+    const nome = arrumarNome(comoFoiDito(texto, falado));
     return nome
       ? { nome, series: 0, reps: '', peso: null, remover: true, exerciseId: null, gif: null }
       : null;
@@ -156,7 +161,9 @@ export function interpretarExercicio(falado: string): ExercicioFalado | null {
   // 1. A CARGA sai primeiro, porque ela também é "número + palavra" e seria
   //    confundida com repetições se ficasse pro final.
   let peso: number | null = null;
-  const comPeso = texto.match(/\b(?:com\s+)?(\d+(?:[.,]\d+)?)\s*(?:quilos?|kg|k)\b/);
+  const comPeso =
+    texto.match(/\b(?:com|usando|carga(?:\s+de)?|peso(?:\s+de)?)?\s*(\d+(?:[.,]\d+)?)\s*(?:quilos?|kg|k)\b/) ??
+    texto.match(/\b(?:com|usando|carga(?:\s+de)?|peso(?:\s+de)?)\s+(\d+(?:[.,]\d+)?)\b(?!\s*(?:x|de|series?|a|ate|-|por)\b)/);
   if (comPeso) {
     peso = Number(comPeso[1].replace(',', '.'));
     texto = texto.replace(comPeso[0], ' ');
@@ -185,11 +192,20 @@ export function interpretarExercicio(falado: string): ExercicioFalado | null {
     texto = texto.replace(soSeries[0], ' ');
   }
 
+  // 3. Um número solto depois das repetições é a carga: "supino 4 de 10 40".
+  if (peso === null && (faixa || exato)) {
+    const solto = texto.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*$/);
+    if (solto) {
+      peso = Number(solto[1].replace(',', '.'));
+      texto = texto.replace(solto[0], ' ');
+    }
+  }
+
   // Limites de gente: ninguém fala "40 séries", e um número solto no nome não
   // pode virar série nenhuma.
   if (!Number.isFinite(series) || series < 1 || series > 20) series = PADRAO_SERIES;
 
-  const nome = arrumarNome(texto.replace(/\s+/g, ' '));
+  const nome = arrumarNome(comoFoiDito(texto.replace(/\s+/g, ' ').trim(), falado));
   if (!nome) return null;
 
   return { nome, series, reps, peso, remover: false, ...animacao(nome) };

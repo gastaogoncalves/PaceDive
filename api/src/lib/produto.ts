@@ -29,7 +29,7 @@ export interface Produto {
 
 // Abreviações de cupom. Sem isso "REF" nunca vira refrigerante.
 const ABREVIACOES: Record<string, string> = {
-  REF: 'refrigerante', REFRIG: 'refrigerante', REFRI: 'refrigerante',
+  REF: 'refrigerante', REFRIG: 'refrigerante', REFRI: 'refrigerante', REFR: 'refrigerante',
   INT: 'integral', DESN: 'desnatado', SEMI: 'semidesnatado', SEMIDESN: 'semidesnatado',
   ACH: 'achocolatado', BISC: 'biscoito', BOLAC: 'bolacha', CHOC: 'chocolate',
   DET: 'detergente', SAB: 'sabao', SABON: 'sabonete', AMAC: 'amaciante',

@@ -28,7 +28,8 @@ export type LeituraDoBanco =
 
 /** "R$ 1.234,56" → 1234.56. */
 function valorEmReais(texto: string): number | null {
-  const m = texto.match(/R\$\s*([\d.]+,\d{2})/);
+  // Centavos opcionais: "R$ 50" também aparece.
+  const m = texto.match(/R\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d+(?:,\d{2})?)(?![\d,])/);
   if (!m) return null;
   const n = Number(m[1].replace(/\./g, '').replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -61,12 +62,23 @@ export function lerNotificacao(titulo: string, texto: string): LeituraDoBanco | 
   const x = semAcento(texto);
 
   // Cartão verificado (loja testando o cartão com R$ 0): não é gasto.
-  if (t.includes('cartao verificado') || x.includes('acabou de verificar se o seu cartao')) {
+  if (/cartao (foi )?verificado/.test(t) || /cartao (foi )?verificado/.test(x) || x.includes('acabou de verificar se o seu cartao')) {
     return { tipo: 'ignorar', motivo: 'verificação de cartão' };
   }
+  if (/cartao (foi )?adicionado/.test(t) || /cartao (foi )?adicionado/.test(x)) {
+    return { tipo: 'ignorar', motivo: 'cartão adicionado' };
+  }
+  // Compra cancelada, recusada ou não aprovada: NUNCA vira gasto.
+  const tudo = `${t} ${x}`;
+  if (/\bcompra\b/.test(tudo) && /\b(cancelad[ao]|recusad[ao]|negad[ao]|nao aprovad[ao]|estornad[ao])\b/.test(tudo)) {
+    return { tipo: 'ignorar', motivo: 'compra não aprovada' };
+  }
 
-  // Compra no crédito/débito: "Compra de R$ X APROVADA em LOJA para o cartão com final NNNN."
-  const compra = texto.match(/compra de R\$\s*[\d.]+,\d{2}\s+aprovada em\s+(.+?)(?:\s+para o cart[aã]o com final\s+(\d{4}))?\.?\s*$/i);
+  // Compra no crédito/débito: "Compra de R$ X APROVADA em LOJA para o cartão
+  // com final NNNN." (também "no cartão final NNNN", ou sem o cartão).
+  const compra = texto.match(
+    /compra de R\$\s*[\d.]+(?:,\d{2})?\s+aprovada em\s+(.+?)(?:\s+(?:para|no) o?\s*cart[aã]o (?:com )?final\s+(\d{4}))?\.?\s*$/i,
+  );
   if (compra) {
     const valor = valorEmReais(texto);
     if (valor === null) return null;

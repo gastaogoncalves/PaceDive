@@ -44,7 +44,7 @@ eq('crucifixo 3 de 12 ate 15', { nome: 'Crucifixo', series: 3, reps: '12-15' });
 
 console.log('\n--- por extenso, que é como se fala ---');
 eq('supino inclinado quatro séries de doze', { nome: 'Supino inclinado', series: 4, reps: '12' });
-eq('tríceps corda três de quinze', { nome: 'Triceps corda', series: 3, reps: '15' });
+eq('tríceps corda três de quinze', { nome: 'Tríceps corda', series: 3, reps: '15' });
 
 console.log('\n--- com verbo na frente ---');
 eq('adicionar panturrilha 4 de 20', { nome: 'Panturrilha', series: 4, reps: '20' });
@@ -57,7 +57,7 @@ eq('tira a rosca direta', { nome: 'Rosca direta', remover: true });
 eq('apaga leg press', { nome: 'Leg press', remover: true });
 
 console.log('\n--- só o nome: séries e repetições caem no padrão ---');
-eq('elevação lateral', { nome: 'Elevacao lateral', series: 3, reps: '10-12' });
+eq('elevação lateral', { nome: 'Elevação lateral', series: 3, reps: '10-12' });
 
 console.log('\n--- o que não dá pra entender ---');
 eq('', null);
