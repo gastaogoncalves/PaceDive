@@ -996,6 +996,11 @@ export async function loginComGoogle(
  * trocando a senha. Do lado do servidor, a troca derruba as sessões dos outros
  * aparelhos.
  */
+/** Apaga o perfil logado e tudo que é dele. Sem volta. */
+export async function excluirConta(): Promise<void> {
+  await request('/api/conta', { method: 'DELETE', body: JSON.stringify({ confirmar: 'EXCLUIR' }) });
+}
+
 export async function trocarSenha(atual: string, nova: string): Promise<void> {
   if (!apiIsConfigured) throw new Error('Configure a API pra trocar a senha.');
   await request('/api/auth/senha', {

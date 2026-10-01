@@ -27,8 +27,8 @@ import { currentProfileId } from './profile';
  * Respondem sem chave e sem sessão. Cada uma se protege sozinha:
  *
  * - login: trava de força bruta por perfil e por endereço (`tentativas.ts`);
- * - google: sem a chave do app, conta nova vira perfil NOVO (nunca adota um
- *   existente), com teto de cadastros por dia;
+ * - google: conta nova vira perfil NOVO (nunca adota um existente), com
+ *   teto de cadastros por dia;
  * - existe: diz só se há algum perfil, nunca quais;
  * - logout: só apaga a sessão cujo token veio junto;
  * - profiles: o primeiro perfil é livre, o resto exige sessão, e a listagem
@@ -93,8 +93,9 @@ export async function requireApiKey(req: NextRequest): Promise<NextResponse | nu
 /**
  * O pedido veio do APK (trouxe a chave certa)?
  *
- * Serve às rotas de entrada que precisam ser mais cautelosas com o site — o
- * login com Google, por exemplo, só adota perfil existente pelo aplicativo.
+ * Pra rotas de entrada que precisem tratar o site com mais cautela. Hoje
+ * nenhuma depende disso (o Google deixou de adotar perfil pelo APK), mas a
+ * distinção fica pronta e testada.
  */
 export function veioDoAplicativo(req: NextRequest): boolean {
   const expected = process.env.API_KEY;

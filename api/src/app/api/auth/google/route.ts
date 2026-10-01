@@ -5,7 +5,6 @@ import { profiles, profileSessions } from '@/db/schema';
 import { BadRequest, readJson, route, str } from '@/lib/http';
 import { hashToken, newSessionToken, randomPassword } from '@/lib/password';
 import { expiraEm } from '@/lib/profile';
-import { veioDoAplicativo } from '@/lib/auth';
 import { barrarSeLotado } from '@/lib/cadastro';
 
 /**
@@ -70,19 +69,16 @@ export const POST = route(async (req) => {
   // trocar, então casar por ele deixaria você de fora do próprio perfil.
   let [perfil] = await db.select().from(profiles).where(eq(profiles.googleSub, info.sub));
 
-  // Pelo SITE, conta Google nova vira perfil NOVO — nunca adota um existente.
+  // Conta Google nova vira perfil NOVO — nunca adota um existente, nem pelo
+  // site nem pelo APK.
   //
-  // O site não carrega a chave do app, então este endereço fica aberto a
-  // qualquer pessoa com uma conta Google. As regras de adoção logo abaixo
-  // foram escritas pra um app que só o dono tem: a regra 1, em especial,
-  // entregaria o perfil dele ao primeiro desconhecido que clicasse no botão,
-  // se a conta dele ainda não estivesse ligada. Pelo navegador, então, quem
-  // não tem perfil ganha um perfil vazio só seu — os dados de cada perfil já
-  // são isolados (idor.test) — e a adoção fica restrita ao APK.
-  //
-  // O teto de cadastros por dia (lib/cadastro.ts) segura o outro risco de um
-  // cadastro aberto: alguém criando perfis em série no banco do dono.
-  if (!perfil && !veioDoAplicativo(req)) {
+  // Antes o APK adotava um perfil sem Google cujo nome batesse com o da conta
+  // (e, com um perfil só no banco, esse perfil). Servia num app de uma pessoa
+  // só; com o app na Play Store, qualquer "Ana" com conta Google tomaria o
+  // perfil "Ana" de outra pessoa. Quem já tem perfil com senha entra com a
+  // senha. Os dados de cada perfil são isolados (idor.test), e o teto de
+  // cadastros por dia (lib/cadastro.ts) segura a criação em série.
+  if (!perfil) {
     const lotado = await barrarSeLotado();
     if (lotado) return lotado;
 
@@ -92,55 +88,13 @@ export const POST = route(async (req) => {
       .insert(profiles)
       .values({
         name: nomeOcupado ? `${nome} ${info.sub.slice(-4)}` : nome,
+        // Senha aleatória que ninguém conhece: a coluna segue obrigatória e
+        // a rota de senha não precisa de caso especial.
         passwordHash: await randomPassword(),
         googleSub: info.sub,
         email: info.email ?? null,
       })
       .returning();
-  }
-
-  // Primeira entrada pelo Google: adota um perfil existente em vez de criar
-  // outro. Quem já usava senha e passou a entrar pelo Google não quer começar
-  // do zero — e foi exatamente isso que aconteceu na primeira tentativa: o
-  // Google devolveu "Gastão", o perfil se chamava "Gat", não casou por nome, e
-  // a pessoa entrou num perfil vazio com todos os dados dela do lado.
-  if (!perfil) {
-    const nome = primeiroNome(info);
-
-    // Regra 1: existe UM ÚNICO perfil no banco e ele não tem dono do Google.
-    // Num app de uma pessoa só, esse perfil é dela — e comparar nomes falha
-    // sempre que o apelido no app difere do nome na conta Google.
-    //
-    // A condição de perfil único é o que segura a regra: no dia em que houver
-    // dois perfis, um login novo NÃO adota nada, porque aí a pergunta "de quem
-    // são esses dados?" deixa de ter resposta óbvia.
-    const todos = await db.select().from(profiles);
-    const unicoSemGoogle = todos.length === 1 && !todos[0].googleSub ? todos[0] : null;
-
-    // Regra 2: o nome bate. Continua valendo pra quando houver vários perfis.
-    const [porNome] = await db.select().from(profiles).where(eq(profiles.name, nome));
-    const existente = unicoSemGoogle ?? porNome;
-
-    if (existente && !existente.googleSub) {
-      [perfil] = await db
-        .update(profiles)
-        .set({ googleSub: info.sub, email: info.email ?? null })
-        .where(eq(profiles.id, existente.id))
-        .returning();
-    } else {
-      [perfil] = await db
-        .insert(profiles)
-        .values({
-          name: existente ? `${nome} ${info.sub.slice(-4)}` : nome,
-          // Senha aleatória que ninguém conhece: a coluna segue obrigatória e
-          // a rota de senha não precisa de caso especial. Quem entra pelo
-          // Google entra pelo Google.
-          passwordHash: await randomPassword(),
-          googleSub: info.sub,
-          email: info.email ?? null,
-        })
-        .returning();
-    }
   }
 
   const token = newSessionToken();

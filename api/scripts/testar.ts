@@ -32,6 +32,7 @@ const TESTES = [
   // a bateria de frases do dono (categoria, Nubank, nota fiscal)
   'src/lib/__tests__/bateria.test.ts',
   'src/lib/__tests__/semCategoria.test.ts',
+  'src/lib/__tests__/conta.test.ts',
   // regras do app
   path.join(MOBILE, 'src/lib/__tests__/tonal.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/gotaNaBarra.test.ts'),

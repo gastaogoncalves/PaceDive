@@ -62,8 +62,10 @@ e forma:
   **Cadastro aberto** (pedido do dono — a namorada usa iPhone): pelo site dá
   pra criar perfil com senha ("Não tem perfil? Criar um" no login) ou com
   Google (conta nova vira perfil novo, nunca adota um existente). Teto de 3
-  cadastros por dia no total (`lib/cadastro.ts`). Adoção de perfil pelo
-  Google só pelo APK.
+  cadastros por dia no total (`lib/cadastro.ts`). **Nenhuma adoção de
+  perfil pelo Google** (2.50.0, preparo pra Play Store): o APK adotava perfil
+  sem Google com o mesmo nome — com o app público, qualquer "Ana" tomaria o
+  perfil "Ana". Quem tem perfil com senha entra com a senha.
 - **Bottom tabs**: Tarefas · Rotina · Home · Financeiro · Notas. O calendário
   vive dentro de Tarefas; Mercado/Compras/nota fiscal dentro de Financeiro.
 - **Subabas (2.46.0, pedido do dono: "tudo no seu devido lugar")**: coisa
@@ -245,6 +247,24 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   barra de vermelho, "Essa senha não pode ser usada" + a linha do motivo.
   Criar perfil (Login) e trocar senha (`CampoEdicao.nomeDoPerfil`) param
   antes do servidor; criar perfil não apaga mais a senha digitada ao errar.
+
+## Play Store (2.50.0 — preparo, pedido do dono)
+
+Feito no código: **Excluir conta** (Perfil → Configurações → Conta; `DELETE
+/api/conta` com `{confirmar:'EXCLUIR'}` apaga o perfil e TODAS as tabelas
+dele — `conta.test` quebra se uma tabela nova ficar de fora), páginas
+públicas **`/privacidade`** e **`/excluir-conta`** (Next, `src/app/Pagina.tsx`;
+descrevem o que o app faz de verdade — mudou a coleta, muda lá), **aviso
+antes de pedir a localização "o tempo todo"** (`pedirPermissao` em
+`data/localizacao.ts`; a Play exige o aviso antes do pedido do Android). O
+leitor do Nubank já tinha o aviso ao tocar. A `x-api-key` no APK público não
+abre dado nenhum sem sessão (`currentProfileId` falha fechado).
+Falta (dono): conta de desenvolvedor, AAB (`gradlew bundleRelease`), usar a
+MESMA chave como chave de assinatura do app (senão o Google login quebra e o
+APK instalado não atualiza pela loja), teste fechado, formulários (Segurança
+dos dados, localização em 2º plano, recursos financeiros, saúde), arte da
+loja. Na hora de abrir: subir `CADASTROS_POR_DIA` (hoje 3) e ver os limites
+grátis do Vercel/Neon. Passo a passo em `PC.md`.
 
 ## Contador (aba Rotina)
 

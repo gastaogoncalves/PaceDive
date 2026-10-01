@@ -2,6 +2,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { PermissionsAndroid, Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import { apagar, chave, gravar, ler } from './cofre';
+import { dialogo } from '../components/Dialogo';
 import { lerPosicao, type EventoDeLugar, type Posicao, type Vigia } from '../lib/lugares';
 import { juntarPonto, simplificar, type PontoNoTempo } from '../lib/trajeto';
 
@@ -155,6 +156,17 @@ export async function pedirPermissao(segundoPlano: boolean): Promise<Permissao> 
   const frente = await loc.requestForegroundPermissionsAsync();
   if (frente.status !== 'granted') return 'negada';
   if (!segundoPlano || !temTarefas) return 'so-com-app-aberto';
+  const jaTem = await loc.getBackgroundPermissionsAsync().catch(() => ({ status: 'denied' }));
+  if (jaTem.status === 'granted') return 'ok';
+  // A Play Store exige dizer, ANTES do pedido do Android, o que o app faz com
+  // a localização em segundo plano (e só pedir se a pessoa concordar).
+  const escolha = await dialogo.perguntar(
+    'Localização com o app fechado',
+    'O PaceDive usa sua localização, mesmo com o app fechado ou sem uso, só enquanto uma medição do Contador está rodando: pra perceber que você chegou ao destino e gravar o caminho. Nada é usado pra propaganda nem compartilhado.\n\nNa próxima tela, escolha "Permitir o tempo todo".',
+    [{ texto: 'Agora não', estilo: 'cancelar' }, { texto: 'Continuar' }],
+    'location-outline',
+  );
+  if (escolha !== 1) return 'so-com-app-aberto';
   const fundo = await loc.requestBackgroundPermissionsAsync().catch(() => ({ status: 'denied' }));
   return fundo.status === 'granted' ? 'ok' : 'so-com-app-aberto';
 }

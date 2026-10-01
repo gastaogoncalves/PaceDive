@@ -9,7 +9,7 @@ import {
   pedirDigital,
   type EstadoBiometria,
 } from '../lib/biometria';
-import { desconectarRelogios, gerarCodigoDoRelogio, getRelogios, trocarSenha } from '../data/api';
+import { desconectarRelogios, excluirConta, gerarCodigoDoRelogio, getRelogios, trocarSenha } from '../data/api';
 import { Button, avisar } from '../components';
 import { radius, spacing, useCores } from '../theme';
 import { Alerta as Alert } from '../components';
@@ -19,7 +19,7 @@ import { abrirPermissaoDoLeitor, leitorExiste, leitorTemPermissao } from '../dat
 // Perfil → Configurações: o que protege a conta — digital e senha.
 export function ConfiguracoesScreen() {
   const colors = useCores();
-  const { profile } = useAuth();
+  const { profile, sair } = useAuth();
 
   // Estado da biometria: hardware, cadastro no sistema e preferência do app.
   const [bio, setBio] = useState<EstadoBiometria>({
@@ -155,6 +155,36 @@ export function ConfiguracoesScreen() {
     avisar('Senha trocada · outros aparelhos saíram');
   }
 
+  // Duas perguntas antes de apagar: a primeira diz o que some, a segunda
+  // confirma. Apagar a conta é a única ação do app que não tem desfazer.
+  function pedirExclusao() {
+    Alert.alert(
+      'Excluir conta',
+      `O perfil "${profile?.name ?? ''}" e tudo dele (tarefas, finanças, treinos, notas, medições, amigos e mensagens) serão apagados do servidor. Não dá pra recuperar depois.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Continuar',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert('Tem certeza?', 'Essa é a última confirmação.', [
+              { text: 'Cancelar', style: 'cancel' },
+              { text: 'Excluir tudo', style: 'destructive', onPress: () => void confirmarExclusao() },
+            ]),
+        },
+      ],
+    );
+  }
+
+  async function confirmarExclusao() {
+    try {
+      await excluirConta();
+      await sair();
+    } catch (e) {
+      Alert.alert('Não consegui excluir', e instanceof Error ? e.message : 'Tente de novo.');
+    }
+  }
+
   async function alternarBiometria() {
     const ligando = !bio.ativa;
 
@@ -271,6 +301,11 @@ A trava não foi ativada.`);
             perigo
           />
         )}
+      </ListaDeAjustes>
+
+      <SectionLabel>Conta</SectionLabel>
+      <ListaDeAjustes>
+        <LinhaDeAjuste icone="trash-outline" titulo="Excluir conta" onPress={pedirExclusao} perigo />
       </ListaDeAjustes>
 
       {/* O código grande, com quanto tempo ainda vale. Some sozinho quando o
