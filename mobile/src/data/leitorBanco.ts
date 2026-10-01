@@ -37,6 +37,15 @@ export function abrirPermissaoDoLeitor(): void {
   modulo?.abrirPermissao();
 }
 
+/** Quantas notificações estão no celular esperando ir pro servidor. */
+export function pendentesDoLeitor(): number {
+  try {
+    return modulo?.pendentes() ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Entrou (token) ou saiu (null): o leitor passa a enviar, ou para. */
 export function sessaoDoLeitor(token: string | null): void {
   try {

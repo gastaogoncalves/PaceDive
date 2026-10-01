@@ -75,8 +75,25 @@ export const POST = route(async (req) => {
 });
 
 // GET /api/banco/notificacoes — as que o app não soube ler (mais novas primeiro).
+// Com ?todas=1: as 20 últimas que chegaram, de qualquer jeito, com o que
+// aconteceu com cada uma (tela Nubank: "o app está lendo?").
 export const GET = route(async (req) => {
   const profileId = await currentProfileId(req);
+  if (new URL(req.url).searchParams.get('todas') === '1') {
+    const todas = await getDb()
+      .select({
+        id: bankNotifications.id,
+        titulo: bankNotifications.title,
+        texto: bankNotifications.text,
+        quando: bankNotifications.postedAt,
+        status: bankNotifications.status,
+      })
+      .from(bankNotifications)
+      .where(eq(bankNotifications.profileId, profileId))
+      .orderBy(desc(bankNotifications.createdAt))
+      .limit(20);
+    return NextResponse.json(todas);
+  }
   const lista = await getDb()
     .select({
       id: bankNotifications.id,

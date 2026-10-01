@@ -31,6 +31,7 @@ import { NotasScreen } from '../screens/NotasScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
 import { PersonalizacaoScreen } from '../screens/PersonalizacaoScreen';
 import { ConfiguracoesScreen } from '../screens/ConfiguracoesScreen';
+import { NubankScreen } from '../screens/NubankScreen';
 import { SobreScreen } from '../screens/SobreScreen';
 import { AvaliarScreen } from '../screens/AvaliarScreen';
 import { AmigosScreen } from '../screens/AmigosScreen';
@@ -326,6 +327,7 @@ export function RootNavigator() {
           [
             ['Personalizacao', PersonalizacaoScreen, 'Personalização'],
             ['Configuracoes', ConfiguracoesScreen, 'Configurações'],
+            ['Nubank', NubankScreen, 'Nubank'],
             ['Sobre', SobreScreen, 'Sobre'],
             ['Avaliar', AvaliarScreen, 'Avaliar o app'],
             ['Amigos', AmigosScreen, 'Amigos'],

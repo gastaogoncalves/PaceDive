@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Modal, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/types';
 import { SecurityLevel } from 'expo-local-authentication';
 import { EditarValor, ListaDeAjustes, LinhaDeAjuste, Screen, SectionLabel, Txt, type CampoEdicao } from '../components';
 import {
@@ -14,12 +17,13 @@ import { Button, avisar } from '../components';
 import { radius, spacing, useCores } from '../theme';
 import { Alerta as Alert } from '../components';
 import { useAuth } from '../data/AuthContext';
-import { abrirPermissaoDoLeitor, leitorExiste, leitorTemPermissao } from '../data/leitorBanco';
+import { leitorExiste, leitorTemPermissao } from '../data/leitorBanco';
 
 // Perfil → Configurações: o que protege a conta — digital e senha.
 export function ConfiguracoesScreen() {
   const colors = useCores();
   const { profile, sair } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   // Estado da biometria: hardware, cadastro no sistema e preferência do app.
   const [bio, setBio] = useState<EstadoBiometria>({
@@ -48,27 +52,7 @@ export function ConfiguracoesScreen() {
     return () => sub.remove();
   }, []);
 
-  function explicarLeitor() {
-    if (lendoBanco) {
-      Alert.alert(
-        'Lendo o Nubank',
-        'Compra no cartão e Pix que chegam como notificação do Nubank viram lançamento no Financeiro na hora, mesmo com o app fechado. O que eu não souber ler aparece no Financeiro pra você me mostrar.\n\nPra desligar, tire o PaceDive de "Acesso a notificações".',
-        [
-          { text: 'Fechar', style: 'cancel' },
-          { text: 'Abrir ajustes', onPress: abrirPermissaoDoLeitor },
-        ],
-      );
-      return;
-    }
-    Alert.alert(
-      'Ler as notificações do Nubank',
-      'Na próxima tela, ligue o PaceDive em "Acesso a notificações". Ele só lê as do Nubank; as outras são ignoradas na hora, sem guardar nada.\n\nSe a opção estiver cinza ("configuração restrita"): Ajustes do Android → Aplicativos → PaceDive → ⋮ (canto de cima) → "Permitir configurações restritas", e tente de novo.',
-      [
-        { text: 'Agora não', style: 'cancel' },
-        { text: 'Continuar', onPress: abrirPermissaoDoLeitor },
-      ],
-    );
-  }
+
 
   // Relógio: quantos estão conectados (null = não deu pra saber) e o código
   // aberto na tela, quando houver. A seção aparece SEMPRE: escondida quando o
@@ -281,7 +265,7 @@ A trava não foi ativada.`);
             icone="notifications-outline"
             titulo="Ler notificações do Nubank"
             detalhe={lendoBanco ? 'Ligado' : 'Desligado'}
-            onPress={explicarLeitor}
+            onPress={() => navigation.navigate('Nubank')}
           />
         )}
       </ListaDeAjustes>

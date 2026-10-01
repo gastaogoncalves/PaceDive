@@ -51,6 +51,8 @@ export type RootStackParamList = {
   // Subtelas do Perfil (pedido do dono: tudo separado, não numa tela só).
   Personalizacao: undefined;
   Configuracoes: undefined;
+  /** Configurações → Nubank: o leitor está lendo? (permissão, fila, últimas). */
+  Nubank: undefined;
   Sobre: undefined;
   Avaliar: undefined;
   // O hub de amigos (Perfil → Amigos), o perfil de um amigo e a conversa.

@@ -1227,6 +1227,20 @@ export async function notificacoesNaoLidas(): Promise<NotificacaoNaoLida[]> {
   return request('/api/banco/notificacoes');
 }
 
+/** As últimas notificações do banco que chegaram no servidor, e o destino de cada uma. */
+export interface NotificacaoRecebida {
+  id: number;
+  titulo: string;
+  texto: string;
+  quando: string;
+  status: 'lancada' | 'ignorada' | 'nao_lida' | 'descartada';
+}
+
+export async function notificacoesRecebidas(): Promise<NotificacaoRecebida[]> {
+  if (!apiIsConfigured) return [];
+  return request('/api/banco/notificacoes?todas=1');
+}
+
 export async function descartarNotificacao(id: number): Promise<void> {
   await request(`/api/banco/notificacoes/${id}`, { method: 'DELETE' });
 }

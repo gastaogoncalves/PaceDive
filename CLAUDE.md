@@ -523,6 +523,12 @@ app fechado** (endereço, chave e token chegam por `configurar`, chamado em
 - Ligar: Perfil → Configurações → Nubank (a linha aparece SEMPRE; no APK
   antigo diz que precisa do APK novo; no iPhone, que não dá). Android 13+
   com APK de fora da loja: "Permitir configurações restritas" antes.
+- **Tela Nubank (2.52.0, dono: "como sei se tá lendo?")**: Configurações →
+  Nubank (Android com o leitor) abre `NubankScreen`: "Acesso a
+  notificações" Ligado/Desligado (toque explica/abre ajustes), "Esperando
+  envio" N (fila no celular; toque reenvia) e "Últimas que chegaram"
+  (`GET /api/banco/notificacoes?todas=1`, 20 últimas com o destino: Lançada
+  verde / Ignorada / Não entendi vermelho). Mostra onde a notificação parou.
 - O Kotlin só compila no GitHub (job `leitor-banco` em conferir.yml).
 - SQL da tabela (conferido; o dono cola no Neon):
   `CREATE TABLE IF NOT EXISTS bank_notifications (id serial PRIMARY KEY,
