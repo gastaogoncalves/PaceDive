@@ -1,4 +1,4 @@
-import { enderecoComoTexto, lerNominatim, lerPhoton } from '../geocodificar';
+import { enderecoComoTexto, lerNominatim, lerPhoton, expandirAbreviacoes } from '../geocodificar';
 
 // Respostas no formato documentado do Photon (GeoJSON) e do Nominatim
 // (jsonv2 + addressdetails). A nuvem do Claude não alcança os dois, então o
@@ -63,6 +63,10 @@ const n = lerNominatim(nominatim);
 conferir(n.length === 1 && n[0].lat === -23.5163 && n[0].lng === -46.1893, 'nominatim: texto vira número; inválido sai');
 conferir(n[0].detalhe === 'Rua Carlos Barattino, 908 · Vila Nova Mogilar · Mogi das Cruzes · SP', `nominatim: town conta como cidade — ${n[0].detalhe}`);
 conferir(enderecoComoTexto(n[0]) === 'Fatec Mogi das Cruzes · Rua Carlos Barattino, 908 · Vila Nova Mogilar · Mogi das Cruzes · SP', 'texto guardado no lugar');
+
+conferir(expandirAbreviacoes('dr jose osw') === 'doutor jose osw', 'abreviação: dr → doutor (print do dono)');
+conferir(expandirAbreviacoes('Av. Paulista 1000') === 'avenida Paulista 1000', 'abreviação: Av. com ponto');
+conferir(expandirAbreviacoes('fatec mogi') === null, 'sem abreviação: busca como digitou');
 
 console.log(`\n${falhas.length ? `${falhas.length} falha(s)` : 'tudo certo'}`);
 process.exit(falhas.length ? 1 : 0);

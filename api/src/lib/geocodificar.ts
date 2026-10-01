@@ -102,21 +102,51 @@ async function pedir(url: string): Promise<unknown> {
   return r.json();
 }
 
+// Abreviações de endereço que se digita e o mapa aberto (OpenStreetMap) não
+// entende: lá as ruas têm o nome por extenso ("Rua Doutor José…"), então
+// "dr jose osw" não achava nada (print do dono).
+const ABREVIACOES: Record<string, string> = {
+  dr: 'doutor', dra: 'doutora', av: 'avenida', r: 'rua', prof: 'professor', profa: 'professora',
+  eng: 'engenheiro', cel: 'coronel', gen: 'general', cap: 'capitão', ten: 'tenente', pres: 'presidente',
+  sto: 'santo', sta: 'santa', s: 'são', sra: 'senhora', pca: 'praça', pc: 'praça', 'pça': 'praça',
+  jd: 'jardim', jdm: 'jardim', vl: 'vila', pq: 'parque', est: 'estrada', rod: 'rodovia', al: 'alameda',
+  trav: 'travessa', tv: 'travessa', estr: 'estrada', mal: 'marechal', alm: 'almirante', dep: 'deputado',
+  ver: 'vereador', gov: 'governador', pe: 'padre', fr: 'frei', d: 'dom',
+};
+
+/** "dr jose osw" → "doutor jose osw" (null quando não há o que trocar). */
+export function expandirAbreviacoes(q: string): string | null {
+  let mudou = false;
+  const saida = q
+    .split(/\s+/)
+    .map((p) => {
+      const chave = p.toLowerCase().replace(/\.$/, '');
+      const longa = ABREVIACOES[chave];
+      if (!longa) return p;
+      mudou = true;
+      return longa;
+    })
+    .join(' ');
+  return mudou ? saida : null;
+}
+
 /** Busca; `perto` puxa os resultados pra perto de onde você está. */
 export async function buscarEndereco(q: string, perto?: { lat: number; lng: number }): Promise<Endereco[]> {
   const foco = perto ? `&lat=${perto.lat.toFixed(4)}&lon=${perto.lng.toFixed(4)}` : '';
-  try {
-    const achados = lerPhoton(
-      await pedir(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&bbox=${BRASIL}${foco}`),
-    );
-    if (achados.length) return achados;
-  } catch {
-    // cai pro Nominatim
-  }
+  // Com abreviação, busca as duas formas ao mesmo tempo; a por extenso vem
+  // primeiro (é como o mapa escreve).
+  const extenso = expandirAbreviacoes(q);
+  const photon = (texto: string) =>
+    pedir(`https://photon.komoot.io/api/?q=${encodeURIComponent(texto)}&limit=6&bbox=${BRASIL}${foco}`)
+      .then(lerPhoton)
+      .catch(() => [] as Endereco[]);
+  const [porExtenso, comoDigitou] = await Promise.all([extenso ? photon(extenso) : [], photon(q)]);
+  const achados = semRepetidos([...porExtenso, ...comoDigitou]).slice(0, 6);
+  if (achados.length) return achados;
   try {
     return lerNominatim(
       await pedir(
-        `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=br&q=${encodeURIComponent(q)}`,
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=br&q=${encodeURIComponent(extenso ?? q)}`,
       ),
     );
   } catch {

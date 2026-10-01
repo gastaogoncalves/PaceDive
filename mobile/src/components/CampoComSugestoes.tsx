@@ -1,14 +1,17 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Txt } from './Txt';
 import { radius, spacing, touch, type as tipografia, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { filtrarLugares, simples, type Lugar } from '../lib/lugares';
+import type { EnderecoAchado } from '../data/api';
 
 // Campo de lugar do Contador ("De onde?", "Pra onde?"): digita e os lugares
 // salvos aparecem logo embaixo, como sugestões (pedido do dono). Sem digitar,
 // mostra todos, por setor. Nome que não é lugar salvo também vale.
+// Com `buscarEndereco`, a partir de 3 letras também vêm endereços de verdade
+// (rua, empresa, faculdade — a mesma busca de "Seus lugares").
 
 const MAXIMO = 7;
 
@@ -19,6 +22,8 @@ export function CampoComSugestoes({
   outros = [],
   aoEscolher,
   aoAbrirLugares,
+  buscarEndereco,
+  aoEscolherEndereco,
   foco = false,
 }: {
   rotulo: string;
@@ -29,6 +34,9 @@ export function CampoComSugestoes({
   outros?: string[];
   aoEscolher: (nome: string) => void;
   aoAbrirLugares?: () => void;
+  buscarEndereco?: (q: string) => Promise<EnderecoAchado[]>;
+  /** Escolheu um endereço: quem chama salva como lugar e devolve o nome. */
+  aoEscolherEndereco?: (e: EnderecoAchado) => Promise<string>;
   /** Já abre com o teclado (o passo acabou de aparecer). */
   foco?: boolean;
 }) {
@@ -47,7 +55,36 @@ export function CampoComSugestoes({
     return [...salvos, ...soltos].slice(0, MAXIMO);
   }, [lugares, outros, texto]);
   const digitado = texto.trim();
+
+  // Endereços: espera parar de digitar (400 ms) e ignora resposta velha.
+  const [enderecos, setEnderecos] = useState<EnderecoAchado[]>([]);
+  useEffect(() => {
+    const q = digitado;
+    if (!buscarEndereco || !aberto || q.length < 3 || simples(q) === simples(valor)) {
+      setEnderecos([]);
+      return;
+    }
+    let valendo = true;
+    const t = setTimeout(() => {
+      buscarEndereco(q)
+        .then((r) => valendo && setEnderecos(r.slice(0, 4)))
+        .catch(() => valendo && setEnderecos([]));
+    }, 400);
+    return () => {
+      valendo = false;
+      clearTimeout(t);
+    };
+  }, [buscarEndereco, aberto, digitado, valor]);
   const podeUsar = digitado.length > 0 && !opcoes.some((o) => simples(o.nome) === simples(digitado));
+
+  const escolherEndereco = async (e: EnderecoAchado) => {
+    setAberto(false);
+    ref.current?.blur();
+    setTexto(e.nome);
+    const nome = aoEscolherEndereco ? await aoEscolherEndereco(e).catch(() => e.nome) : e.nome;
+    setTexto(nome);
+    aoEscolher(nome);
+  };
 
   const escolher = (nome: string) => {
     setTexto(nome);
@@ -108,6 +145,27 @@ export function CampoComSugestoes({
               )}
             </Pressable>
           ))}
+          {enderecos.map((e) => (
+            <Pressable
+              key={`${e.lat},${e.lng}`}
+              onPress={() => escolherEndereco(e)}
+              style={({ pressed }) => [s.opcao, s.endereco, pressed && { backgroundColor: colors.surfaceHigh }]}
+              accessibilityRole="button"
+              accessibilityLabel={`${e.nome}, ${e.detalhe}`}
+            >
+              <Ionicons name="map-outline" size={18} color={colors.onSurfaceVariant} />
+              <View style={s.flex}>
+                <Txt variant="body" numberOfLines={1}>
+                  {e.nome}
+                </Txt>
+                {!!e.detalhe && (
+                  <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
+                    {e.detalhe}
+                  </Txt>
+                )}
+              </View>
+            </Pressable>
+          ))}
           {podeUsar && (
             <Pressable
               onPress={() => escolher(digitado)}
@@ -165,5 +223,6 @@ const criarEstilos = (colors: Paleta) =>
       minHeight: touch.min,
       paddingHorizontal: spacing.md,
     },
+    endereco: { paddingVertical: spacing.xs },
     rodape: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outlineVariant },
   });

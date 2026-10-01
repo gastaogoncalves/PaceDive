@@ -365,6 +365,14 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   juntados (Dijkstra nos trechos/rotas medidos, nos dois sentidos) → pela
   distância entre lugares salvos (×1,35 de ruas, km/h por meio). No site,
   `Screen` não fecha o teclado ao rolar (tirava o foco do campo).
+- **Endereço direto no campo (2.51.0, print do dono: "não pega os endereços
+  do Google Maps")**: "De onde?/Pra onde?" (e o Simular rota) buscam
+  endereço a partir de 3 letras (`CampoComSugestoes` `buscarEndereco`, 400 ms
+  parado, até 4, perto do 1º lugar salvo); escolher um **salva como lugar**
+  (`useEnderecosNoCampo` no Contador; repetido a ~50 m ou com o mesmo nome
+  reaproveita) — a chegada automática e a simulação por distância já valem.
+  O servidor expande abreviações ("dr" → doutor, "av" → avenida…,
+  `expandirAbreviacoes` em `geocodificar.ts`) e busca as duas formas.
 - Título da RotaScreen usa `colors.primary` (igual aos cabeçalhos; o
   `primaryText` ficou "outro tom de laranja" pro dono).
 

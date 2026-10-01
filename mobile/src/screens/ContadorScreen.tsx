@@ -20,7 +20,7 @@ import {
   avisar,
 } from '../components';
 import { useResource } from '../data/useResource';
-import { createTiming, deleteTiming, getLugares, getTimings, updateTiming } from '../data/api';
+import { buscarEndereco, createTiming, criarLugar, deleteTiming, getLugares, getTimings, updateTiming, type EnderecoAchado } from '../data/api';
 import { comecarVigia, localizacaoExiste, pararVigia } from '../data/localizacao';
 import { comTrajeto, encerrarGps, montarMedicao, quandoOGpsMudarAMedicao } from '../data/medicaoAutomatica';
 import { lugarPorNome, macroRotas, setorDoNome, type Lugar, type MacroRota } from '../lib/lugares';
@@ -94,7 +94,8 @@ export function ContadorScreen() {
   const [editando, setEditando] = useState<Registro | null>(null);
   const [simulando, setSimulando] = useState(false);
   const navigation = useNavigation<{ navigate: (tela: string, params?: object) => void }>();
-  const { data: lugares } = useResource<Lugar[]>(getLugares, []);
+  const { data: lugares, setData: setLugares } = useResource<Lugar[]>(getLugares, []);
+  const enderecos = useEnderecosNoCampo(lugares, setLugares);
   const [vigiando, setVigiando] = useState<string | null>(null);
   const rotulo = para ? `${de} → ${para}` : de;
 
@@ -428,6 +429,7 @@ export function ContadorScreen() {
                   if (mesmoNome(n, para)) setPara('');
                 }}
                 aoAbrirLugares={abrirLugares}
+                {...enderecos}
               />
               {!!de && (
                 <Aparecer>
@@ -439,6 +441,7 @@ export function ContadorScreen() {
                     outros={nomesUsados.filter((n) => !mesmoNome(n, de))}
                     aoEscolher={setPara}
                     aoAbrirLugares={abrirLugares}
+                    {...enderecos}
                   />
                 </Aparecer>
               )}
@@ -572,7 +575,7 @@ export function ContadorScreen() {
           </Pressable>
           {simulando && (
             <Aparecer>
-              <SimularRota registros={registros} lugares={lugares} nomesUsados={nomesUsados} />
+              <SimularRota registros={registros} lugares={lugares} nomesUsados={nomesUsados} enderecos={enderecos} />
             </Aparecer>
           )}
         </Card>
@@ -616,7 +619,60 @@ function Aparecer({ children }: { children: React.ReactNode }) {
 }
 
 /** Simular: de onde, pra onde e (se quiser) como — e a estimativa. */
-function SimularRota({ registros, lugares, nomesUsados }: { registros: Registro[]; lugares: Lugar[]; nomesUsados: string[] }) {
+type EnderecosNoCampo = {
+  buscarEndereco: (q: string) => Promise<EnderecoAchado[]>;
+  aoEscolherEndereco: (e: EnderecoAchado) => Promise<string>;
+};
+
+/**
+ * Endereços de verdade nos campos de lugar (pedido do dono: "não pega os
+ * endereços do Google Maps"). Busca perto dos seus lugares; escolher um
+ * endereço já salva ele como lugar — assim a chegada automática e a
+ * simulação por distância funcionam com ele.
+ */
+function useEnderecosNoCampo(lugares: Lugar[], setLugares: (ls: Lugar[]) => void): EnderecosNoCampo {
+  const [lat, lng] = [lugares[0]?.lat, lugares[0]?.lng];
+  const buscar = useCallback(
+    (q: string) => buscarEndereco(q, lat !== undefined && lng !== undefined ? { lat, lng } : null),
+    [lat, lng],
+  );
+  const escolher = useCallback(
+    async (e: EnderecoAchado) => {
+      const perto50m = (l: Lugar) => Math.abs(l.lat - e.lat) < 0.0005 && Math.abs(l.lng - e.lng) < 0.0005;
+      const ja = lugares.find((l) => perto50m(l) || mesmoNome(l.nome, e.nome));
+      if (ja) return ja.nome;
+      const nome = e.nome.slice(0, 40);
+      try {
+        const novo = await criarLugar({
+          nome,
+          lat: e.lat,
+          lng: e.lng,
+          raio: 150,
+          endereco: [e.nome, e.detalhe].filter(Boolean).join(' · ').slice(0, 200),
+          setor: null,
+        });
+        setLugares([...lugares, novo]);
+        return novo.nome;
+      } catch {
+        return nome;
+      }
+    },
+    [lugares, setLugares],
+  );
+  return { buscarEndereco: buscar, aoEscolherEndereco: escolher };
+}
+
+function SimularRota({
+  registros,
+  lugares,
+  nomesUsados,
+  enderecos,
+}: {
+  registros: Registro[];
+  lugares: Lugar[];
+  nomesUsados: string[];
+  enderecos: EnderecosNoCampo;
+}) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [de, setDe] = useState('');
@@ -626,13 +682,14 @@ function SimularRota({ registros, lugares, nomesUsados }: { registros: Registro[
 
   return (
     <View style={styles.simulacao}>
-      <CampoComSugestoes rotulo="De onde?" valor={de} lugares={lugares} outros={nomesUsados} aoEscolher={setDe} />
+      <CampoComSugestoes rotulo="De onde?" valor={de} lugares={lugares} outros={nomesUsados} aoEscolher={setDe} {...enderecos} />
       <CampoComSugestoes
         rotulo="Pra onde?"
         valor={para}
         lugares={lugares.filter((l) => !mesmoNome(l.nome, de))}
         outros={nomesUsados.filter((n) => !mesmoNome(n, de))}
         aoEscolher={setPara}
+        {...enderecos}
       />
       <View style={styles.chips}>
         {MEIOS.map((m) => (
