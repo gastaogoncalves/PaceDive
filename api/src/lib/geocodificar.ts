@@ -96,8 +96,8 @@ const IDENTIDADE = 'PaceDive/1.0 (app pessoal; github.com/gastaogoncalves)';
 // O Brasil inteiro, pra "fatec" não achar uma rua na Alemanha.
 const BRASIL = '-74.0,-34.0,-34.0,5.5';
 
-async function pedir(url: string): Promise<unknown> {
-  const r = await fetch(url, { headers: { 'User-Agent': IDENTIDADE, 'Accept-Language': 'pt-BR' }, signal: AbortSignal.timeout(5000) });
+async function pedir(url: string, limite = 5000): Promise<unknown> {
+  const r = await fetch(url, { headers: { 'User-Agent': IDENTIDADE, 'Accept-Language': 'pt-BR' }, signal: AbortSignal.timeout(limite) });
   if (!r.ok) throw new Error(`busca respondeu ${r.status}`);
   return r.json();
 }
@@ -130,19 +130,50 @@ export function expandirAbreviacoes(q: string): string | null {
   return mudou ? saida : null;
 }
 
-/** Busca; `perto` puxa os resultados pra perto de onde você está. */
+// Lembrança das buscas recentes (por instância do servidor): quem apaga uma
+// letra e digita de novo, ou busca o mesmo lugar outro dia, não espera.
+const CACHE = new Map<string, { quando: number; achados: Endereco[] }>();
+const CACHE_MAX = 300;
+const CACHE_MS = 24 * 3600_000;
+
+/**
+ * Busca; `perto` puxa os resultados pra perto de onde você está.
+ *
+ * Feita pra ir sendo digitada (2.51.2, dono: "demora MUITO"): só o Photon,
+ * que entende palavra pela metade, com 3 s de limite. Vazio é resposta —
+ * antes, vazio caía no Nominatim (até 5 s a mais, e ele não entende palavra
+ * pela metade, então quase sempre voltava vazio também). O Nominatim só
+ * entra quando o Photon FALHA (fora do ar), com a frase inteira.
+ */
 export async function buscarEndereco(q: string, perto?: { lat: number; lng: number }): Promise<Endereco[]> {
+  const chave = `${q.trim().toLowerCase()}|${perto ? `${perto.lat.toFixed(2)},${perto.lng.toFixed(2)}` : ''}`;
+  const lembrado = CACHE.get(chave);
+  if (lembrado && Date.now() - lembrado.quando < CACHE_MS) return lembrado.achados;
+  const achados = await buscarDeVerdade(q, perto);
+  // Vazio não fica lembrado: pode ter sido o serviço fora do ar.
+  if (!achados.length) return achados;
+  if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value!);
+  CACHE.set(chave, { quando: Date.now(), achados });
+  return achados;
+}
+
+async function buscarDeVerdade(q: string, perto?: { lat: number; lng: number }): Promise<Endereco[]> {
   const foco = perto ? `&lat=${perto.lat.toFixed(4)}&lon=${perto.lng.toFixed(4)}` : '';
   // Com abreviação, busca as duas formas ao mesmo tempo; a por extenso vem
   // primeiro (é como o mapa escreve).
   const extenso = expandirAbreviacoes(q);
+  let falhou = 0;
   const photon = (texto: string) =>
-    pedir(`https://photon.komoot.io/api/?q=${encodeURIComponent(texto)}&limit=6&bbox=${BRASIL}${foco}`)
+    pedir(`https://photon.komoot.io/api/?q=${encodeURIComponent(texto)}&limit=6&bbox=${BRASIL}${foco}`, 3000)
       .then(lerPhoton)
-      .catch(() => [] as Endereco[]);
+      .catch(() => {
+        falhou++;
+        return [] as Endereco[];
+      });
+  const tentativas = extenso ? 2 : 1;
   const [porExtenso, comoDigitou] = await Promise.all([extenso ? photon(extenso) : [], photon(q)]);
   const achados = semRepetidos([...porExtenso, ...comoDigitou]).slice(0, 6);
-  if (achados.length) return achados;
+  if (achados.length || falhou < tentativas) return achados;
   try {
     return lerNominatim(
       await pedir(

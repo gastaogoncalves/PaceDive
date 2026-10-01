@@ -373,6 +373,13 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   reaproveita) — a chegada automática e a simulação por distância já valem.
   O servidor expande abreviações ("dr" → doutor, "av" → avenida…,
   `expandirAbreviacoes` em `geocodificar.ts`) e busca as duas formas.
+  **Rápido (2.51.2, dono: "demora MUITO")**: 250 ms parado; resposta de
+  busca anterior vale se for mais nova que a da tela (antes, digitando
+  devagar, toda resposta era descartada); lista anterior fica até chegar a
+  nova; buscas lembradas no app (`LEMBRADOS`) e no servidor (cache 24 h,
+  vazio não); tocar no campo "acorda" o servidor (`q=` vazio → `[]`). No
+  servidor só o Photon (3 s); Nominatim só se o Photon FALHAR (vazio é
+  resposta — antes caía nele e somava até 5 s).
 - Título da RotaScreen usa `colors.primary` (igual aos cabeçalhos; o
   `primaryText` ficou "outro tom de laranja" pro dono).
 

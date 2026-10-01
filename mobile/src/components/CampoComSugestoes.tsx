@@ -15,6 +15,9 @@ import type { EnderecoAchado } from '../data/api';
 
 const MAXIMO = 7;
 
+/** Endereços já buscados nesta sessão do app (texto simplificado → achados). */
+const LEMBRADOS = new Map<string, EnderecoAchado[]>();
+
 export function CampoComSugestoes({
   rotulo,
   valor,
@@ -56,38 +59,65 @@ export function CampoComSugestoes({
   }, [lugares, outros, texto]);
   const digitado = texto.trim();
 
-  // Endereços: espera parar de digitar (400 ms) e ignora resposta velha.
+  // Endereços (2.51.2, dono: "demora MUITO"):
+  // - espera só 250 ms parado;
+  // - o que já foi buscado volta na hora (`LEMBRADOS`, vale pro app todo);
+  // - resposta de uma busca anterior ainda serve, desde que seja mais nova
+  //   que a que está na tela — antes, quem digitava devagar descartava toda
+  //   resposta que chegava e nunca via nada;
+  // - a lista anterior fica na tela enquanto a nova não chega.
   const [enderecos, setEnderecos] = useState<EnderecoAchado[]>([]);
   // O estado da busca aparece numa linha só (buscando / nada achado / falhou):
   // sem ela, busca vazia e busca quebrada pareciam a mesma coisa.
   const [busca, setBusca] = useState<{ estado: 'parado' | 'buscando' | 'nada' | 'erro'; erro?: string }>({ estado: 'parado' });
+  const pedidos = useRef({ ultimo: 0, mostrado: 0 });
+  const enderecosNaTela = useRef(false);
+  enderecosNaTela.current = enderecos.length > 0;
   useEffect(() => {
     const q = digitado;
-    if (!buscarEndereco || !aberto || q.length < 3 || simples(q) === simples(valor)) {
+    const chave = simples(q);
+    if (!buscarEndereco || !aberto || q.length < 3 || chave === simples(valor)) {
       setEnderecos([]);
       setBusca({ estado: 'parado' });
       return;
     }
-    let valendo = true;
-    setBusca({ estado: 'buscando' });
+    const meu = ++pedidos.current.ultimo;
+    const mostrar = (r: EnderecoAchado[]) => {
+      if (meu < pedidos.current.mostrado) return;
+      pedidos.current.mostrado = meu;
+      setEnderecos(r.slice(0, 4));
+      setBusca({ estado: r.length || meu < pedidos.current.ultimo ? 'parado' : 'nada' });
+    };
+    const lembrado = LEMBRADOS.get(chave);
+    if (lembrado) {
+      mostrar(lembrado);
+      return;
+    }
+    setBusca((b) => (b.estado === 'parado' && enderecosNaTela.current ? b : { estado: 'buscando' }));
     const t = setTimeout(() => {
       buscarEndereco(q)
         .then((r) => {
-          if (!valendo) return;
-          setEnderecos(r.slice(0, 4));
-          setBusca({ estado: r.length ? 'parado' : 'nada' });
+          if (r.length) LEMBRADOS.set(chave, r);
+          mostrar(r);
         })
         .catch((e: unknown) => {
-          if (!valendo) return;
+          if (meu < pedidos.current.mostrado || meu < pedidos.current.ultimo) return;
+          pedidos.current.mostrado = meu;
           setEnderecos([]);
           setBusca({ estado: 'erro', erro: e instanceof Error ? e.message : undefined });
         });
-    }, 400);
-    return () => {
-      valendo = false;
-      clearTimeout(t);
-    };
+    }, 250);
+    return () => clearTimeout(t);
   }, [buscarEndereco, aberto, digitado, valor]);
+  // Tocar no campo já "acorda" o servidor (o 1º pedido depois de um tempo
+  // parado é o mais lento); a resposta não importa.
+  const acordado = useRef(false);
+  const acordar = () => {
+    if (!buscarEndereco || acordado.current) return;
+    acordado.current = true;
+    buscarEndereco('').catch(() => {});
+  };
+
   const podeUsar = digitado.length > 0 && !opcoes.some((o) => simples(o.nome) === simples(digitado));
 
   const escolherEndereco = async (e: EnderecoAchado) => {
@@ -118,6 +148,7 @@ export function CampoComSugestoes({
           onChangeText={setTexto}
           onFocus={() => {
             setAberto(true);
+            acordar();
             // Tocar num lugar já escolhido: o texto sai pra mostrar todos.
             if (valor && texto === valor) setTexto('');
           }}

@@ -9,6 +9,9 @@ export const GET = route(async (req) => {
   await currentProfileId(req);
   const u = new URL(req.url);
   const q = (u.searchParams.get('q') ?? '').trim().slice(0, 100);
+  // Vazio = o app só "acordando" o servidor ao tocar no campo (o 1º pedido
+  // depois de um tempo parado é o mais lento).
+  if (!q) return NextResponse.json([]);
   if (q.length < 3) throw new BadRequest('digite pelo menos 3 letras');
   const lat = Number(u.searchParams.get('lat'));
   const lng = Number(u.searchParams.get('lng'));
