@@ -1230,6 +1230,8 @@ export async function notificacoesNaoLidas(): Promise<NotificacaoNaoLida[]> {
 /** As últimas notificações do banco que chegaram no servidor, e o destino de cada uma. */
 export interface NotificacaoRecebida {
   id: number;
+  /** Pacote do app do banco ("com.nu.production"). */
+  app: string;
   titulo: string;
   texto: string;
   quando: string;

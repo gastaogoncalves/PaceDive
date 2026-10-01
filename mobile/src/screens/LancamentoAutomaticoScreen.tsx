@@ -24,11 +24,13 @@ import {
   sessaoDoLeitor,
 } from '../data/leitorBanco';
 import { tokenAtual } from '../data/session';
+import { bancosLidos, nomeDoBanco } from '../lib/bancos';
 import { spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
-// Perfil → Configurações → Nubank (pedido do dono: "como eu sei se o app tá
-// lendo o Nubank?"). Mostra as três pontas do caminho de uma notificação:
+// Perfil → Configurações → Lançamento automático (pedido do dono: "como eu
+// sei se o app tá lendo?" — e sem tela de um banco só: outras pessoas usam
+// outros bancos). Mostra as três pontas do caminho de uma notificação:
 // a permissão do Android, o que está parado no celular esperando ir pro
 // servidor, e o que o servidor fez com cada uma (lançou, ignorou, não
 // entendeu). Assim dá pra ver onde ela parou.
@@ -51,7 +53,7 @@ function quandoFoi(iso: string): string {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${hora}`;
 }
 
-export function NubankScreen() {
+export function LancamentoAutomaticoScreen() {
   const colors = useCores();
   const s = useMemo(() => criarEstilos(colors), [colors]);
   const { data, loading, refreshing, error, clearError, reload } = useResource<NotificacaoRecebida[]>(
@@ -84,8 +86,8 @@ export function NubankScreen() {
   function explicarPermissao() {
     if (ligado) {
       Alert.alert(
-        'Lendo o Nubank',
-        'Compra no cartão e Pix que chegam como notificação do Nubank viram lançamento no Financeiro na hora, mesmo com o app fechado.\n\nPra desligar, tire o PaceDive de "Acesso a notificações".',
+        'Lançamento automático ligado',
+        'Compra no cartão e Pix que chegam como notificação do seu banco viram lançamento no Financeiro na hora, mesmo com o app fechado.\n\nPra desligar, tire o PaceDive de "Acesso a notificações".',
         [
           { text: 'Fechar', style: 'cancel' },
           { text: 'Abrir ajustes', onPress: abrirPermissaoDoLeitor },
@@ -94,8 +96,8 @@ export function NubankScreen() {
       return;
     }
     Alert.alert(
-      'Ler as notificações do Nubank',
-      'Na próxima tela, ligue o PaceDive em "Acesso a notificações". Ele só lê as do Nubank; as outras são ignoradas na hora, sem guardar nada.\n\nSe a opção estiver cinza ("configuração restrita"): Ajustes do Android → Aplicativos → PaceDive → ⋮ (canto de cima) → "Permitir configurações restritas", e tente de novo.',
+      'Lançar sozinho as compras do banco',
+      `Na próxima tela, ligue o PaceDive em "Acesso a notificações". Ele só lê as notificações dos bancos (${bancosLidos()}); as outras são ignoradas na hora, sem guardar nada.\n\nSe a opção estiver cinza ("configuração restrita"): Ajustes do Android → Aplicativos → PaceDive → ⋮ (canto de cima) → "Permitir configurações restritas", e tente de novo.`,
       [
         { text: 'Agora não', style: 'cancel' },
         { text: 'Continuar', onPress: abrirPermissaoDoLeitor },
@@ -136,6 +138,14 @@ export function NubankScreen() {
           onPress={explicarPermissao}
         />
         <LinhaDeAjuste
+          icone="business-outline"
+          titulo="Bancos"
+          detalhe={bancosLidos()}
+          onPress={() =>
+            Alert.alert('Bancos', `Por enquanto o PaceDive lê as notificações de: ${bancosLidos()}.`)
+          }
+        />
+        <LinhaDeAjuste
           icone="time-outline"
           titulo="Esperando envio"
           detalhe={String(naFila)}
@@ -146,7 +156,7 @@ export function NubankScreen() {
       <SectionLabel>Últimas que chegaram</SectionLabel>
       {data.length === 0 ? (
         <Card>
-          <EmptyState icon="notifications-off-outline" title="Nenhuma notificação do Nubank chegou" />
+          <EmptyState icon="notifications-off-outline" title="Nenhuma notificação de banco chegou" />
         </Card>
       ) : (
         <Card padded={false}>
@@ -162,7 +172,7 @@ export function NubankScreen() {
                   </Txt>
                 )}
                 <Txt variant="caption" color={colors.onSurfaceMuted}>
-                  {quandoFoi(n.quando)}
+                  {`${nomeDoBanco(n.app)} · ${quandoFoi(n.quando)}`}
                 </Txt>
               </View>
               <Txt

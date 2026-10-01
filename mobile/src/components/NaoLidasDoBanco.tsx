@@ -1,3 +1,4 @@
+import { nomeDoBanco } from '../lib/bancos';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,7 +10,7 @@ import { radius, spacing, touch, useCores } from '../theme';
 import { MASCARA, valoresOcultos } from '../lib/privacidade';
 import type { Paleta } from '../theme/paletas';
 
-// No topo do Financeiro: as notificações do Nubank que o PaceDive recebeu e
+// No topo do Financeiro: as notificações do banco que o PaceDive recebeu e
 // NÃO soube ler (pedido do dono: "fala qual mensagem não consegui ler, pra
 // gente classificar depois"). Mostra o texto inteiro, do jeito que veio — é
 // ele que vira regra nova. Sem nenhuma, não aparece nada.
@@ -31,6 +32,8 @@ export function NaoLidasDoBanco() {
   }, [buscar]);
 
   if (lista.length === 0) return null;
+  // Um banco só na lista: o nome dele; mais de um: "Banco".
+  const banco = lista.every((n) => n.app === lista[0].app) ? nomeDoBanco(lista[0].app) : 'Banco';
 
   async function descartar(id: number) {
     setLista((l) => l.filter((n) => n.id !== id));
@@ -42,7 +45,7 @@ export function NaoLidasDoBanco() {
       <View style={styles.cabeca}>
         <Ionicons name="help-circle-outline" size={18} color={colors.onSurfaceVariant} />
         <Txt variant="subheading" style={styles.flex}>
-          {lista.length === 1 ? 'Nubank: não consegui ler 1 mensagem' : `Nubank: não consegui ler ${lista.length} mensagens`}
+          {`${banco}: não consegui ler ${lista.length === 1 ? '1 mensagem' : `${lista.length} mensagens`}`}
         </Txt>
       </View>
       {lista.map((n) => (

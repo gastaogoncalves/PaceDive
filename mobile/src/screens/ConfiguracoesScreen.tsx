@@ -42,7 +42,7 @@ export function ConfiguracoesScreen() {
 
   const [trocando, setTrocando] = useState<CampoEdicao[] | null>(null);
 
-  // Leitor do Nubank: a permissão é ligada nos ajustes do Android, fora do
+  // Leitor das notificações do banco: a permissão é ligada nos ajustes do Android, fora do
   // app — então confere de novo toda vez que o app volta pra frente.
   const [lendoBanco, setLendoBanco] = useState(leitorTemPermissao);
   useEffect(() => {
@@ -242,19 +242,19 @@ A trava não foi ativada.`);
 
 
       {/* Aparece SEMPRE (lição do relógio): quando não dá, diz o porquê. */}
-      <SectionLabel>Nubank</SectionLabel>
+      <SectionLabel>Financeiro</SectionLabel>
       <ListaDeAjustes>
         {Platform.OS !== 'android' ? (
           <LinhaDeAjuste
             icone="notifications-outline"
-            titulo="Ler notificações do Nubank"
+            titulo="Lançamento automático"
             detalhe="Indisponível"
-            onPress={() => Alert.alert('Só no Android', 'O iPhone não deixa um app ler as notificações de outro.')}
+            onPress={() => Alert.alert('Só no Android', 'Lê as notificações do banco, e o iPhone não deixa um app ler as notificações de outro.')}
           />
         ) : !leitorExiste ? (
           <LinhaDeAjuste
             icone="notifications-outline"
-            titulo="Ler notificações do Nubank"
+            titulo="Lançamento automático"
             detalhe="Indisponível"
             onPress={() =>
               Alert.alert('Precisa do app novo', 'Esta versão do app ainda não tem o leitor de notificações. Atualize o app pra usar.')
@@ -263,9 +263,9 @@ A trava não foi ativada.`);
         ) : (
           <LinhaDeAjuste
             icone="notifications-outline"
-            titulo="Ler notificações do Nubank"
+            titulo="Lançamento automático"
             detalhe={lendoBanco ? 'Ligado' : 'Desligado'}
-            onPress={() => navigation.navigate('Nubank')}
+            onPress={() => navigation.navigate('LancamentoAutomatico')}
           />
         )}
       </ListaDeAjustes>

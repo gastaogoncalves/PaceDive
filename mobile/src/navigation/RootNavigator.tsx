@@ -31,7 +31,7 @@ import { NotasScreen } from '../screens/NotasScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
 import { PersonalizacaoScreen } from '../screens/PersonalizacaoScreen';
 import { ConfiguracoesScreen } from '../screens/ConfiguracoesScreen';
-import { NubankScreen } from '../screens/NubankScreen';
+import { LancamentoAutomaticoScreen } from '../screens/LancamentoAutomaticoScreen';
 import { SobreScreen } from '../screens/SobreScreen';
 import { AvaliarScreen } from '../screens/AvaliarScreen';
 import { AmigosScreen } from '../screens/AmigosScreen';
@@ -180,7 +180,7 @@ function Abas() {
   const headerOptions = criarHeaderOptions(colors);
   const estilosTab = criarEstilosTab(colors);
 
-  // Notificação do Nubank que o leitor do celular mandou pro servidor com o
+  // Notificação do banco que o leitor do celular mandou pro servidor com o
   // app aberto: virou gasto/entrada → "+1" no Financeiro; e quem está na
   // tela recarrega.
   useEffect(
@@ -327,7 +327,7 @@ export function RootNavigator() {
           [
             ['Personalizacao', PersonalizacaoScreen, 'Personalização'],
             ['Configuracoes', ConfiguracoesScreen, 'Configurações'],
-            ['Nubank', NubankScreen, 'Nubank'],
+            ['LancamentoAutomatico', LancamentoAutomaticoScreen, 'Lançamento automático'],
             ['Sobre', SobreScreen, 'Sobre'],
             ['Avaliar', AvaliarScreen, 'Avaliar o app'],
             ['Amigos', AmigosScreen, 'Amigos'],

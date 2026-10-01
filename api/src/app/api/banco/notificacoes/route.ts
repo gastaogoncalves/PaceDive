@@ -83,6 +83,7 @@ export const GET = route(async (req) => {
     const todas = await getDb()
       .select({
         id: bankNotifications.id,
+        app: bankNotifications.app,
         titulo: bankNotifications.title,
         texto: bankNotifications.text,
         quando: bankNotifications.postedAt,
