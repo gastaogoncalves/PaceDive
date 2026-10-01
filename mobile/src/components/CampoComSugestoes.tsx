@@ -58,17 +58,30 @@ export function CampoComSugestoes({
 
   // Endereços: espera parar de digitar (400 ms) e ignora resposta velha.
   const [enderecos, setEnderecos] = useState<EnderecoAchado[]>([]);
+  // O estado da busca aparece numa linha só (buscando / nada achado / falhou):
+  // sem ela, busca vazia e busca quebrada pareciam a mesma coisa.
+  const [busca, setBusca] = useState<{ estado: 'parado' | 'buscando' | 'nada' | 'erro'; erro?: string }>({ estado: 'parado' });
   useEffect(() => {
     const q = digitado;
     if (!buscarEndereco || !aberto || q.length < 3 || simples(q) === simples(valor)) {
       setEnderecos([]);
+      setBusca({ estado: 'parado' });
       return;
     }
     let valendo = true;
+    setBusca({ estado: 'buscando' });
     const t = setTimeout(() => {
       buscarEndereco(q)
-        .then((r) => valendo && setEnderecos(r.slice(0, 4)))
-        .catch(() => valendo && setEnderecos([]));
+        .then((r) => {
+          if (!valendo) return;
+          setEnderecos(r.slice(0, 4));
+          setBusca({ estado: r.length ? 'parado' : 'nada' });
+        })
+        .catch((e: unknown) => {
+          if (!valendo) return;
+          setEnderecos([]);
+          setBusca({ estado: 'erro', erro: e instanceof Error ? e.message : undefined });
+        });
     }, 400);
     return () => {
       valendo = false;
@@ -166,6 +179,22 @@ export function CampoComSugestoes({
               </View>
             </Pressable>
           ))}
+          {busca.estado !== 'parado' && (
+            <View style={[s.opcao, s.endereco]} accessibilityLiveRegion="polite">
+              <Ionicons
+                name={busca.estado === 'erro' ? 'cloud-offline-outline' : 'map-outline'}
+                size={18}
+                color={colors.onSurfaceMuted}
+              />
+              <Txt variant="caption" color={colors.onSurfaceMuted} style={s.flex} numberOfLines={2}>
+                {busca.estado === 'buscando'
+                  ? 'Buscando endereços…'
+                  : busca.estado === 'nada'
+                    ? 'Nenhum endereço encontrado'
+                    : busca.erro || 'Não consegui buscar endereços'}
+              </Txt>
+            </View>
+          )}
           {podeUsar && (
             <Pressable
               onPress={() => escolher(digitado)}
