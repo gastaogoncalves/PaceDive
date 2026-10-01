@@ -84,6 +84,15 @@ terminal). O SDK está em `%LOCALAPPDATA%\Android\Sdk` (`ANDROID_HOME`).
      empréstimo. Apps de saúde: "fitness/treino".
    - Classificação etária, público-alvo (13+), anúncios: não.
 
+## Usuários de teste (~2 min)
+
+    cd C:\Users\Gastao\WorkingOnProjetos\PaceDive\api
+    npm run usuarios-teste
+
+Cria Ana Teste, Bruno Teste e Carla Teste com dados falsos e testa o app com
+várias pessoas. No fim mostra o nome e a senha de cada um. Pra apagar:
+`npm run usuarios-teste -- --apagar`.
+
 ## Já no banco? (SQL no Neon — pelo celular mesmo)
 
 Não precisa de PC: Neon → SQL Editor. O Claude manda o comando pronto

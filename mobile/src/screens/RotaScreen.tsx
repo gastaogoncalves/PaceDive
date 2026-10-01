@@ -10,7 +10,7 @@ import { duracaoEmMs, formatarDuracao, resumirTrechos, rotuloDoMeio, type Meio, 
 import { camposDaMedicao, mudancaDaMedicao } from '../lib/edicaoDeMedicao';
 import { ehIda, lugarPorNome, macroRotas, type Lugar, type Sentido } from '../lib/lugares';
 import type { Ponto } from '../lib/trajeto';
-import { SAIDA } from '../lib/movimento';
+import { SAIDA, SEM_SOMBRA_CINZA } from '../lib/movimento';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import type { RootStackParamList } from '../navigation/types';
@@ -135,9 +135,10 @@ export function RotaScreen() {
 
   const centro = (r: Retangulo) => ({ x: r.x + r.largura / 2, y: r.y + r.altura / 2 });
   const [co, cd] = [centro(origem), centro(destino)];
+  // Some no finzinho da volta: o card de verdade reaparece por baixo. Fica
+  // numa camada à parte do bloco (que tem sombra) — veja SEM_SOMBRA_CINZA.
+  const opacidadeDoBloco = p.interpolate({ inputRange: [0, 0.08, 1], outputRange: [0, 1, 1] });
   const bloco = {
-    // Some no finzinho da volta: o card de verdade reaparece por baixo.
-    opacity: p.interpolate({ inputRange: [0, 0.08, 1], outputRange: [0, 1, 1] }),
     transform: [
       { translateX: p.interpolate({ inputRange: [0, 1], outputRange: [co.x - cd.x, 0] }) },
       { translateY: p.interpolate({ inputRange: [0, 1], outputRange: [co.y - cd.y, 0] }) },
@@ -158,6 +159,7 @@ export function RotaScreen() {
 
       {/* O conteúdo: entra 260 ms depois, subindo 14 px. */}
       <Animated.View
+        {...SEM_SOMBRA_CINZA}
         style={[
           StyleSheet.absoluteFill,
           { opacity: conteudo, transform: [{ translateY: conteudo.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] },
@@ -297,9 +299,11 @@ export function RotaScreen() {
       </Animated.View>
 
       {/* O card que vira cabeçalho. */}
-      <Animated.View
-        style={[s.bloco, { left: destino.x, top: destino.y, width: destino.largura, height: destino.altura }, bloco]}
-      />
+      <Animated.View {...SEM_SOMBRA_CINZA} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: opacidadeDoBloco }]}>
+        <Animated.View
+          style={[s.bloco, { left: destino.x, top: destino.y, width: destino.largura, height: destino.altura }, bloco]}
+        />
+      </Animated.View>
       <Animated.View
         style={[s.cabecalho, { left: destino.x, top: destino.y, width: destino.largura, height: destino.altura, opacity: textoDoCabecalho }]}
       >

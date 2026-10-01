@@ -259,6 +259,10 @@ antes de pedir a localização "o tempo todo"** (`pedirPermissao` em
 `data/localizacao.ts`; a Play exige o aviso antes do pedido do Android). O
 leitor do Nubank já tinha o aviso ao tocar. A `x-api-key` no APK público não
 abre dado nenhum sem sessão (`currentProfileId` falha fechado).
+**Usuários de teste** (`npm run usuarios-teste`, de `api/`, no PC — a nuvem
+não alcança a API): cria Ana/Bruno/Carla Teste com dados falsos e confere
+isolamento, amizade, mensagens, carga simultânea e excluir conta; `--
+--apagar` remove tudo (são dados de teste no banco de produção).
 Falta (dono): conta de desenvolvedor, AAB (`gradlew bundleRelease`), usar a
 MESMA chave como chave de assinatura do app (senão o Google login quebra e o
 APK instalado não atualiza pela loja), teste fechado, formulários (Segurança
@@ -604,6 +608,13 @@ que tinham sido tiradas. `useReduzirMovimento` devolve sempre false.
   tipo; `textoDoErro` no useResource) e GET que falha por rede tenta de novo
   1 vez após 800 ms (POST não, pra não lançar em dobro).
 - **Fora**: cartão que vira tela (shared element; Reanimated não instalado).
+- **"Elemento cinza" do Android (2.50.1, regra)**: cartão com sombra
+  (`elevation`) que fica translúcido mostra a sombra por dentro = bloco
+  cinza. Por isso: animação de layout só por `animarLayout()`
+  (`lib/movimento.ts`: entra/sai pela altura, sem opacidade —
+  `sombraCinza.test` barra `LayoutAnimation` solto) e todo `Animated.View`
+  que anima `opacity` com cartões dentro leva `{...SEM_SOMBRA_CINZA}`. Quem
+  tem sombra e some sozinho (o aviso) fica sem `elevation`.
 
 ## Sem internet (2.44.0, pedido do dono: "abri sem internet e nada rodou")
 

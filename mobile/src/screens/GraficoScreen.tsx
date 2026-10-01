@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { animarLayout } from '../lib/movimento';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Banner, Card, Chip, EditarValor, Loading, Screen, SectionLabel, Txt } from '../components';
@@ -46,7 +47,7 @@ export function GraficoScreen({ route }: Props) {
   // fatia, e a lista surgir sem transição embaixo dela quebraria o gesto em
   // duas coisas desencontradas.
   const alternarCategoria = (i: number) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    animarLayout();
     setCategoriaAberta((atual) => (atual === i ? null : i));
   };
   const fluxo = coresDeFluxo(colors);

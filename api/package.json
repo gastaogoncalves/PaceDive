@@ -26,7 +26,8 @@
     "ota": "tsx scripts/publicarOta.ts",
     "web": "tsx scripts/publicarWeb.ts",
     "apk": "tsx scripts/publicarApk.ts",
-    "relogio": "tsx scripts/instalarRelogio.ts"
+    "relogio": "tsx scripts/instalarRelogio.ts",
+    "usuarios-teste": "tsx scripts/usuariosDeTeste.ts"
   },
   "dependencies": {
     "@neon/config": "^1.4.2",

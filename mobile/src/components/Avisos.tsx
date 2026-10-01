@@ -161,7 +161,8 @@ const criarEstilos = (colors: Paleta) =>
       paddingHorizontal: spacing.lg,
       borderRadius: radius.lg,
       backgroundColor: colors.onSurface,
-      elevation: 6,
+      // Sem `elevation`: o aviso some ficando transparente, e no Android a
+      // sombra aparecia por dentro dele como um bloco cinza.
       shadowColor: colors.scrimForte,
       shadowOpacity: 0.18,
       shadowRadius: 12,

@@ -27,7 +27,7 @@ import {
 import { catColor, radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { addDays, humanDate, isOverdue, todayISO } from '../lib/date';
-import { SAIDA } from '../lib/movimento';
+import { SAIDA, SEM_SOMBRA_CINZA } from '../lib/movimento';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert, Calendario } from '../components';
 
@@ -199,7 +199,7 @@ export function TarefasScreen() {
 
         <Button label="Nova tarefa" icon="add" full onPress={() => setEditing('novo')} />
 
-        <Animated.View style={{ opacity: entradaDaLista, transform: [{ translateX: ladoDaLista }] }}>
+        <Animated.View {...SEM_SOMBRA_CINZA} style={{ opacity: entradaDaLista, transform: [{ translateX: ladoDaLista }] }}>
         {byCategory.length === 0 ? (
           <Card>
             <EmptyState

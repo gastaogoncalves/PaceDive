@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from './Txt';
 import { spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
-import { SAIDA } from '../lib/movimento';
+import { SAIDA, SEM_SOMBRA_CINZA } from '../lib/movimento';
 
 // A foto do cabeçalho abre o Perfil como GAVETA lateral (pedido do dono:
 // "o menu lateral é a própria foto, só que com animação"), aprovada na
@@ -104,6 +104,7 @@ export function Gaveta({ titulo, children }: { titulo: string; children: React.R
           {blocos.map((b, i) => (
             <Animated.View
               key={i}
+              {...SEM_SOMBRA_CINZA}
               style={{
                 opacity: entradas[i],
                 transform: [{ translateX: entradas[i].interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }],

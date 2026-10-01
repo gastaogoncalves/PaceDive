@@ -1,9 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Animated, LayoutAnimation, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { Txt } from './Txt';
 import { radius, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
-import { MOLA_SUAVE, SAIDA } from '../lib/movimento';
+import { MOLA_SUAVE, SAIDA, animarLayout } from '../lib/movimento';
 
 // Arrastar pra esquerda revela o "Excluir" (aprovado na prévia do dono,
 // depois de 5 idas e vindas sobre a forma):
@@ -52,7 +52,7 @@ export function LinhaDeslizavel({
     pos.current = -largura * 1.1;
     Animated.timing(x, { toValue: -largura * 1.1, duration: 300, easing: SAIDA, useNativeDriver: true }).start(() => {
       // A linha fecha o espaço e a lista sobe (360 ms).
-      LayoutAnimation.configureNext(LayoutAnimation.create(360, 'easeInEaseOut', 'opacity'));
+      animarLayout(360);
       aoExcluir();
     });
   };

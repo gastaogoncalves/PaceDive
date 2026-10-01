@@ -43,7 +43,7 @@ import {
 } from '../lib/contador';
 import { camposDaMedicao, mudancaDaMedicao } from '../lib/edicaoDeMedicao';
 import { simularRota } from '../lib/simulacao';
-import { SAIDA } from '../lib/movimento';
+import { SAIDA, SEM_SOMBRA_CINZA } from '../lib/movimento';
 import { radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
@@ -607,6 +607,7 @@ function Aparecer({ children }: { children: React.ReactNode }) {
   }, [v]);
   return (
     <Animated.View
+      {...SEM_SOMBRA_CINZA}
       style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }] }}
     >
       {children}

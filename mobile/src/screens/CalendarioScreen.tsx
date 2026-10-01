@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { LayoutAnimation, Modal, Platform, Pressable, ScrollView, StyleSheet, UIManager, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, UIManager, View } from 'react-native';
+import { animarLayout } from '../lib/movimento';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -89,7 +90,7 @@ export function CalendarioScreen() {
   const ultimoAno = anoAtual + qtdAnos - 1;
   const fimDaAgenda = `${ultimoAno}-12-31`;
   const verMais = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    animarLayout();
     setQtdAnos((n) => n + 1);
   };
 
@@ -121,7 +122,7 @@ export function CalendarioScreen() {
   // `null` = você fechou tudo.
   const [mesAberto, setMesAberto] = useState<string | null | undefined>(undefined);
   const alternarMes = (mes: string, aberto: boolean) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    animarLayout();
     setMesAberto(aberto ? null : mes);
   };
 

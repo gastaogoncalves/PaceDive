@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, LayoutAnimation, Modal, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
+import { animarLayout } from '../lib/movimento';
 import { Ionicons } from '@expo/vector-icons';
 import {
   BaixarResumo,
@@ -114,7 +115,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 /** Troca de mês anima em vez de piscar. */
 function trocarMesAnimado(setMes: (m: string) => void, mes: string) {
-  LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
+  animarLayout(220);
   setMes(mes);
 }
 
