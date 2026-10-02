@@ -27,9 +27,25 @@ function porTrilha(marcos: Conquista[]): Trilha[] {
   return [...trilhas.values()];
 }
 
-export function PrateleiraDeConquistas({ marcos }: { marcos: Conquista[] }) {
+export function PrateleiraDeConquistas({ marcos, carregando = false }: { marcos: Conquista[]; carregando?: boolean }) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+  if (carregando) {
+    // Os 4 cartões no tamanho final, vazios: as linhas ficam na mesma altura
+    // e nada pula quando os números chegam.
+    return (
+      <View style={styles.grade} accessibilityLabel="Carregando conquistas">
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i} style={styles.cartao}>
+            <View style={[styles.selo, styles.seloPendente]} />
+            <Txt variant="callout"> </Txt>
+            <Txt variant="caption"> </Txt>
+            <View style={styles.trilho} />
+          </View>
+        ))}
+      </View>
+    );
+  }
   return (
     <View style={styles.grade}>
       {porTrilha(marcos).map((t) => {

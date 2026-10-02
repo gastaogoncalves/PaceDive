@@ -35,6 +35,11 @@ interface Numeros {
   medicoes: number;
 }
 
+// Os últimos números vistos, pra próxima abertura da gaveta já mostrar as
+// conquistas na hora (e atualizar por trás). Antes elas só apareciam depois
+// das 4 buscas e empurravam o menu pra baixo (dono, 02/10).
+let ultimosNumeros: Numeros | null = null;
+
 async function buscarNumeros(): Promise<Numeros> {
   const [logs, habitos, tarefas, medicoes] = await Promise.allSettled([
     getWorkoutLogs(),
@@ -61,9 +66,12 @@ export function PerfilScreen() {
   const { atualizar: atualizarAparencia } = useTema();
   const { data, primeiraCarga, error, clearError, reload, setData } = useResource(getSettings, EMPTY);
 
-  const [numeros, setNumeros] = useState<Numeros | null>(null);
+  const [numeros, setNumeros] = useState<Numeros | null>(ultimosNumeros);
   useEffect(() => {
-    buscarNumeros().then(setNumeros);
+    buscarNumeros().then((n) => {
+      ultimosNumeros = n;
+      setNumeros(n);
+    });
   }, []);
 
   const [local, setLocal] = useState<Local | null>(null);
@@ -122,12 +130,10 @@ export function PerfilScreen() {
         }}
       />
 
-      {marcos.length > 0 && (
-        <>
-          <SectionLabel>Conquistas</SectionLabel>
-          <PrateleiraDeConquistas marcos={marcos} />
-        </>
-      )}
+      {/* O lugar das conquistas existe desde o começo (cartões vazios do
+          mesmo tamanho enquanto os números chegam): nada empurra o menu. */}
+      <SectionLabel>Conquistas</SectionLabel>
+      <PrateleiraDeConquistas marcos={marcos} carregando={!n} />
 
       {/* Só o título em cada linha: a gaveta tem 72% da tela e as legendas
           ("Tema, salário e local"…) apertavam tudo — pedido do dono. O selo

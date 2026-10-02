@@ -453,7 +453,7 @@ créditos das animações). Linhas em `components/LinhaDeAjuste.tsx` (ícone
 neutro). Lápis do nome: `MaterialCommunityIcons` "pencil" (o do Ionicons é
 fino e o dono achou feio). Contas puras em `lib/perfil.ts` (`perfil.test`):
 semana começa no domingo; a sequência só quebra com uma semana inteira sem
-treino. Referência: Nike Run Club (competir consigo mesmo). Tudo sai de dados
+treino. **Conquistas sem pular (2.52.3)**: dependem de 4 buscas (treinos, hábitos, tarefas, medições) e apareciam depois, empurrando o menu; agora o lugar existe desde o começo (4 cartões vazios do mesmo tamanho, `carregando`) e os últimos números ficam em memória (`ultimosNumeros`) — a 2ª abertura já mostra na hora. Referência: Nike Run Club (competir consigo mesmo). Tudo sai de dados
 que já existem — sem tabela nova.
 
 ## App do relógio (Galaxy Watch) — `watch/`
