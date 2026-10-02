@@ -229,6 +229,33 @@ export async function comecarVigia(v: Vigia): Promise<Permissao> {
   return 'so-com-app-aberto';
 }
 
+/**
+ * Confere AGORA onde você está, se há uma chegada sendo vigiada (2.52.2, dono:
+ * "cheguei e não parou"). O Android (Samsung, principalmente) às vezes
+ * segura as posições de segundo plano; com o app aberto, esta leitura
+ * direta garante que a chegada é vista. Chamada ao abrir/voltar pro app e a
+ * cada ~20 s enquanto ele está aberto com a medição rodando.
+ */
+export async function conferirAgora(): Promise<void> {
+  if (!temLocalizacao) return;
+  const bruto = await ler(CHAVE_VIGIA).catch(() => null);
+  if (!bruto) return;
+  try {
+    const loc = L();
+    const { status } = await loc.getForegroundPermissionsAsync();
+    if (status !== 'granted') return;
+    const l = await loc.getCurrentPositionAsync({ accuracy: loc.Accuracy.High });
+    await registrar([paraPosicao(l)]);
+  } catch {
+    // GPS desligado ou sem sinal: tenta na próxima
+  }
+}
+
+/** Há uma chegada sendo vigiada? */
+export async function vigiando(): Promise<boolean> {
+  return !!(await ler(CHAVE_VIGIA).catch(() => null));
+}
+
 export async function pararVigia(): Promise<void> {
   seguindo?.remove();
   seguindo = null;

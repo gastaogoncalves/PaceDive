@@ -228,7 +228,17 @@ export function ContadorScreen() {
     const destino = lugarPorNome(lugares, pontasDoRotulo(rotulo).destino) ?? null;
     const pontos = pontosConhecidos.map((n) => lugarPorNome(lugares, n)).filter((l): l is Lugar => !!l && l.id !== destino?.id);
     const r = await comecarVigia({ destino, pontos }).catch(() => 'negada' as const);
-    if (!destino || (r !== 'ok' && r !== 'so-com-app-aberto')) return;
+    if (r === 'negada') {
+      avisar('Sem a localização, pare a medição você mesmo');
+      return;
+    }
+    if (!destino) {
+      // Nome solto, sem endereço: não há onde "chegar". Avisa na hora, pra
+      // ninguém esperar a medição parar sozinha (dono, 02/10).
+      avisar(`"${pontasDoRotulo(rotulo).destino}" não tem endereço salvo · pare a medição ao chegar`);
+      return;
+    }
+    if (r !== 'ok' && r !== 'so-com-app-aberto') return;
     setVigiando(destino.nome);
     avisar(r === 'ok' ? `Paro sozinho ao chegar em ${destino.nome}` : 'Com o app aberto, paro sozinho ao chegar');
   }
@@ -653,7 +663,8 @@ function useEnderecosNoCampo(lugares: Lugar[], setLugares: (ls: Lugar[]) => void
         });
         setLugares([...lugares, novo]);
         return novo.nome;
-      } catch {
+      } catch (e) {
+        avisar(`Não consegui salvar o endereço${e instanceof Error ? ` · ${e.message}` : ''}`);
         return nome;
       }
     },

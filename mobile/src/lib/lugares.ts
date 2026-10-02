@@ -46,7 +46,10 @@ export function distanciaMetros(a: { lat: number; lng: number }, b: { lat: numbe
  */
 export function chegou(pos: Posicao, lugar: Lugar): boolean {
   if (pos.precisao != null && pos.precisao > Math.max(200, lugar.raio * 2)) return false;
-  return distanciaMetros(pos, lugar) <= lugar.raio;
+  // Dentro de prédio o GPS erra 30–80 m: conta a margem de erro da leitura
+  // (até 100 m) — antes, parado na porta do destino ele não "chegava".
+  const folga = Math.min(pos.precisao ?? 0, 100);
+  return distanciaMetros(pos, lugar) <= lugar.raio + folga;
 }
 
 const chave = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -246,4 +249,23 @@ export function macroRotas(registros: Registro[]): MacroRota[] {
 /** Essa medição é de ida na rota? */
 export function ehIda(rota: Pick<MacroRota, 'a'>, r: Registro): boolean {
   return chave(pontasDoRotulo(r.label).origem) === chave(rota.a);
+}
+
+// ------------------------------------------------------------ busca de endereço
+
+// Abreviações que o mapa escreve por extenso: não servem pra conferir.
+const ABREVIADAS = new Set(['dr', 'dra', 'av', 'r', 'prof', 'profa', 'jd', 'vl', 'sta', 'sto', 'pq', 'est', 'rod', 'al', 'pca', 'eng', 'cel', 'sr', 'sra']);
+
+/**
+ * O endereço combina com o que está digitado agora? Cada palavra digitada
+ * (menos as curtas e as abreviações) tem que começar alguma palavra do nome
+ * ou do detalhe. É o que impede a resposta de "etec" ("Fatec…") de ficar na
+ * tela quando já está escrito "etec ferraz de vasconcelos" (dono, 02/10).
+ */
+export function enderecoCombina(e: { nome: string; detalhe: string }, digitado: string): boolean {
+  const palavras = simples(`${e.nome} ${e.detalhe}`).split(/[^a-z0-9]+/).filter(Boolean);
+  return simples(digitado)
+    .split(/[^a-z0-9]+/)
+    .filter((p) => p.length >= 3 && !ABREVIADAS.has(p))
+    .every((p) => palavras.some((w) => w.startsWith(p)));
 }

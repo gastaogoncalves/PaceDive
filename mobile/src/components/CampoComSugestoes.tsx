@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Txt } from './Txt';
 import { radius, spacing, touch, type as tipografia, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
-import { filtrarLugares, simples, type Lugar } from '../lib/lugares';
+import { enderecoCombina, filtrarLugares, simples, type Lugar } from '../lib/lugares';
 import type { EnderecoAchado } from '../data/api';
 
 // Campo de lugar do Contador ("De onde?", "Pra onde?"): digita e os lugares
@@ -59,56 +59,56 @@ export function CampoComSugestoes({
   }, [lugares, outros, texto]);
   const digitado = texto.trim();
 
-  // Endereços (2.51.2, dono: "demora MUITO"):
-  // - espera só 250 ms parado;
-  // - o que já foi buscado volta na hora (`LEMBRADOS`, vale pro app todo);
-  // - resposta de uma busca anterior ainda serve, desde que seja mais nova
-  //   que a que está na tela — antes, quem digitava devagar descartava toda
-  //   resposta que chegava e nunca via nada;
-  // - a lista anterior fica na tela enquanto a nova não chega.
-  const [enderecos, setEnderecos] = useState<EnderecoAchado[]>([]);
+  // Endereços (2.51.2 + 2.52.2, dono: "traz só do Fatec, depois de 4-5 s o
+  // resto"): tudo o que as buscas já trouxeram fica junto (`achados`), e a
+  // tela mostra SÓ o que combina com o texto de agora (`enderecoCombina`).
+  // Assim a resposta de "etec" nunca aparece pra "etec ferraz de…", e o que
+  // já veio e ainda combina aparece na hora, sem esperar a próxima busca.
+  const [achados, setAchados] = useState<EnderecoAchado[]>([]);
   // O estado da busca aparece numa linha só (buscando / nada achado / falhou):
   // sem ela, busca vazia e busca quebrada pareciam a mesma coisa.
   const [busca, setBusca] = useState<{ estado: 'parado' | 'buscando' | 'nada' | 'erro'; erro?: string }>({ estado: 'parado' });
-  const pedidos = useRef({ ultimo: 0, mostrado: 0 });
-  const enderecosNaTela = useRef(false);
-  enderecosNaTela.current = enderecos.length > 0;
+  const ativa = !!buscarEndereco && aberto && digitado.length >= 3 && simples(digitado) !== simples(valor);
+  const enderecos = useMemo(
+    () => (ativa ? achados.filter((e) => enderecoCombina(e, digitado)).slice(0, 4) : []),
+    [achados, digitado, ativa],
+  );
+  const juntar = (r: EnderecoAchado[]) =>
+    setAchados((antes) => {
+      const visto = new Set(r.map((e) => `${e.lat},${e.lng}`));
+      return [...r, ...antes.filter((e) => !visto.has(`${e.lat},${e.lng}`))].slice(0, 60);
+    });
   useEffect(() => {
-    const q = digitado;
-    const chave = simples(q);
-    if (!buscarEndereco || !aberto || q.length < 3 || chave === simples(valor)) {
-      setEnderecos([]);
+    if (!ativa || !buscarEndereco) {
       setBusca({ estado: 'parado' });
       return;
     }
-    const meu = ++pedidos.current.ultimo;
-    const mostrar = (r: EnderecoAchado[]) => {
-      if (meu < pedidos.current.mostrado) return;
-      pedidos.current.mostrado = meu;
-      setEnderecos(r.slice(0, 4));
-      setBusca({ estado: r.length || meu < pedidos.current.ultimo ? 'parado' : 'nada' });
-    };
+    const q = digitado;
+    const chave = simples(q);
+    let valendo = true;
     const lembrado = LEMBRADOS.get(chave);
     if (lembrado) {
-      mostrar(lembrado);
+      juntar(lembrado);
+      setBusca({ estado: lembrado.some((e) => enderecoCombina(e, q)) ? 'parado' : 'nada' });
       return;
     }
-    setBusca((b) => (b.estado === 'parado' && enderecosNaTela.current ? b : { estado: 'buscando' }));
+    setBusca({ estado: 'buscando' });
     const t = setTimeout(() => {
       buscarEndereco(q)
         .then((r) => {
           if (r.length) LEMBRADOS.set(chave, r);
-          mostrar(r);
+          juntar(r);
+          if (valendo) setBusca({ estado: r.some((e) => enderecoCombina(e, q)) ? 'parado' : 'nada' });
         })
         .catch((e: unknown) => {
-          if (meu < pedidos.current.mostrado || meu < pedidos.current.ultimo) return;
-          pedidos.current.mostrado = meu;
-          setEnderecos([]);
-          setBusca({ estado: 'erro', erro: e instanceof Error ? e.message : undefined });
+          if (valendo) setBusca({ estado: 'erro', erro: e instanceof Error ? e.message : undefined });
         });
-    }, 250);
-    return () => clearTimeout(t);
-  }, [buscarEndereco, aberto, digitado, valor]);
+    }, 200);
+    return () => {
+      valendo = false;
+      clearTimeout(t);
+    };
+  }, [buscarEndereco, ativa, digitado]);
   // Tocar no campo já "acorda" o servidor (o 1º pedido depois de um tempo
   // parado é o mais lento); a resposta não importa.
   const acordado = useRef(false);

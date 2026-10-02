@@ -380,6 +380,16 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   vazio não); tocar no campo "acorda" o servidor (`q=` vazio → `[]`). No
   servidor só o Photon (3 s); Nominatim só se o Photon FALHAR (vazio é
   resposta — antes caía nele e somava até 5 s).
+- **2.52.2 (dono: "cheguei e não parou"; busca "traz só do Fatec e 4-5 s
+  depois o resto")**: o campo junta tudo que as buscas trouxeram (`achados`)
+  e mostra só o que combina com o texto de agora (`enderecoCombina` em
+  `lib/lugares.ts`: cada palavra ≥3 letras, menos abreviações, começa uma
+  palavra do nome/detalhe) — resposta velha nunca aparece pra texto novo, e
+  o que já veio e combina aparece na hora. Chegada: `chegou` soma a margem
+  de erro do GPS (até 100 m) ao raio; `conferirAgora()` (localizacao.ts) lê
+  a posição na hora ao abrir/voltar e a cada 20 s com o app aberto e uma
+  chegada vigiada (Samsung segura o GPS de fundo); destino sem endereço
+  salvo e falha ao salvar endereço AVISAM em vez de calar.
 - Título da RotaScreen usa `colors.primary` (igual aos cabeçalhos; o
   `primaryText` ficou "outro tom de laranja" pro dono).
 

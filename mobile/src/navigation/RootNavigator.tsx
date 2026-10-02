@@ -13,7 +13,7 @@ import { limparCache, quandoFicarSemInternet } from '../data/api';
 import { avisarNaBarra } from '../data/avisoNaBarra';
 import { tokenAtual } from '../data/session';
 import { processarGps } from '../data/medicaoAutomatica';
-import { quandoOGpsVir } from '../data/localizacao';
+import { conferirAgora, quandoOGpsVir, vigiando } from '../data/localizacao';
 import { avisar } from '../components';
 import { formatarRelogio } from '../lib/contador';
 import { HojeScreen } from '../screens/HojeScreen';
@@ -196,7 +196,8 @@ function Abas() {
   // Contador com chegada automática: o que o GPS viu (mesmo com o app
   // fechado) é aplicado aqui, em qualquer tela — chegou, salva e avisa.
   useEffect(() => {
-    const verificar = () =>
+    // Aplica o que o GPS já registrou (chegou: salva e avisa).
+    const aplicar = () =>
       processarGps().then((r) => {
         if (!r) return;
         limparCache();
@@ -205,6 +206,8 @@ function Abas() {
           avisarNaBarra('Rotina');
         } else if (r.pontos.length) avisar(`Ponto marcado: ${r.pontos.join(', ')}`);
       });
+    // Lê a posição de agora e aplica (o registro também avisa `aplicar`).
+    const verificar = () => conferirAgora().then(aplicar);
     verificar();
     // Sem internet, as telas mostram a última cópia guardada no aparelho
     // (data/guardado.ts) — e aqui avisa, pra ninguém achar que é o dado de agora.
@@ -213,9 +216,14 @@ function Abas() {
       const quando = min < 2 ? 'agora há pouco' : min < 60 ? `há ${min} min` : min < 60 * 24 ? `há ${Math.round(min / 60)} h` : `há ${Math.round(min / 1440)} dia(s)`;
       avisar(`Sem internet · mostrando o que estava salvo (${quando})`, 'offline');
     });
-    const tira = quandoOGpsVir(verificar);
+    const tira = quandoOGpsVir(aplicar);
     const app = AppState.addEventListener('change', (e) => e === 'active' && verificar());
+    // Com o app aberto e uma chegada sendo vigiada: confere a cada 20 s.
+    const relogio = setInterval(() => {
+      if (AppState.currentState === 'active') vigiando().then((v) => { if (v) verificar(); });
+    }, 20_000);
     return () => {
+      clearInterval(relogio);
       tira();
       tiraOffline();
       app.remove();

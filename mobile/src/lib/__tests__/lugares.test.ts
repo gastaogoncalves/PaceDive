@@ -1,7 +1,7 @@
 // Lugares do Contador: distância, chegada pelo GPS, eventos aplicados ao
 // cronômetro (mesmo com o app fechado) e rotas de ida e volta.
 
-import { agruparPorSetor, chegou, distanciaMetros, ehIda, filtrarLugares, lerPosicao, macroRotas, setorDe, type Lugar } from '../lugares';
+import { agruparPorSetor, chegou, enderecoCombina, distanciaMetros, ehIda, filtrarLugares, lerPosicao, macroRotas, setorDe, type Lugar } from '../lugares';
 import { aplicarEventos, decorrido, iniciar, type Registro } from '../contador';
 
 let falhas = 0;
@@ -31,6 +31,8 @@ igual(chegou({ ...masp, precisao: 20, em: 0 }, faculdade), true, 'em cima do lug
 igual(chegou({ lat: masp.lat + 0.0009, lng: masp.lng, precisao: 20, em: 0 }, faculdade), true, '~100 m: dentro do raio de 150');
 igual(chegou({ lat: masp.lat + 0.003, lng: masp.lng, precisao: 20, em: 0 }, faculdade), false, '~330 m: ainda não');
 igual(chegou({ ...masp, precisao: 800, em: 0 }, faculdade), false, 'GPS com 800 m de erro não conta');
+igual(chegou({ lat: masp.lat + 0.0016, lng: masp.lng, precisao: 60, em: 0 }, faculdade), true, '~180 m com GPS errando 60 m (dentro de prédio): chegou');
+igual(chegou({ lat: masp.lat + 0.0016, lng: masp.lng, precisao: 10, em: 0 }, faculdade), false, '~180 m com GPS bom: ainda não');
 
 console.log('\n--- vigia: pontos e chegada ---');
 {
@@ -110,6 +112,21 @@ console.log('--- setores ---');
   igual(filtrarLugares(lugares, 'ACADEMIA')[0].lugares.length, 3, 'maiúscula tanto faz: 3 academias');
   igual(filtrarLugares(lugares, 'xyz'), [], 'nada bate: nada');
   igual(filtrarLugares(lugares, '').length, 6, 'sem texto: todos os setores');
+}
+
+// Busca de endereço: só fica na tela o que combina com o texto de agora.
+{
+  const fatec = { nome: 'Fatec Mogi das Cruzes', detalhe: 'Rua Carlos Barattino · Mogi das Cruzes · SP' };
+  const etec = { nome: 'Etec de Ferraz de Vasconcelos', detalhe: 'Ferraz de Vasconcelos · SP' };
+  const rua = { nome: 'Rua Doutor José Oswaldo Cruz', detalhe: 'Mogi das Cruzes · SP' };
+  const casos: [boolean, boolean, string][] = [
+    [enderecoCombina(fatec, 'etec ferraz de vasconcelos'), false, 'Fatec some quando já está escrito "etec ferraz…"'],
+    [enderecoCombina(etec, 'etec ferraz de vasc'), true, 'Etec combina pela metade da palavra'],
+    [enderecoCombina(etec, 'etec ferraz'), true, 'Etec combina com "etec ferraz"'],
+    [enderecoCombina(rua, 'dr jose osw'), true, '"dr" é abreviação e não precisa bater'],
+    [enderecoCombina(rua, 'jose osvaldo'), false, 'palavra diferente não combina'],
+  ];
+  for (const [obtido, esperado, d] of casos) igual(obtido, esperado, d);
 }
 
 console.log(falhas === 0 ? '\nTODOS OS TESTES PASSARAM' : `\n${falhas} FALHA(S)`);

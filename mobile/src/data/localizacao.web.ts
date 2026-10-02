@@ -88,3 +88,10 @@ export async function pararVigia(): Promise<void> {
   if (seguindo !== null) navigator.geolocation.clearWatch(seguindo);
   seguindo = null;
 }
+
+/** No site o watchPosition já roda com a página aberta: nada extra a conferir. */
+export async function conferirAgora(): Promise<void> {}
+
+export async function vigiando(): Promise<boolean> {
+  return vigia !== null;
+}
