@@ -90,6 +90,11 @@ e forma:
 
 ## Design system
 
+Regras gerais de design do dono (cor com significado, simetria, sem texto
+explicativo, movimento, estados): skill **`design-de-interface`**
+(`.claude/skills/design-de-interface/SKILL.md`) — ler antes de mexer em tela.
+Abaixo, o que é específico deste projeto.
+
 Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal.
 
 - **`theme/marca.ts` é o único lugar da cor**: `COR_DA_MARCA = '#FC5200'`.
