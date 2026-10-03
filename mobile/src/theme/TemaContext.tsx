@@ -1,5 +1,4 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useColorScheme } from 'react-native';
 import { construirPaleta, type Paleta } from './paletas';
 import { COR_DO_APP } from './marca';
 import { getSettings, updateSettings } from '../data/api';
@@ -68,7 +67,6 @@ const Ctx = createContext<Estado | null>(null);
 const CHAVE_OCULTOS = chave('valoresOcultos');
 
 export function TemaProvider({ children }: { children: React.ReactNode }) {
-  const doSistema = useColorScheme();
   const [settings, setSettings] = useState<Settings>(VAZIO);
 
   // Ocultar valores fica NO APARELHO, como nos bancos: esconder no celular
@@ -146,10 +144,10 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
 
   const paleta = useMemo(() => {
     const escolha: Tema = settings.theme ?? 'claro';
-    const esquema: 'dark' | 'light' =
-      escolha === 'auto' ? (doSistema === 'light' ? 'light' : 'dark')
-      : escolha === 'claro' ? 'light'
-      : 'dark';
+    // Claro é o tema principal (dono, 03/10: "facilita a leitura"). Escuro
+    // SÓ quando a pessoa escolhe — o antigo "do sistema" ('auto') não segue
+    // mais o modo noturno do celular.
+    const esquema: 'dark' | 'light' = escolha === 'escuro' ? 'dark' : 'light';
 
     // A semente vem do CÓDIGO, não das settings.
     //
@@ -158,7 +156,7 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
     // de virar variável fica de pé — trocar `COR_DO_APP` retinge tudo, com o
     // contraste refeito sozinho.
     return construirPaleta(COR_DO_APP, esquema);
-  }, [settings.theme, doSistema]);
+  }, [settings.theme]);
 
   // `cobrir` é chamado de dentro de uma animação, e precisa da versão mais
   // recente de `atualizar` sem se redeclarar a cada render — senão o efeito

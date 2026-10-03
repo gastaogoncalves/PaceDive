@@ -83,8 +83,12 @@ só pra enfeitar. Muitas cores juntas pioram a leitura.
   o teste.
 
 ### Tema claro/escuro
-- **Padrão claro**, inclusive no login. O usuário escolhe só claro ou escuro
-  (sem "seguir o sistema"); a cor do app é decisão do design, não do usuário.
+- **O tema principal é o CLARO (branco) — facilita a leitura.** Tudo nasce
+  claro: app, login, site, páginas públicas, prévias HTML, PDFs e artefatos.
+  O escuro existe só como escolha explícita da pessoa; **nunca** seguir o modo
+  noturno do celular/navegador sozinho (nada de `prefers-color-scheme: dark`
+  ligando o escuro, nada de "seguir o sistema"). A cor do app é decisão do
+  design, não do usuário.
 - Fundo off-white/cinza bem claro com **cartões brancos e sombra baixa e
   difusa** (a diferença de tom é pequena de propósito — a sombra é o que separa).
 - **No escuro não há sombra** (preto sobre preto não existe): separa por tom.
@@ -323,14 +327,15 @@ só pra enfeitar. Muitas cores juntas pioram a leitura.
 
 ## 12. Checklist antes de publicar uma tela
 
-1. Toda cor tem um significado da tabela? O resto está neutro?
-2. A cor da marca aparece em poucos lugares?
-3. Irmãos têm o mesmo tamanho e as linhas alinhadas? Grade sem buraco?
+1. Abre no tema claro (sem seguir o modo noturno do sistema)?
+2. Toda cor tem um significado da tabela? O resto está neutro?
+3. A cor da marca aparece em poucos lugares?
+4. Irmãos têm o mesmo tamanho e as linhas alinhadas? Grade sem buraco?
    Nenhum texto quebrando em 2 linhas?
-4. Tem algum texto explicando a função na tela? (tire; explique ao tocar)
-5. Alguma mensagem de desenvolvedor, código de erro ou JSON na tela?
-6. O que carrega depois tem lugar reservado? Algo pula?
-7. Alguma animação esmaece cartões com sombra? Anima fora do motor nativo?
-8. Falha/indisponível avisa ou some calado?
-9. Algum nome de fornecedor no lugar do nome da função?
-10. É uma forma nova ou incerta? → prévia antes, aprovação, depois código.
+5. Tem algum texto explicando a função na tela? (tire; explique ao tocar)
+6. Alguma mensagem de desenvolvedor, código de erro ou JSON na tela?
+7. O que carrega depois tem lugar reservado? Algo pula?
+8. Alguma animação esmaece cartões com sombra? Anima fora do motor nativo?
+9. Falha/indisponível avisa ou some calado?
+10. Algum nome de fornecedor no lugar do nome da função?
+11. É uma forma nova ou incerta? → prévia antes, aprovação, depois código.

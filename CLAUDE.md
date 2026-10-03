@@ -83,7 +83,10 @@ e forma:
   Cada aba volta pra raiz ao sair dela (`popToTopOnBlur` — `unmountOnBlur` não
   existe mais no v7).
 - **Cor do app é do código, não do usuário.** O usuário só escolhe claro/escuro
-  (sem "do sistema"); o padrão é **claro**, inclusive no login.
+  (sem "do sistema"); o padrão é **claro**, inclusive no login. **2.52.4**:
+  escuro SÓ com `theme: 'escuro'` — o antigo 'auto' não segue mais o modo
+  noturno do celular, e as páginas do site (`globals.css`) não têm mais
+  `prefers-color-scheme: dark`.
 - **Comando de voz sem IA**: voz→texto on-device + gramática determinística
   (`lib/comandoVoz.ts`, `lib/comandoTreino.ts`). Home e Treino usam o mesmo
   `BotaoMicrofone` (um toque e fala; não o microfone do teclado).
