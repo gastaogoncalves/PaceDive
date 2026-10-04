@@ -1,7 +1,7 @@
 // Lugares do Contador: distância, chegada pelo GPS, eventos aplicados ao
 // cronômetro (mesmo com o app fechado) e rotas de ida e volta.
 
-import { agruparPorSetor, chegou, enderecoCombina, distanciaMetros, ehIda, filtrarLugares, lerPosicao, macroRotas, setorDe, type Lugar } from '../lugares';
+import { agruparPorSetor, chegou, destinos, enderecoCombina, distanciaMetros, ehIda, filtrarLugares, lerPosicao, macroRotas, setorDe, type Lugar } from '../lugares';
 import { aplicarEventos, decorrido, iniciar, type Registro } from '../contador';
 
 let falhas = 0;
@@ -135,6 +135,27 @@ igual(setorDe({ nome: 'Fatec Mogi', setor: 'Trabalho' }), 'Trabalho', 'setor esc
     [enderecoCombina(rua, 'jose osvaldo'), false, 'palavra diferente não combina'],
   ];
   for (const [obtido, esperado, d] of casos) igual(obtido, esperado, d);
+}
+
+// Destinos: cada destino com quanto leva de cada origem.
+{
+  const reg = (id: number, label: string, s: number, dia: number, mode: 'a_pe' | 'trem' | null = null) => ({
+    id, label, startedAt: `2026-10-0${dia}T08:00:00Z`, seconds: s, millis: null, mode,
+  });
+  const ds = destinos([
+    reg(1, 'Casa → Fatec Mogi', 3000, 1, 'trem'),
+    reg(2, 'casa → fatec mogi', 2000, 2, 'trem'),
+    reg(3, 'Trabalho → Fatec Mogi', 1200, 3, 'a_pe'),
+    reg(4, 'Fatec Mogi → Casa', 2600, 4),
+    reg(5, 'Corrida', 1800, 5),
+  ]);
+  igual(ds.map((d) => d.nome).join(','), 'Casa,Fatec Mogi', 'destinos pelo uso mais recente; sem pontas fica fora');
+  const fatec = ds[1];
+  igual(fatec.origens.map((o) => o.nome).join(','), 'Casa,Trabalho', 'origem mais usada primeiro');
+  igual(fatec.origens[0].media, 2500000, 'média em ms');
+  igual(fatec.origens[0].melhor, 2000000, 'melhor em ms');
+  igual(fatec.origens[0].meio, 'trem', 'meio mais usado');
+  igual(fatec.origens[0].rotaId, 'casa|fatec mogi', 'abre a rota do par');
 }
 
 console.log(falhas === 0 ? '\nTODOS OS TESTES PASSARAM' : `\n${falhas} FALHA(S)`);

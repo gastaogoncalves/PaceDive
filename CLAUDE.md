@@ -405,6 +405,14 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   `setorDe` deduz o setor pelo tipo do nome (Fatec/Etec/escola → Faculdade,
   Shopping/mercado → Compras, estação/terminal → Estação, hospital → Saúde,
   academias) quando o lugar não tem setor escolhido.
+- **Destinos (2.54.0, pedido do dono: "colocar destino… clicar e ver quanto
+  tempo demora de cada lugar")**: "Suas rotas" (por par de setores) saiu do
+  Contador. No lugar, **Destinos** (`destinos()` em `lib/lugares.ts`, teste
+  em `lugares.test`): um card, uma linha por lugar de chegada (nome + setor
+  quando difere + "N origens"); tocar abre (um por vez, `animarLayout`, sem
+  fundo destacado) uma linha por origem: meio mais usado, "de Casa", vezes e
+  melhor, média à direita; tocar na origem abre a RotaScreen do par. A
+  simulação continua usando as médias.
 - Título da RotaScreen usa `colors.primary` (igual aos cabeçalhos; o
   `primaryText` ficou "outro tom de laranja" pro dono).
 

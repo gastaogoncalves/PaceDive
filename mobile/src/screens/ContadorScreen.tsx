@@ -23,7 +23,7 @@ import { useResource } from '../data/useResource';
 import { buscarEndereco, createTiming, criarLugar, deleteTiming, getLugares, getTimings, updateTiming, type EnderecoAchado } from '../data/api';
 import { comecarVigia, localizacaoExiste, pararVigia } from '../data/localizacao';
 import { comTrajeto, encerrarGps, montarMedicao, quandoOGpsMudarAMedicao } from '../data/medicaoAutomatica';
-import { lugarPorNome, macroRotas, setorDoNome, type Lugar, type MacroRota } from '../lib/lugares';
+import { destinos as juntarDestinos, lugarPorNome, setorDoNome, type Destino, type Lugar } from '../lib/lugares';
 import { guardarCronometro, lerCronometro } from '../data/cronometroSalvo';
 import {
   MEIOS,
@@ -43,7 +43,7 @@ import {
 } from '../lib/contador';
 import { camposDaMedicao, mudancaDaMedicao } from '../lib/edicaoDeMedicao';
 import { simularRota } from '../lib/simulacao';
-import { SAIDA, SEM_SOMBRA_CINZA } from '../lib/movimento';
+import { animarLayout, SAIDA, SEM_SOMBRA_CINZA } from '../lib/movimento';
 import { radius, spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
@@ -54,7 +54,7 @@ import type { Paleta } from '../theme/paletas';
 // ("Estação"): o trecho até ali fica guardado com o meio dele, e o próximo
 // começa com outro meio se for o caso (pedido do dono). Com algumas medições,
 // a tela responde quanto cada rota — e cada trecho — costuma levar.
-// As rotas ficam compactas; trechos e medições (e a edição) moram na tela da
+// Os destinos ficam compactos; trechos e medições (e a edição) moram na tela da
 // rota. Embaixo, "Simular rota" estima quanto deve levar (lib/simulacao.ts).
 
 const mesmoNome = (a: string, b: string) =>
@@ -153,22 +153,14 @@ export function ContadorScreen() {
   }, [rodando]);
 
   const resumos = useMemo(() => resumir(registros), [registros]);
-  // Rotas com pontas ("Casa → Faculdade") viram linhas de ida e volta; o
-  // resto ("Corrida") fica em "Outros tempos".
-  const rotas = useMemo(() => macroRotas(registros), [registros]);
-  const rotasPorSetor = useMemo(() => {
-    const grupos = new Map<string, { titulo: string; rotas: MacroRota[]; mostrarTitulo: boolean }>();
-    for (const r of rotas) {
-      const [sa, sb] = [setorDoNome(lugares, r.a), setorDoNome(lugares, r.b)];
-      const titulo = `${sa} ⇄ ${sb}`;
-      const k = [sa, sb].map((x) => x.toLowerCase()).sort().join('|');
-      const g = grupos.get(k) ?? { titulo, rotas: [], mostrarTitulo: false };
-      g.rotas.push(r);
-      if (!mesmoNome(sa, r.a) || !mesmoNome(sb, r.b)) g.mostrarTitulo = true;
-      grupos.set(k, g);
-    }
-    return [...grupos.values()];
-  }, [rotas, lugares]);
+  // Medições com pontas ("Casa → Faculdade") entram nos Destinos; o resto
+  // ("Corrida") fica em "Outros tempos".
+  const destinos = useMemo(() => juntarDestinos(registros), [registros]);
+  const [destinoAberto, setDestinoAberto] = useState<string | null>(null);
+  const abrirDestino = (nome: string) => {
+    animarLayout();
+    setDestinoAberto((atual) => (atual === nome ? null : nome));
+  };
   const outros = useMemo(
     () => resumos.filter((r) => pontasDoRotulo(r.rotulo).origem === 'Início'),
     [resumos],
@@ -515,30 +507,26 @@ export function ContadorScreen() {
           )}
         </Card>
 
-        {rotas.length > 0 && <SectionLabel>Suas rotas</SectionLabel>}
-        {/* Por setor: "Casa ⇄ Academia" junta Minha casa ⇄ Poá e Casa da
-            namorada ⇄ Smart Fit. Uma linha por rota (compacto, pedido do
-            dono); os trechos e as medições ficam na tela da rota. */}
-        {rotasPorSetor.map((g) => (
-          <View key={g.titulo} style={styles.grupoDeRotas}>
-            {g.mostrarTitulo && (
-              <Txt variant="overline" color={colors.onSurfaceMuted} accessibilityRole="header">
-                {g.titulo}
-              </Txt>
-            )}
-            <Card padded={false}>
-              {g.rotas.map((r, i) => (
-                <LinhaDeRota
-                  key={r.id}
-                  rota={r}
-                  primeira={i === 0}
-                  colors={colors}
-                  onAbrir={(origem) => navigation.navigate('Rota', { id: r.id, origem })}
-                />
-              ))}
-            </Card>
-          </View>
-        ))}
+        {/* Destinos (pedido do dono, 04/10): um por lugar de chegada; tocar
+            abre quanto leva de cada lugar de onde já se saiu. Um aberto por
+            vez, sem fundo destacado (só o chevron muda). */}
+        {destinos.length > 0 && <SectionLabel>Destinos</SectionLabel>}
+        {destinos.length > 0 && (
+          <Card padded={false}>
+            {destinos.map((d, i) => (
+              <LinhaDeDestino
+                key={d.nome}
+                destino={d}
+                setor={setorDoNome(lugares, d.nome)}
+                aberto={destinoAberto === d.nome}
+                primeira={i === 0}
+                colors={colors}
+                aoTocar={() => abrirDestino(d.nome)}
+                aoAbrirRota={(id, origem) => navigation.navigate('Rota', { id, origem })}
+              />
+            ))}
+          </Card>
+        )}
 
         {outros.length > 0 && (
           <>
@@ -752,70 +740,103 @@ function SimularRota({
   );
 }
 
+type Retangulo = { x: number; y: number; largura: number; altura: number };
+
 /**
- * Uma rota de ida e volta ("Casa ⇄ Faculdade") numa linha. Tocar abre a tela
- * dela (histórico, trechos, mapa): a linha se expande até virar o cabeçalho
- * (RotaScreen) — por isso ela mede onde está na tela antes de abrir.
+ * Um destino numa linha (nome + setor). Aberto, uma linha por lugar de onde
+ * já se saiu pra ir até lá, com a média; tocar nela abre a rota do par
+ * (histórico, trechos, mapa) — a linha mede onde está pra crescer até a tela.
  */
-function LinhaDeRota({
-  rota,
+function LinhaDeDestino({
+  destino,
+  setor,
+  aberto,
   primeira,
   colors,
-  onAbrir,
+  aoTocar,
+  aoAbrirRota,
 }: {
-  rota: MacroRota;
+  destino: Destino;
+  setor: string;
+  aberto: boolean;
   primeira: boolean;
   colors: Paleta;
-  onAbrir: (origem: { x: number; y: number; largura: number; altura: number } | null) => void;
+  aoTocar: () => void;
+  aoAbrirRota: (id: string, origem: Retangulo | null) => void;
+}) {
+  const divisor = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outlineVariant };
+  return (
+    <View style={!primeira && divisor}>
+      <Pressable
+        onPress={aoTocar}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: aberto }}
+        accessibilityLabel={`${destino.nome}: tempos até lá`}
+        style={({ pressed }) => [estilosDoDestino.linha, pressed && { backgroundColor: colors.surfaceHigh }]}
+      >
+        <MaterialCommunityIcons name="map-marker-outline" size={20} color={colors.onSurfaceVariant} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt variant="bodyMedium" numberOfLines={1}>
+            {destino.nome}
+          </Txt>
+          <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
+            {mesmoNome(setor, destino.nome) ? '' : `${setor} · `}
+            {destino.origens.length} {destino.origens.length === 1 ? 'origem' : 'origens'}
+          </Txt>
+        </View>
+        <Ionicons name={aberto ? 'chevron-up' : 'chevron-down'} size={18} color={colors.onSurfaceMuted} />
+      </Pressable>
+      {aberto &&
+        destino.origens.map((o) => (
+          <LinhaDeOrigem key={o.nome} origem={o} colors={colors} aoAbrir={(r) => aoAbrirRota(o.rotaId, r)} />
+        ))}
+    </View>
+  );
+}
+
+function LinhaDeOrigem({
+  origem,
+  colors,
+  aoAbrir,
+}: {
+  origem: Destino['origens'][number];
+  colors: Paleta;
+  aoAbrir: (r: Retangulo | null) => void;
 }) {
   const ref = useRef<View>(null);
   const abrir = () => {
     const v = ref.current;
-    if (!v) return onAbrir(null);
-    v.measureInWindow((x, y, largura, altura) =>
-      onAbrir(largura > 0 && altura > 0 ? { x, y, largura, altura } : null),
-    );
+    if (!v) return aoAbrir(null);
+    v.measureInWindow((x, y, largura, altura) => aoAbrir(largura > 0 && altura > 0 ? { x, y, largura, altura } : null));
   };
   return (
     <Pressable
       onPress={abrir}
       accessibilityRole="button"
-      accessibilityLabel={`${rota.a} e ${rota.b}: abrir a rota`}
+      accessibilityLabel={`De ${origem.nome}: média ${formatarDuracao(origem.media)}, melhor ${formatarDuracao(origem.melhor)}`}
       style={({ pressed }) => pressed && { backgroundColor: colors.surfaceHigh }}
     >
-      <View
-        ref={ref}
-        collapsable={false}
-        style={[estilosDaRota.linha, !primeira && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outlineVariant }]}
-      >
+      <View ref={ref} collapsable={false} style={estilosDoDestino.origem}>
+        <IconeMeio meio={origem.meio} cor={colors.onSurfaceVariant} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt variant="bodyMedium" numberOfLines={1}>
-            {rota.a} ⇄ {rota.b}
+          <Txt variant="body" numberOfLines={1}>
+            de {origem.nome}
           </Txt>
-          <View style={estilosDaRota.sentidos}>
-            {([
-              ['ida', rota.ida],
-              ['volta', rota.volta],
-            ] as const).map(([titulo, sentido]) => (
-              <View key={titulo} style={estilosDaRota.sentido}>
-                <IconeMeio meio={sentido?.meio} cor={colors.onSurfaceMuted} />
-                <Txt variant="caption" color={colors.onSurfaceMuted}>
-                  {titulo} {sentido ? formatarDuracao(sentido.media) : '--:--:--'}
-                </Txt>
-              </View>
-            ))}
-          </View>
+          <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
+            {origem.vezes} {origem.vezes === 1 ? 'vez' : 'vezes'} · melhor {formatarDuracao(origem.melhor)}
+          </Txt>
         </View>
+        <Txt variant="numeric">{formatarDuracao(origem.media)}</Txt>
         <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceMuted} />
       </View>
     </Pressable>
   );
 }
 
-const estilosDaRota = StyleSheet.create({
-  linha: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  sentidos: { flexDirection: 'row', gap: spacing.lg },
-  sentido: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+const estilosDoDestino = StyleSheet.create({
+  linha: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, minHeight: touch.min + 8 },
+  // Recuada até o texto do destino (ícone 20 + espaço): lê como "dentro" dele.
+  origem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.lg + 20 + spacing.md, paddingRight: spacing.lg, paddingVertical: spacing.sm, minHeight: touch.min + 4 },
 });
 
 function MarcarPonto({
@@ -887,7 +908,6 @@ const criarEstilos = (colors: Paleta) =>
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
     linha: { flexDirection: 'row', gap: spacing.md },
     vigia: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: spacing.xs },
-    grupoDeRotas: { gap: spacing.md },
     passos: { gap: spacing.md },
     resumo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     resumoTexto: {

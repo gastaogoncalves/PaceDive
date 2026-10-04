@@ -267,6 +267,62 @@ export function ehIda(rota: Pick<MacroRota, 'a'>, r: Registro): boolean {
   return chave(pontasDoRotulo(r.label).origem) === chave(rota.a);
 }
 
+// ------------------------------------------------------------ destinos
+
+export interface Origem {
+  /** "Casa" */
+  nome: string;
+  /** A rota (ida e volta) desse par — pra abrir a tela dela. */
+  rotaId: string;
+  vezes: number;
+  media: number;
+  melhor: number;
+  /** O meio mais usado vindo daqui. */
+  meio: Meio | null;
+}
+
+export interface Destino {
+  nome: string;
+  /** De onde já se mediu até aqui, a mais usada primeiro. */
+  origens: Origem[];
+  quando: string;
+}
+
+/**
+ * As medições por DESTINO (pedido do dono, 04/10): "Fatec Mogi" com quanto
+ * leva de cada lugar de onde já se saiu pra ir até lá. Sai das pontas do
+ * nome, como as rotas; medição sem pontas ("Corrida") não entra.
+ */
+export function destinos(registros: Registro[]): Destino[] {
+  const grupos = new Map<string, { nome: string; regs: Registro[] }>();
+  for (const r of registros) {
+    const { origem, destino } = pontasDoRotulo(r.label);
+    if (origem === 'Início' && destino === 'Chegada') continue;
+    const g = grupos.get(chave(destino)) ?? { nome: destino, regs: [] as Registro[] };
+    g.regs.push(r);
+    grupos.set(chave(destino), g);
+  }
+
+  const lista: Destino[] = [];
+  for (const [kd, g] of grupos) {
+    const porOrigem = new Map<string, { nome: string; regs: Registro[] }>();
+    for (const r of g.regs) {
+      const o = pontasDoRotulo(r.label).origem;
+      const po = porOrigem.get(chave(o)) ?? { nome: o, regs: [] as Registro[] };
+      po.regs.push(r);
+      porOrigem.set(chave(o), po);
+    }
+    const origens: Origem[] = [...porOrigem].map(([ko, po]) => {
+      const s = resumirSentido(po.nome, po.regs)!;
+      return { nome: po.nome, rotaId: [ko, kd].sort().join('|'), vezes: s.vezes, media: s.media, melhor: s.melhor, meio: s.meio };
+    });
+    origens.sort((a, b) => b.vezes - a.vezes || a.media - b.media);
+    const quando = g.regs.reduce((m, r) => (r.startedAt > m ? r.startedAt : m), '');
+    lista.push({ nome: g.nome, origens, quando });
+  }
+  return lista.sort((a, b) => b.quando.localeCompare(a.quando));
+}
+
 // ------------------------------------------------------------ busca de endereço
 
 // Abreviações que o mapa escreve por extenso: não servem pra conferir.
