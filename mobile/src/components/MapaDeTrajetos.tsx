@@ -4,7 +4,7 @@ import { Animated, Image, PanResponder, Pressable, StyleSheet, View, type Layout
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { Txt } from './Txt';
-import { enquadrar, mapaDeCalor, metrosPorPixel, naTela, tilesDaVista, TAMANHO_DO_TILE, type Vista } from '../lib/mapa';
+import { doToque, enquadrar, mapaDeCalor, metrosPorPixel, naTela, tilesDaVista, TAMANHO_DO_TILE, type Vista } from '../lib/mapa';
 import type { Ponto } from '../lib/trajeto';
 import { radius, touch, useCores } from '../theme';
 import { misturarCores } from '../theme/tonal';
@@ -33,6 +33,11 @@ interface Props {
   destaque?: number | null;
   marcadores?: MarcadorNoMapa[];
   altura?: number;
+  /**
+   * Tocar no mapa escolhe aquele ponto (ex.: a casa certa numa rua que o
+   * mapa só conhece inteira). Com isso, mover o alfinete não reenquadra.
+   */
+  aoTocar?: (p: Ponto) => void;
 }
 
 // Folga desenhada em volta da caixa: ao arrastar, já tem mapa ali.
@@ -43,7 +48,7 @@ const ZOOM_MAX = 19;
 // Pelo nosso servidor (OpenStreetMap com cache): a CARTO passou a exigir chave.
 const tileUrl = (z: number, x: number, y: number) => `${API_URL}/api/mapa/${z}/${x}/${y}`;
 
-export function MapaDeTrajetos({ trajetos, destaque = null, marcadores = [], altura = 240 }: Props) {
+export function MapaDeTrajetos({ trajetos, destaque = null, marcadores = [], altura = 240, aoTocar }: Props) {
   const colors = useCores();
   const [largura, setLargura] = useState(0);
   const escuro = colors.esquema === 'dark';
@@ -57,7 +62,9 @@ export function MapaDeTrajetos({ trajetos, destaque = null, marcadores = [], alt
   );
   // O que a pessoa mexeu (arrastou/aproximou). Dados novos: volta ao enquadramento.
   const [mexida, setMexida] = useState<Pick<Vista, 'cx' | 'cy' | 'zoom'> | null>(null);
-  useEffect(() => setMexida(null), [assinatura]);
+  // Escolhendo um ponto, mover o alfinete não pode tirar o zoom de quem aproximou.
+  const reenquadra = aoTocar ? JSON.stringify(trajetos.map((t) => [t.id, t.pontos.length])) : assinatura;
+  useEffect(() => setMexida(null), [reenquadra]);
   const vista: Vista | null = automatica && (mexida ? { ...automatica, ...mexida } : automatica);
 
   // A camada desenhada é maior que a caixa (FOLGA em volta).
@@ -67,15 +74,30 @@ export function MapaDeTrajetos({ trajetos, destaque = null, marcadores = [], alt
   const arrasto = useRef(new Animated.ValueXY()).current;
   const vistaAtual = useRef(vista);
   vistaAtual.current = vista;
+  const caixa = useRef<View>(null);
+  const tocar = useRef(aoTocar);
+  tocar.current = aoTocar;
   const gesto = useMemo(
     () =>
       PanResponder.create({
+        onStartShouldSetPanResponder: () => !!tocar.current,
         onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) + Math.abs(g.dy) > 6,
         onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_, g) => arrasto.setValue({ x: g.dx, y: g.dy }),
-        onPanResponderRelease: (_, g) => {
+        onPanResponderRelease: (e, g) => {
           const v = vistaAtual.current;
           if (!v) return;
+          if (Math.abs(g.dx) + Math.abs(g.dy) <= 6) {
+            // Toque (sem arrastar): o ponto embaixo do dedo.
+            arrasto.setValue({ x: 0, y: 0 });
+            // A vista fica parada: quem anda é o alfinete.
+            setMexida({ cx: v.cx, cy: v.cy, zoom: v.zoom });
+            const aviso = tocar.current;
+            // pageX do toque e pageX da caixa: as duas medidas na mesma régua.
+            const { pageX, pageY } = e.nativeEvent;
+            if (aviso) caixa.current?.measure((_x, _y, _l, _a, px, py) => aviso(doToque(v, pageX - px, pageY - py)));
+            return;
+          }
           const escala = TAMANHO_DO_TILE * 2 ** v.zoom;
           setMexida({ cx: v.cx - g.dx / escala, cy: v.cy - g.dy / escala, zoom: v.zoom });
         },
@@ -116,6 +138,8 @@ export function MapaDeTrajetos({ trajetos, destaque = null, marcadores = [], alt
 
   return (
     <View
+      ref={caixa}
+      collapsable={false}
       style={[styles.caixa, { height: altura, backgroundColor: colors.surfaceHigh }]}
       onLayout={(e: LayoutChangeEvent) => setLargura(Math.round(e.nativeEvent.layout.width))}
       accessibilityLabel="Mapa dos caminhos. Arraste pra mover."

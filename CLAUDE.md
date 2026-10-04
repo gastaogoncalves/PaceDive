@@ -413,6 +413,21 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   fundo destacado) uma linha por origem: meio mais usado, "de Casa", vezes e
   melhor, média à direita; tocar na origem abre a RotaScreen do par. A
   simulação continua usando as médias.
+- **Endereço com número e grafia (2.55.0, dono: "Fatec Moji" e "Rua São
+  Francisco 185, Biritiba, Poá" não achavam)**: o filtro do campo
+  (`enderecoCombina`) exigia o NÚMERO e toda palavra no resultado — agora
+  ignora números, compara pelo som (`som`: moji=mogi, braz=bras) e, com 3+
+  palavras, deixa faltar uma (bairro com outro nome). Servidor
+  (`geocodificar.ts`, testes no `geocodificar.test`): `separarNumero`,
+  `outraGrafia` e, em paralelo, Photon como digitou / por extenso / outra
+  grafia / rua+cidade sem o número, e Nominatim quando há número.
+  `ordenar`: o endereço com o número exato vem primeiro; senão a rua vira
+  "Rua São Francisco, 185" com `aproximado: true` (o OSM quase não tem
+  número de casa no Brasil). **Tocar no mapinha marca o ponto exato**
+  (`MapaDeTrajetos aoTocar`, `doToque` em `lib/mapa.ts`; a vista fica
+  parada, o alfinete anda) em Seus lugares (novo e "mudar onde fica").
+  Escolher um aproximado no campo do Contador salva e avisa pra acertar o
+  ponto em Seus lugares.
 - Título da RotaScreen usa `colors.primary` (igual aos cabeçalhos; o
   `primaryText` ficou "outro tom de laranja" pro dono).
 

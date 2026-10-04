@@ -14,7 +14,15 @@ export interface Endereco {
   detalhe: string;
   lat: number;
   lng: number;
+  /**
+   * O mapa não tem o número da casa: o ponto é o da RUA, com o número que
+   * a pessoa digitou no nome (o app pede pra tocar no ponto exato).
+   */
+  aproximado?: boolean;
 }
+
+/** Por dentro: o que dá pra saber do resultado pra ordenar. */
+type Achado = Endereco & { numeroDaCasa?: string; ehRua?: boolean };
 
 const UF: Record<string, string> = {
   Acre: 'AC', Alagoas: 'AL', Amapá: 'AP', Amazonas: 'AM', Bahia: 'BA', Ceará: 'CE', 'Distrito Federal': 'DF',
@@ -27,17 +35,17 @@ const sigla = (estado: unknown) => (typeof estado === 'string' ? (UF[estado] ?? 
 const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const rua = (r: unknown, n: unknown) => [texto(r), texto(n)].filter(Boolean).join(', ');
 
-function montar(nome: string, partes: string[], lat: number, lng: number): Endereco | null {
+function montar(nome: string, partes: string[], lat: number, lng: number, extra: Partial<Achado> = {}): Achado | null {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
   const unicas = partes.filter((p, i) => p && p !== nome && partes.indexOf(p) === i);
   const n = nome || unicas.shift() || '';
   if (!n) return null;
-  return { nome: n.slice(0, 120), detalhe: unicas.join(' · ').slice(0, 200), lat, lng };
+  return { nome: n.slice(0, 120), detalhe: unicas.join(' · ').slice(0, 200), lat, lng, ...extra };
 }
 
-function semRepetidos(lista: (Endereco | null)[]): Endereco[] {
+function semRepetidos<T extends Endereco>(lista: (T | null)[]): T[] {
   const vistos = new Set<string>();
-  const out: Endereco[] = [];
+  const out: T[] = [];
   for (const e of lista) {
     if (!e) continue;
     const k = `${e.nome}|${e.detalhe}`.toLowerCase();
@@ -49,7 +57,7 @@ function semRepetidos(lista: (Endereco | null)[]): Endereco[] {
 }
 
 /** Resposta do Photon (GeoJSON) → endereços. */
-export function lerPhoton(json: unknown): Endereco[] {
+export function lerPhoton(json: unknown): Achado[] {
   const features = (json as { features?: unknown[] })?.features;
   if (!Array.isArray(features)) return [];
   return semRepetidos(
@@ -63,13 +71,14 @@ export function lerPhoton(json: unknown): Endereco[] {
         [rua(p.street, p.housenumber), texto(p.district), texto(p.city) || texto(p.county), sigla(p.state)],
         Number(g[1]),
         Number(g[0]),
+        { numeroDaCasa: texto(p.housenumber) || undefined, ehRua: p.osm_key === 'highway' },
       );
     }),
   );
 }
 
 /** Resposta do Nominatim (jsonv2 com addressdetails) → endereços. */
-export function lerNominatim(json: unknown): Endereco[] {
+export function lerNominatim(json: unknown): Achado[] {
   if (!Array.isArray(json)) return [];
   return semRepetidos(
     json.map((r) => {
@@ -82,6 +91,7 @@ export function lerNominatim(json: unknown): Endereco[] {
         [rua(a.road, a.house_number), texto(a.suburb) || texto(a.neighbourhood), cidade, sigla(a.state)],
         Number(x.lat),
         Number(x.lon),
+        { numeroDaCasa: texto(a.house_number) || undefined, ehRua: x.category === 'highway' },
       );
     }),
   );
@@ -157,30 +167,107 @@ export async function buscarEndereco(q: string, perto?: { lat: number; lng: numb
   return achados;
 }
 
+// ------------------------------------------------------------ o que foi digitado
+
+const simples = (t: string) =>
+  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * "rua são francisco 185, biritiba, poá" → rua "rua são francisco", número
+ * "185" e o resto ("biritiba", "poá"). Sem número de casa, `null`. CEP
+ * (5 dígitos + traço) não é número de casa.
+ */
+export function separarNumero(q: string): { rua: string; numero: string; resto: string[] } | null {
+  const m = q.match(/^\s*([^,\d]*[a-zà-ú][^,\d]*?)[\s,]+(?:n[º°o.]?\s*)?(\d{1,5})(?![\d-])\s*(.*)$/i);
+  if (!m) return null;
+  const rua = m[1].replace(/[\s,]+$/, '').trim();
+  if (rua.split(/\s+/).length < 2) return null; // "fatec 2" não é endereço
+  const resto = m[3].split(/[,\-–]+/).map((p) => p.trim()).filter(Boolean);
+  return { rua, numero: m[2], resto };
+}
+
+/**
+ * Outra grafia comum do que foi digitado ("moji" → "mogi", "braz" →
+ * "bras"): o mapa escreve de um jeito só e a busca não perdoa a troca.
+ * `null` quando não há o que trocar.
+ */
+export function outraGrafia(q: string): string | null {
+  const t = q
+    .toLowerCase()
+    .replace(/j([eiéí])/g, 'g$1')
+    .replace(/([aeiouáéíóú])z\b/g, '$1s')
+    .replace(/y/g, 'i')
+    .replace(/ph/g, 'f');
+  return t !== q.toLowerCase() ? t : null;
+}
+
+/** As palavras da rua digitada estão no nome do resultado? */
+function mesmaRua(nome: string, rua: string): boolean {
+  const n = simples(nome);
+  const palavras = simples(expandirAbreviacoes(rua) ?? rua).split(/[^a-z0-9]+/).filter((p) => p.length >= 3);
+  return palavras.length > 0 && palavras.every((p) => n.includes(p));
+}
+
+/**
+ * Junta e ordena: com número digitado, o endereço com aquele número vem
+ * primeiro; a rua sem o número vira "Rua Tal, 185" aproximado (no Brasil o
+ * mapa aberto quase não tem número de casa — dono, 04/10: "Rua São
+ * Francisco 185, Poá" não aparecia).
+ */
+export function ordenar(achados: Achado[], digitado: ReturnType<typeof separarNumero>): Endereco[] {
+  let lista = semRepetidos(achados);
+  if (digitado) {
+    const exato = (a: Achado) => a.numeroDaCasa === digitado.numero && mesmaRua(a.detalhe + ' ' + a.nome, digitado.rua);
+    const rua = (a: Achado) => !a.numeroDaCasa && (a.ehRua || mesmaRua(a.nome, digitado.rua)) && mesmaRua(a.nome, digitado.rua);
+    const exatos = lista.filter(exato);
+    const ruas = exatos.length
+      ? []
+      : lista.filter(rua).map((a) => ({ ...a, nome: `${a.nome}, ${digitado.numero}`.slice(0, 120), aproximado: true }));
+    lista = [...exatos, ...ruas, ...lista.filter((a) => !exato(a) && !rua(a))];
+  }
+  return semRepetidos(lista)
+    .slice(0, 6)
+    .map(({ nome, detalhe, lat, lng, aproximado }) => (aproximado ? { nome, detalhe, lat, lng, aproximado } : { nome, detalhe, lat, lng }));
+}
+
 async function buscarDeVerdade(q: string, perto?: { lat: number; lng: number }): Promise<Endereco[]> {
   const foco = perto ? `&lat=${perto.lat.toFixed(4)}&lon=${perto.lng.toFixed(4)}` : '';
-  // Com abreviação, busca as duas formas ao mesmo tempo; a por extenso vem
-  // primeiro (é como o mapa escreve).
-  const extenso = expandirAbreviacoes(q);
+  const digitado = separarNumero(q);
   let falhou = 0;
-  const photon = (texto: string) =>
-    pedir(`https://photon.komoot.io/api/?q=${encodeURIComponent(texto)}&limit=6&bbox=${BRASIL}${foco}`, 3000)
+  let tentativas = 0;
+  const photon = (texto: string) => {
+    tentativas++;
+    return pedir(`https://photon.komoot.io/api/?q=${encodeURIComponent(texto)}&limit=6&bbox=${BRASIL}${foco}`, 3000)
       .then(lerPhoton)
       .catch(() => {
         falhou++;
-        return [] as Endereco[];
+        return [] as Achado[];
       });
-  const tentativas = extenso ? 2 : 1;
-  const [porExtenso, comoDigitou] = await Promise.all([extenso ? photon(extenso) : [], photon(q)]);
-  const achados = semRepetidos([...porExtenso, ...comoDigitou]).slice(0, 6);
+  };
+  const nominatim = (texto: string, limite: number) =>
+    pedir(
+      `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=br&q=${encodeURIComponent(texto)}`,
+      limite,
+    )
+      .then(lerNominatim)
+      .catch(() => [] as Achado[]);
+
+  // Tudo ao mesmo tempo: como digitou, por extenso ("dr" → doutor), com a
+  // outra grafia ("moji" → mogi) e, com número de casa, a rua + a cidade
+  // sem o número (o bairro e o número confundem a busca) e o Nominatim,
+  // que lê endereço com número melhor que o Photon.
+  const extenso = expandirAbreviacoes(q);
+  const grafia = outraGrafia(extenso ?? q);
+  const semNumero = digitado ? [digitado.rua, digitado.resto[digitado.resto.length - 1] ?? ''].join(' ').trim() : null;
+  const listas = await Promise.all([
+    extenso ? photon(extenso) : [],
+    photon(q),
+    grafia ? photon(grafia) : [],
+    semNumero ? photon(expandirAbreviacoes(semNumero) ?? semNumero) : [],
+    digitado ? nominatim(extenso ?? q, 3500) : [],
+  ]);
+  const achados = ordenar(listas.flat(), digitado);
   if (achados.length || falhou < tentativas) return achados;
-  try {
-    return lerNominatim(
-      await pedir(
-        `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=br&q=${encodeURIComponent(extenso ?? q)}`,
-      ),
-    );
-  } catch {
-    return [];
-  }
+  // Photon fora do ar: o Nominatim com a frase inteira.
+  return ordenar(await nominatim(extenso ?? q, 5000), digitado);
 }

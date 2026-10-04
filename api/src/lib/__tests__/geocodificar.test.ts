@@ -1,4 +1,4 @@
-import { enderecoComoTexto, lerNominatim, lerPhoton, expandirAbreviacoes } from '../geocodificar';
+import { enderecoComoTexto, lerNominatim, lerPhoton, expandirAbreviacoes, ordenar, outraGrafia, separarNumero } from '../geocodificar';
 
 // Respostas no formato documentado do Photon (GeoJSON) e do Nominatim
 // (jsonv2 + addressdetails). A nuvem do Claude não alcança os dois, então o
@@ -67,6 +67,40 @@ conferir(enderecoComoTexto(n[0]) === 'Fatec Mogi das Cruzes · Rua Carlos Baratt
 conferir(expandirAbreviacoes('dr jose osw') === 'doutor jose osw', 'abreviação: dr → doutor (print do dono)');
 conferir(expandirAbreviacoes('Av. Paulista 1000') === 'avenida Paulista 1000', 'abreviação: Av. com ponto');
 conferir(expandirAbreviacoes('fatec mogi') === null, 'sem abreviação: busca como digitou');
+
+// Endereço com número (dono, 04/10: "rua São Francisco 185, Biritiba, Poá").
+{
+  const d = separarNumero('rua São Francisco 185, Biritiba, Poá');
+  conferir(d?.rua === 'rua São Francisco' && d?.numero === '185' && d?.resto.join('|') === 'Biritiba|Poá', 'separa rua, número e resto');
+  conferir(separarNumero('Av. Paulista, 1000')?.numero === '1000', 'número depois da vírgula');
+  conferir(separarNumero('fatec mogi') === null, 'sem número: null');
+  conferir(separarNumero('rua tal 08730-000') === null, 'CEP não é número de casa');
+  conferir(separarNumero('fatec 2') === null, 'uma palavra + número não é endereço');
+
+  const rua = lerPhoton({
+    features: [
+      { geometry: { coordinates: [-46.33, -23.52] }, properties: { name: 'Rua São Francisco', osm_key: 'highway', district: 'Biritiba', city: 'Poá', state: 'São Paulo' } },
+      { geometry: { coordinates: [-46.5, -23.6] }, properties: { name: 'Igreja São Francisco', city: 'São Paulo', state: 'São Paulo' } },
+    ],
+  });
+  const r = ordenar(rua, separarNumero('rua sao francisco 185, biritiba, poa'));
+  conferir(r[0].nome === 'Rua São Francisco, 185' && r[0].aproximado === true, 'rua sem número no mapa vira "Rua São Francisco, 185" aproximado');
+  conferir(r[1].nome === 'Igreja São Francisco' && !r[1].aproximado, 'o resto vem depois, sem marca');
+
+  const comNumero = lerPhoton({
+    features: [
+      { geometry: { coordinates: [-46.33, -23.52] }, properties: { name: 'Rua São Francisco', osm_key: 'highway', city: 'Poá', state: 'São Paulo' } },
+      { geometry: { coordinates: [-46.331, -23.521] }, properties: { street: 'Rua São Francisco', housenumber: '185', city: 'Poá', state: 'São Paulo' } },
+    ],
+  });
+  const e = ordenar(comNumero, separarNumero('rua sao francisco 185 poa'));
+  conferir(e[0].nome === 'Rua São Francisco, 185' && !e[0].aproximado && e[0].lat === -23.521, 'com o número no mapa, o exato vem primeiro');
+  conferir(e.length === 1 && !('numeroDaCasa' in e[0]), 'a rua sem número sai quando há o exato; campos internos não saem');
+}
+
+conferir(outraGrafia('fatec moji') === 'fatec mogi', 'grafia: moji → mogi');
+conferir(outraGrafia('academia braz') === 'academia bras', 'grafia: braz → bras');
+conferir(outraGrafia('fatec mogi') === null, 'grafia: nada a trocar');
 
 console.log(`\n${falhas.length ? `${falhas.length} falha(s)` : 'tudo certo'}`);
 process.exit(falhas.length ? 1 : 0);

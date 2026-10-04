@@ -47,7 +47,9 @@ const RAIOS = [
   { valor: '500', rotulo: '500 m' },
 ];
 
-type Escolhido = { lat: number; lng: number; endereco: string | null; rotulo: string };
+// `marcado`: a pessoa tocou no mapa (o ponto é dela, não do buscador);
+// `aproximado`: o buscador só achou a rua, não o número.
+type Escolhido = { lat: number; lng: number; endereco: string | null; rotulo: string; aproximado?: boolean; marcado?: boolean };
 
 const comoTexto = (e: EnderecoAchado) => [e.nome, e.detalhe].filter(Boolean).join(' · ').slice(0, 200);
 
@@ -108,7 +110,7 @@ export function LugaresScreen() {
   }
 
   function escolher(e: EnderecoAchado) {
-    setEscolhido({ lat: e.lat, lng: e.lng, endereco: comoTexto(e), rotulo: e.nome });
+    setEscolhido({ lat: e.lat, lng: e.lng, endereco: comoTexto(e), rotulo: e.nome, aproximado: e.aproximado });
     setBusca(e.nome);
     setResultados([]);
     if (!nome.trim() && !movendo) setNome(e.nome.slice(0, 40));
@@ -336,14 +338,30 @@ export function LugaresScreen() {
           {/* O ponto escolhido, num mapa de verdade, pra conferir antes de salvar. */}
           {escolhido && (
             <View style={{ marginTop: spacing.md, gap: spacing.xs }}>
+              {/* Tocar no mapa acerta o ponto (a rua inteira não diz qual é a
+                  casa — dono, 04/10). Escolher outro endereço reenquadra. */}
               <MapaDeTrajetos
+                key={`${escolhido.rotulo}|${escolhido.endereco ?? ''}`}
                 trajetos={[]}
                 marcadores={[{ ponto: [escolhido.lat, escolhido.lng], nome: escolhido.rotulo }]}
-                altura={170}
+                altura={escolhido.aproximado || escolhido.marcado ? 220 : 170}
+                aoTocar={([lat, lng]) => setEscolhido((x) => x && { ...x, lat, lng, aproximado: false, marcado: true })}
               />
               <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={2}>
                 {escolhido.endereco ?? escolhido.rotulo}
               </Txt>
+              {(escolhido.aproximado || escolhido.marcado) && (
+                <View style={styles.dicaDoMapa}>
+                  <Ionicons
+                    name={escolhido.marcado ? 'checkmark-circle' : 'hand-left-outline'}
+                    size={16}
+                    color={escolhido.marcado ? colors.success : colors.onSurfaceVariant}
+                  />
+                  <Txt variant="caption" color={colors.onSurfaceVariant} style={styles.flexSo}>
+                    {escolhido.marcado ? 'Ponto marcado por você' : 'O mapa só achou a rua: toque na casa certa'}
+                  </Txt>
+                </View>
+              )}
             </View>
           )}
 
@@ -444,6 +462,7 @@ const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
     flex: { flex: 1, paddingVertical: spacing.md },
     flexSo: { flex: 1 },
+    dicaDoMapa: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     cabecalho: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
     resultados: { marginTop: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceLow, overflow: 'hidden' },

@@ -2,7 +2,7 @@
 // enquadramento, tiles e mapa de calor).
 
 import { juntarPonto, simplificar, trajetoParaSalvar, metrosEntre, type Ponto, type PontoNoTempo } from '../trajeto';
-import { enquadrar, mapaDeCalor, metrosPorPixel, naTela, tilesDaVista } from '../mapa';
+import { doToque, enquadrar, mapaDeCalor, metrosPorPixel, naTela, tilesDaVista } from '../mapa';
 
 let falhas = 0;
 function igual<T>(obtido: T, esperado: T, descricao: string) {
@@ -56,6 +56,8 @@ console.log('--- mapa ---');
   igual(b.y < a.y, true, 'norte fica pra cima');
   igual(Math.abs((a.y + b.y) / 2 - 120) < 1, true, 'centralizado');
   igual(v.zoom <= 17, true, 'zoom não passa de 17');
+  const volta = doToque(v, a.x, a.y);
+  igual(Math.abs(volta[0] - casa[0]) < 1e-9 && Math.abs(volta[1] - casa[1]) < 1e-9, true, 'tocar no ponto devolve o mesmo lugar');
   const um = enquadrar([casa], 360, 240)!;
   igual(Math.round(metrosPorPixel(um) * 360) >= 600, true, 'um ponto só: mostra pelo menos 600 m em volta');
   const tiles = tilesDaVista(v);

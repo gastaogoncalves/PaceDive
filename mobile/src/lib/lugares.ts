@@ -335,9 +335,18 @@ const ABREVIADAS = new Set(['dr', 'dra', 'av', 'r', 'prof', 'profa', 'jd', 'vl',
  * tela quando já está escrito "etec ferraz de vasconcelos" (dono, 02/10).
  */
 export function enderecoCombina(e: { nome: string; detalhe: string }, digitado: string): boolean {
-  const palavras = simples(`${e.nome} ${e.detalhe}`).split(/[^a-z0-9]+/).filter(Boolean);
-  return simples(digitado)
+  const palavras = simples(`${e.nome} ${e.detalhe}`).split(/[^a-z0-9]+/).filter(Boolean).map(som);
+  const buscadas = simples(digitado)
     .split(/[^a-z0-9]+/)
-    .filter((p) => p.length >= 3 && !ABREVIADAS.has(p))
-    .every((p) => palavras.some((w) => w.startsWith(p)));
+    // Número da casa não conta: o mapa quase nunca tem (vem "aproximado").
+    .filter((p) => p.length >= 3 && !ABREVIADAS.has(p) && !/^\d+$/.test(p))
+    .map(som);
+  const faltam = buscadas.filter((p) => !palavras.some((w) => w.startsWith(p))).length;
+  // Endereço longo ("rua tal, bairro, cidade"): o bairro do mapa pode ter
+  // outro nome; uma palavra pode faltar.
+  return faltam === 0 || (buscadas.length >= 3 && faltam === 1);
 }
+
+/** Grafias que soam igual: "moji" = "mogi", "braz" = "bras" (dono, 04/10). */
+const som = (w: string) =>
+  w.replace(/j(?=[ei])/g, 'g').replace(/z$/, 's').replace(/y/g, 'i').replace(/ph/g, 'f').replace(/ss/g, 's');

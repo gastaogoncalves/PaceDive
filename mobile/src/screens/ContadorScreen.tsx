@@ -650,6 +650,8 @@ function useEnderecosNoCampo(lugares: Lugar[], setLugares: (ls: Lugar[]) => void
           setor: null,
         });
         setLugares([...lugares, novo]);
+        // Só a rua: a chegada automática ficaria no meio dela. Avisa onde acertar.
+        if (e.aproximado) avisar(`${novo.nome}: o mapa só achou a rua · acerte o ponto em Seus lugares`);
         return novo.nome;
       } catch (e) {
         avisar(`Não consegui salvar o endereço${e instanceof Error ? ` · ${e.message}` : ''}`);

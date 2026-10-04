@@ -1303,6 +1303,8 @@ export interface EnderecoAchado {
   detalhe: string;
   lat: number;
   lng: number;
+  /** O mapa não tem o número: o ponto é o da rua (dá pra tocar no ponto exato). */
+  aproximado?: boolean;
 }
 
 export async function buscarEndereco(q: string, perto?: { lat: number; lng: number } | null): Promise<EnderecoAchado[]> {

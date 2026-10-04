@@ -133,6 +133,9 @@ igual(setorDe({ nome: 'Fatec Mogi', setor: 'Trabalho' }), 'Trabalho', 'setor esc
     [enderecoCombina(etec, 'etec ferraz'), true, 'Etec combina com "etec ferraz"'],
     [enderecoCombina(rua, 'dr jose osw'), true, '"dr" é abreviação e não precisa bater'],
     [enderecoCombina(rua, 'jose osvaldo'), false, 'palavra diferente não combina'],
+    [enderecoCombina({ nome: 'Fatec Mogi das Cruzes', detalhe: '' }, 'fatec moji'), true, '"moji" combina com Mogi'],
+    [enderecoCombina({ nome: 'Rua São Francisco, 185', detalhe: 'Biritiba · Poá · SP' }, 'rua são francisco 185, biritiba, poá'), true, 'número da casa não precisa bater'],
+    [enderecoCombina({ nome: 'Rua São Francisco, 185', detalhe: 'Jardim Nova Poá · Poá · SP' }, 'rua sao francisco 185 biritiba poa'), true, 'bairro com outro nome: uma palavra pode faltar'],
   ];
   for (const [obtido, esperado, d] of casos) igual(obtido, esperado, d);
 }

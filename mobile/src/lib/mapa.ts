@@ -63,6 +63,15 @@ export function naTela(v: Vista, p: Ponto): { x: number; y: number } {
   return { x: (w.x - v.cx) * escala + v.largura / 2, y: (w.y - v.cy) * escala + v.altura / 2 };
 }
 
+/** O contrário de `naTela`: um ponto tocado na caixa → [lat, lng]. */
+export function doToque(v: Vista, x: number, y: number): Ponto {
+  const escala = TAMANHO_DO_TILE * 2 ** v.zoom;
+  const wx = v.cx + (x - v.largura / 2) / escala;
+  const wy = v.cy + (y - v.altura / 2) / escala;
+  const lat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * wy))) * 180) / Math.PI;
+  return [lat, wx * 360 - 180];
+}
+
 /** Quantos metros cabem num px, no centro da vista. */
 export function metrosPorPixel(v: Vista): number {
   const lat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * v.cy))) * 180) / Math.PI;
