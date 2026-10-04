@@ -1,3 +1,4 @@
+import { API_URL } from '../data/endereco';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Image, PanResponder, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
@@ -9,7 +10,7 @@ import { radius, touch, useCores } from '../theme';
 import { misturarCores } from '../theme/tonal';
 
 // Mapa de verdade, com cara de Google Maps: ruas, parques, rios e nomes
-// (OpenStreetMap no estilo "Voyager" da CARTO; no tema escuro, o escuro
+// (OpenStreetMap, servido pelo nosso servidor com cache; no tema escuro, o escuro
 // dela). Arrasta pra mover, +/− pra aproximar. Sem SDK de mapa: os tiles são
 // imagens lado a lado e as linhas um SVG desenhado a cada mudança de vista —
 // nunca quadro a quadro (lição da gota): durante o arrasto só a camada inteira
@@ -39,8 +40,8 @@ const FOLGA = TAMANHO_DO_TILE;
 const ZOOM_MIN = 3;
 const ZOOM_MAX = 19;
 
-const tileUrl = (escuro: boolean, z: number, x: number, y: number) =>
-  `https://${'abcd'[(x + y) % 4]}.basemaps.cartocdn.com/${escuro ? 'dark_all' : 'rastertiles/voyager'}/${z}/${x}/${y}@2x.png`;
+// Pelo nosso servidor (OpenStreetMap com cache): a CARTO passou a exigir chave.
+const tileUrl = (z: number, x: number, y: number) => `${API_URL}/api/mapa/${z}/${x}/${y}`;
 
 export function MapaDeTrajetos({ trajetos, destaque = null, marcadores = [], altura = 240 }: Props) {
   const colors = useCores();
@@ -134,7 +135,7 @@ export function MapaDeTrajetos({ trajetos, destaque = null, marcadores = [], alt
           {tilesDaVista(grande).map((t) => (
             <Image
               key={t.chave}
-              source={{ uri: tileUrl(escuro, t.z, t.x, t.y) }}
+              source={{ uri: tileUrl(t.z, t.x, t.y) }}
               fadeDuration={0}
               style={{ position: 'absolute', left: t.left, top: t.top, width: t.tamanho + 0.5, height: t.tamanho + 0.5 }}
             />
@@ -184,10 +185,10 @@ export function MapaDeTrajetos({ trajetos, destaque = null, marcadores = [], alt
         </View>
       )}
 
-      {/* Crédito exigido pelos mapas (OpenStreetMap e CARTO). */}
+      {/* Crédito exigido pelo OpenStreetMap. */}
       <View style={[styles.credito, { backgroundColor: colors.surface }]}>
         <Txt variant="tabLabel" color={colors.onSurfaceMuted}>
-          © OpenStreetMap · CARTO
+          © OpenStreetMap
         </Txt>
       </View>
     </View>

@@ -46,9 +46,10 @@ export function distanciaMetros(a: { lat: number; lng: number }, b: { lat: numbe
  */
 export function chegou(pos: Posicao, lugar: Lugar): boolean {
   if (pos.precisao != null && pos.precisao > Math.max(200, lugar.raio * 2)) return false;
-  // Dentro de prédio o GPS erra 30–80 m: conta a margem de erro da leitura
-  // (até 100 m) — antes, parado na porta do destino ele não "chegava".
-  const folga = Math.min(pos.precisao ?? 0, 100);
+  // Dentro de prédio o GPS erra 30–80 m: conta parte da margem de erro da
+  // leitura (até 50 m). Com 100 m ela fazia parar antes da hora (dono, 04/10);
+  // e quem confirma a chegada é a SEGUNDA leitura seguida dentro (registrar).
+  const folga = Math.min(pos.precisao ?? 0, 50);
   return distanciaMetros(pos, lugar) <= lugar.raio + folga;
 }
 
@@ -68,6 +69,15 @@ export function lugarPorNome(lugares: Lugar[], nome: string): Lugar | undefined 
 export const SETORES = ['Casa', 'Trabalho', 'Faculdade', 'Academia', 'Estação'];
 export const SEM_SETOR = 'Outros';
 
+/** Palavras no nome → setor (só quando o lugar não tem setor escolhido). */
+const TIPOS: [string[], string][] = [
+  [['fatec', 'etec', 'faculdade', 'universidade', 'unifesp', 'umc', 'usp', 'unesp', 'unicamp', 'fmu', 'uninove', 'senai', 'senac', 'escola', 'colegio', 'campus', 'instituto federal'], 'Faculdade'],
+  [['academia', 'smart fit', 'smartfit', 'bluefit', 'bodytech', 'selfit', 'crossfit'], 'Academia'],
+  [['estacao', 'terminal', 'metro', 'cptm', 'rodoviaria', 'aeroporto'], 'Estação'],
+  [['shopping', 'mall', 'mercado', 'supermercado', 'atacadao', 'assai', 'carrefour'], 'Compras'],
+  [['hospital', 'clinica', 'ubs', 'upa', 'laboratorio', 'consultorio'], 'Saúde'],
+];
+
 /** Sem acento e sem maiúscula, pra "estacao" achar "Estação". */
 export const simples = (s: string) =>
   s
@@ -86,7 +96,13 @@ export function setorDe(l: Pick<Lugar, 'nome' | 'setor'>): string {
   if (salvo) return salvo;
   const nome = simples(l.nome);
   const achado = SETORES.find((s) => nome === simples(s) || nome.startsWith(`${simples(s)} `) || nome.endsWith(` ${simples(s)}`));
-  return achado ?? SEM_SETOR;
+  if (achado) return achado;
+  // Nome que veio da busca de endereço ("Fatec Mogi das Cruzes", "Mogi
+  // Shopping"): deduz pelo tipo de lugar — antes tudo isso caía em "Outros"
+  // e as rotas viravam "OUTROS ⇄ OUTROS" (dono, 04/10).
+  const palavras = ` ${nome.replace(/[^a-z0-9]+/g, ' ')} `;
+  const porTipo = TIPOS.find(([termos]) => termos.some((t) => palavras.includes(` ${t} `)));
+  return porTipo?.[1] ?? SEM_SETOR;
 }
 
 export interface GrupoDeLugares {

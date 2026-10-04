@@ -342,9 +342,10 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   `lib/trajeto.ts`). Vai em `timings.path` (jsonb); a lista não traz,
   `GET /api/timings/trajetos?ids=` sim.
 - **Mapa** (`components/MapaDeTrajetos.tsx`, contas em `lib/mapa.ts` +
-  `mapa.test`): tiles da CARTO (**Voyager**, cara de Google Maps; escuro =
-  dark_all; CSP libera `*.basemaps.cartocdn.com`; crédito "© OpenStreetMap ·
-  CARTO" obrigatório) + SVG redesenhado só quando a vista muda (arrasto move
+  `mapa.test`): tiles do **OpenStreetMap pelo nosso servidor** (`GET
+  /api/mapa/z/x/y`, fora da trava em `auth.ts`, cache longo na CDN; reserva
+  Esri) — 2.53.0: a CARTO passou a exigir chave e os tiles vinham com "API
+  KEY REQUIRED" (print do dono). Crédito "© OpenStreetMap" obrigatório + SVG redesenhado só quando a vista muda (arrasto move
   a camada inteira; +/− e "mostrar tudo"). **Mapa de calor**: passos grudam
   no nó mais próximo (raio ~5 px, mín. 15 m), cada ligação conta 1 vez por
   viagem → rua mais feita = mais escura/grossa, viagens repetidas = uma linha
@@ -398,6 +399,12 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   a posição na hora ao abrir/voltar e a cada 20 s com o app aberto e uma
   chegada vigiada (Samsung segura o GPS de fundo); destino sem endereço
   salvo e falha ao salvar endereço AVISAM em vez de calar.
+- **2.53.0 (dono, 04/10: mapa reto, "parou antes", rotas "OUTROS ⇄
+  OUTROS")**: chegada exige **duas leituras seguidas dentro** (o tempo é o
+  da 1ª; `CHAVE_QUASE` em localizacao.ts) e a folga do GPS caiu pra 50 m;
+  `setorDe` deduz o setor pelo tipo do nome (Fatec/Etec/escola → Faculdade,
+  Shopping/mercado → Compras, estação/terminal → Estação, hospital → Saúde,
+  academias) quando o lugar não tem setor escolhido.
 - Título da RotaScreen usa `colors.primary` (igual aos cabeçalhos; o
   `primaryText` ficou "outro tom de laranja" pro dono).
 

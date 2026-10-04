@@ -80,7 +80,7 @@ export default function Privacidade() {
           procurar um lugar, pelo nosso servidor.
         </li>
         <li>
-          <b>Mapas</b> (CARTO): o aparelho baixa as imagens do mapa da região mostrada.
+          <b>Mapas</b> (OpenStreetMap): as imagens do mapa da região mostrada são buscadas pelo nosso servidor.
         </li>
       </ul>
       <p>Cada perfil só vê os próprios dados. Ninguém além de você acessa suas informações pelo app.</p>

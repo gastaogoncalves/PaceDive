@@ -20,6 +20,7 @@ import { juntarPonto, simplificar, type PontoNoTempo } from '../lib/trajeto';
 const TAREFA = 'pacedive-vigia-de-chegada';
 const CHAVE_VIGIA = chave('vigia');
 const CHAVE_EVENTOS = chave('vigiaEventos');
+const CHAVE_QUASE = chave('vigiaQuase');
 
 const temLocalizacao = !!requireOptionalNativeModule('ExpoLocation');
 const temTarefas = !!requireOptionalNativeModule('ExpoTaskManager');
@@ -97,6 +98,7 @@ export async function lerEventos(): Promise<EventoDeLugar[]> {
 
 export async function limparEventos(): Promise<void> {
   await apagar(CHAVE_EVENTOS).catch(() => {});
+  await apagar(CHAVE_QUASE).catch(() => {});
 }
 
 async function registrar(posicoes: Posicao[]): Promise<boolean> {
@@ -106,14 +108,28 @@ async function registrar(posicoes: Posicao[]): Promise<boolean> {
   await gravarTrajeto(posicoes);
   const eventos = await lerEventos();
   let chegou = eventos.some((e) => e.tipo === 'chegada');
+  // A chegada só vale com DUAS leituras seguidas dentro do destino (dono,
+  // 04/10: "parou antes do que deveria"): uma leitura solta, com o GPS
+  // pulando, não encerra a medição. O tempo é o da PRIMEIRA leitura dentro.
+  let quase = Number((await ler(CHAVE_QUASE).catch(() => null)) ?? 0) || null;
   for (const p of posicoes) {
     if (chegou) break;
     const vistos = eventos.filter((e) => e.tipo === 'ponto').map((e) => e.nome.trim().toLowerCase());
-    for (const e of lerPosicao(vigia, p, vistos)) {
-      eventos.push(e);
-      if (e.tipo === 'chegada') chegou = true;
+    const lidos = lerPosicao(vigia, p, vistos);
+    for (const e of lidos) {
+      if (e.tipo === 'ponto') eventos.push(e);
+    }
+    const dentro = lidos.find((e) => e.tipo === 'chegada');
+    if (!dentro) {
+      quase = null;
+    } else if (quase === null) {
+      quase = dentro.em;
+    } else {
+      eventos.push({ ...dentro, em: quase });
+      chegou = true;
     }
   }
+  await gravar(CHAVE_QUASE, quase ? String(quase) : '').catch(() => {});
   await gravar(CHAVE_EVENTOS, JSON.stringify(eventos)).catch(() => {});
   ouvintes.forEach((f) => f());
   return chegou;

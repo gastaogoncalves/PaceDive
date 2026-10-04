@@ -32,6 +32,7 @@ igual(chegou({ lat: masp.lat + 0.0009, lng: masp.lng, precisao: 20, em: 0 }, fac
 igual(chegou({ lat: masp.lat + 0.003, lng: masp.lng, precisao: 20, em: 0 }, faculdade), false, '~330 m: ainda não');
 igual(chegou({ ...masp, precisao: 800, em: 0 }, faculdade), false, 'GPS com 800 m de erro não conta');
 igual(chegou({ lat: masp.lat + 0.0016, lng: masp.lng, precisao: 60, em: 0 }, faculdade), true, '~180 m com GPS errando 60 m (dentro de prédio): chegou');
+igual(chegou({ lat: masp.lat + 0.0021, lng: masp.lng, precisao: 100, em: 0 }, faculdade), false, '~235 m: nem com GPS errando 100 m');
 igual(chegou({ lat: masp.lat + 0.0016, lng: masp.lng, precisao: 10, em: 0 }, faculdade), false, '~180 m com GPS bom: ainda não');
 
 console.log('\n--- vigia: pontos e chegada ---');
@@ -113,6 +114,13 @@ console.log('--- setores ---');
   igual(filtrarLugares(lugares, 'xyz'), [], 'nada bate: nada');
   igual(filtrarLugares(lugares, '').length, 6, 'sem texto: todos os setores');
 }
+
+// Setor deduzido pelo tipo de lugar (endereços da busca não têm setor).
+igual(setorDe({ nome: 'Fatec Mogi das Cruzes' }), 'Faculdade', 'Fatec → Faculdade');
+igual(setorDe({ nome: 'Etec de Ferraz de Vasconcelos' }), 'Faculdade', 'Etec → Faculdade');
+igual(setorDe({ nome: 'Mogi Shopping' }), 'Compras', 'Shopping → Compras');
+igual(setorDe({ nome: 'Rua São Francisco' }), 'Outros', 'rua sem tipo → Outros');
+igual(setorDe({ nome: 'Fatec Mogi', setor: 'Trabalho' }), 'Trabalho', 'setor escolhido vence');
 
 // Busca de endereço: só fica na tela o que combina com o texto de agora.
 {
