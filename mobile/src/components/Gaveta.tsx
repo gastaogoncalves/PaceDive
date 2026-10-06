@@ -18,6 +18,19 @@ import { SAIDA, SEM_SOMBRA_CINZA } from '../lib/movimento';
 // Android, X) anima a saída antes de a rota sair.
 
 const LARGURA = 0.88;
+export const ABRIR_MS = 460;
+export const FECHAR_MS = 320;
+
+/**
+ * O que a gaveta conta pra quem está dentro dela: quando abriu, quanto anda
+ * e um aviso na hora de fechar — a água das medalhas reage ao movimento.
+ */
+export interface MovimentoDaGavetaCtx {
+  abertaEm: number;
+  distancia: number;
+  aoFechar: (f: () => void) => () => void;
+}
+export const GavetaContexto = React.createContext<MovimentoDaGavetaCtx | null>(null);
 
 export function Gaveta({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   const colors = useCores();
@@ -36,7 +49,7 @@ export function Gaveta({ titulo, children }: { titulo: string; children: React.R
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(painel, { toValue: 1, duration: 460, easing: SAIDA, useNativeDriver: true }),
+      Animated.timing(painel, { toValue: 1, duration: ABRIR_MS, easing: SAIDA, useNativeDriver: true }),
       Animated.timing(veu, { toValue: 1, duration: 300, useNativeDriver: true }),
     ]).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -63,8 +76,9 @@ export function Gaveta({ titulo, children }: { titulo: string; children: React.R
         if (fechando.current) return;
         e.preventDefault();
         fechando.current = true;
+        ouvintes.current.forEach((f) => f());
         Animated.parallel([
-          Animated.timing(painel, { toValue: 0, duration: 320, easing: SAIDA, useNativeDriver: true }),
+          Animated.timing(painel, { toValue: 0, duration: FECHAR_MS, easing: SAIDA, useNativeDriver: true }),
           Animated.timing(veu, { toValue: 0, duration: 260, useNativeDriver: true }),
         ]).start(() => navigation.dispatch(e.data.action));
       }),
@@ -73,7 +87,23 @@ export function Gaveta({ titulo, children }: { titulo: string; children: React.R
 
   const fechar = useCallback(() => navigation.goBack(), [navigation]);
 
+  const ouvintes = useRef(new Set<() => void>());
+  const contexto = useMemo<MovimentoDaGavetaCtx>(
+    () => ({
+      abertaEm: aberturaEm.current,
+      distancia: largura * 1.04,
+      aoFechar: (f) => {
+        ouvintes.current.add(f);
+        return () => {
+          ouvintes.current.delete(f);
+        };
+      },
+    }),
+    [largura],
+  );
+
   return (
+    <GavetaContexto.Provider value={contexto}>
     <View style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, opacity: veu }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={fechar} accessibilityLabel="Fechar o perfil" />
@@ -116,6 +146,7 @@ export function Gaveta({ titulo, children }: { titulo: string; children: React.R
         </ScrollView>
       </Animated.View>
     </View>
+    </GavetaContexto.Provider>
   );
 }
 

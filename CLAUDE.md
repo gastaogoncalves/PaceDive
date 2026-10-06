@@ -531,7 +531,19 @@ semanas"). `components/MedalhaDeAgua.tsx`: aro laranja, folga branca e um
 círculo que enche de água até o progresso (1,4 s, SAIDA), duas ondas
 deslizando (SVG fixo + translateX), bolhas subindo e o ícone da trilha cinza
 fora da água e branco dentro (janela que sobe com o nível + ícone
-contra-transladado) — tudo nativo. Recusados antes: fogo procedural, fogo
+contra-transladado) — tudo nativo. **Física da água (2.60.0, pedido do dono: "só com o movimento da aba de
+perfil", reação mínima; protótipo de partículas aprovado em
+`previas/agua-recipiente.html`)**: a água reage à GAVETA — abrir (460 ms)
+empurra pro lado, fechar (320 ms) empurra de novo; sem dedo, sem sensor.
+`lib/aguaFisica.ts` (`roteiroDaAgua`, `aguaFisica.test`): tanque raso em
+colunas (águas rasas lineares, inércia = −aceleração da gaveta pela curva
+SAIDA, viscosidade, volume constante), simulado UMA vez por movimento e
+normalizado (amplitude 11% abrir / 8% fechar). A água da medalha é uma
+fileira de 36 FATIAS (frente laranja + trás clara OPACA — transparente fazia
+listras), cada uma com `interpolate` do roteiro + a ondinha de sempre
+(9 fases), no motor nativo (técnica da gota). A `Gaveta` dá o contexto
+(`GavetaContexto`: `abertaEm`, `distancia`, `aoFechar`); medalha que monta
+no meio da abertura pega só o resto. Recusados antes: fogo procedural, fogo
 de desenho, emoji Noto animado ("horrorosa"), fogo pintado. Referência: Nike Run Club (competir consigo mesmo). Tudo sai de dados
 que já existem — sem tabela nova.
 
