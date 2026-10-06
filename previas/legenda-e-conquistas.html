@@ -5,7 +5,7 @@
 /* Layout: dois celulares lado a lado (calendário · perfil), com as opções embaixo de cada um. Tema claro, cores do app. */
 :root {
   --bg: #F9F9FB; --surface: #FFFFFF; --high: #F0F1F5; --fg: #2B2D42; --muted: #6B7086;
-  --line: #E3E5EC; --outline: #B4B8C7; --brand: #FC5200; --pote: #14151B; --aro: rgba(252,82,0,.85); --brilho: rgba(252,82,0,.35); --frame: #23252F;
+  --line: #E3E5EC; --outline: #B4B8C7; --brand: #FC5200; --pote: #FFFFFF; --aro: #E3E5EC; --brilho: transparent; --frame: #23252F;
   --c-blue: #3A86FF; --c-green: #2DC653; --c-teal: #2A9D8F; --c-violet: #7C5CFC; --c-pink: #E5487A;
   --head: 'Sora', system-ui, sans-serif; --body: 'Manrope', system-ui, sans-serif;
 }
@@ -38,7 +38,7 @@ h1 { font-family: var(--head); font-size: 26px; margin: 0; text-wrap: balance; }
 .sub i { flex: 1; border-radius: 2px; }
 .vazio { visibility: hidden; }
 /* legenda */
-.leg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.leg { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .mini { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid transparent; flex: none; }
 .mini.hoje { border-color: var(--brand); }
@@ -74,36 +74,24 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 <div class="wrap">
   <div>
     <h1>Legenda do calendário e conquistas com fogo</h1>
-    <p class="intro">Prévia pra aprovar. À esquerda, duas formas de legenda no calendário. À direita, as conquistas só com o que falta, e a medalha enchendo de fogo até a altura de quanto você já fez. Os números são os do seu print (8 treinos, 4 semanas, 6 tarefas); as medições são de exemplo.</p>
+    <p class="intro">Prévia pra aprovar. À esquerda, a legenda do calendário. À direita, as conquistas só com o que falta, e a medalha enchendo de fogo até a altura de quanto você já fez. Os números são os do seu print (8 treinos, 4 semanas, 6 tarefas); as medições são de exemplo.</p>
   </div>
 
   <div class="palco">
     <!-- calendário -->
     <div class="coluna">
-      <div class="rot">Calendário <small id="rotLeg">A · legenda fixa embaixo do mês</small></div>
-      <div class="ctrl">
-        <button type="button" id="optA">A · sempre à vista</button>
-        <button type="button" id="optB">B · no botão ⓘ</button>
-      </div>
+      <div class="rot">Calendário <small>legenda sempre embaixo do mês</small></div>
+
       <div class="cel">
         <div class="topo"><b>Tarefas</b><div class="av">G</div></div>
         <div class="card">
-          <div class="cab"><span class="seta">‹</span><span class="mes">Outubro de 2026</span><button type="button" class="info" id="btnInfo" hidden aria-label="O que significa cada marca">i</button><span class="seta">›</span></div>
+          <div class="cab"><span class="seta">‹</span><span class="mes">Outubro de 2026</span><span class="seta">›</span></div>
           <div class="sem"><div>D</div><div>S</div><div>T</div><div>Q</div><div>Q</div><div>S</div><div>S</div></div>
           <div class="grade" id="grade"></div>
           <div class="leg" id="legA">
-            <div class="li"><span class="mini hoje"></span>Hoje</div>
             <div class="li"><span class="minisub"><i style="background:var(--c-violet)"></i><i style="background:var(--c-teal)"></i></span>Compromisso</div>
             <div class="li"><span class="mini fer"></span>Feriado</div>
             <div class="li"><span class="mini fac"></span>Ponto facultativo</div>
-          </div>
-          <div class="folha" id="folhaB" hidden>
-            <b>O que significa cada marca</b>
-            <div class="li"><span class="mini hoje"></span>Contorno laranja: hoje</div>
-            <div class="li"><span class="mini esc"></span>Preenchido: o dia que você tocou</div>
-            <div class="li"><span class="minisub"><i style="background:var(--c-violet)"></i><i style="background:var(--c-teal)"></i></span>Sublinhado: compromissos, na cor do tipo</div>
-            <div class="li"><span class="mini fer"></span>Pontilhado laranja: feriado</div>
-            <div class="li"><span class="mini fac"></span>Pontilhado cinza: ponto facultativo</div>
           </div>
           <div class="flag"><span class="box"></span>Mostrar feriados</div>
         </div>
@@ -128,9 +116,9 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   <div class="notas">
     <h2>O que muda</h2>
     <ul>
-      <li><b>Legenda:</b> na A ela fica sempre embaixo do mês, em 4 itens (2×2, uma linha cada). Na B, um botão ⓘ ao lado do mês abre a explicação quando você quiser, e a tela fica limpa no resto do tempo.</li>
+      <li><b>Legenda:</b> sempre à vista embaixo do mês, numa linha só com 3 itens: Compromisso (sublinhado), Feriado (pontilhado laranja) e Ponto facultativo (pontilhado cinza). Hoje não entra.</li>
       <li><b>Conquistas:</b> só aparece a próxima de cada trilha (as 4 de sempre: treinos, semanas sem falhar, tarefas, medições). A já feita sai da tela.</li>
-      <li><b>Fogo (versão 2, do seu exemplo):</b> a medalha é um pote escuro com aro laranja que <b>enche de fogo de baixo pra cima</b> até a altura do seu progresso: 8 de 10 = 80% cheio, 6 de 25 = 24%. O fogo se mexe o tempo todo (sobe, ondula, solta faíscas), com labaredas baixas na superfície.</li>
+      <li><b>Fogo (versão 3):</b> medalha branca que <b>enche de fogo de baixo pra cima</b> até a altura do seu progresso (8 de 10 = 80%), com <b>labaredas grandes estilo desenho</b>: cores chapadas em camadas (vermelho por fora, laranja, laranja claro e o miolo creme), subindo e ondulando sem parar, com faíscas.</li>
       <li>Embaixo do título, "8 de 10 · faltam 2" e a barra de 70% da largura, como hoje.</li>
       <li>No app: o fogo desta prévia vira uma sequência de quadros gravada uma vez (uma imagem só), que o celular passa em loop dentro do círculo, e a altura sobe até o seu progresso. Tudo no motor nativo, o jeito que roda liso no seu Android.</li>
     </ul>
@@ -151,10 +139,6 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   }
   g.innerHTML = html;
 
-  var legA = document.getElementById('legA'), folha = document.getElementById('folhaB'), info = document.getElementById('btnInfo'), rot = document.getElementById('rotLeg');
-  document.getElementById('optA').onclick = function () { legA.hidden = false; info.hidden = true; folha.hidden = true; rot.textContent = 'A · legenda fixa embaixo do mês'; };
-  document.getElementById('optB').onclick = function () { legA.hidden = true; info.hidden = false; folha.hidden = true; rot.textContent = 'B · toque no ⓘ pra ver a legenda'; };
-  info.onclick = function () { folha.hidden = !folha.hidden; };
 
   var trilhas = [
     { tit: '10 treinos', atual: 8, alvo: 10 },
@@ -164,7 +148,7 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   ];
 
   // ---------- fogo: ruído que sobe (value noise + fbm), num buffer pequeno, ampliado suave
-  var N = 96, PERM = [];
+  var N = 128, PERM = [];
   for (var i = 0; i < 512; i++) PERM[i] = Math.random();
   function h(x, y) { return PERM[(((x & 255) * 31 + (y & 255) * 57) & 511)]; }
   function sm(t) { return t * t * (3 - 2 * t); }
@@ -175,43 +159,62 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
   }
   function fbm(x, y) { return vn(x, y) * 0.55 + vn(x * 2.03, y * 2.03) * 0.3 + vn(x * 4.1, y * 4.1) * 0.15; }
-  // vermelho fundo → laranja da marca → laranja claro → miolo quase branco
-  var PARADAS = [[0, [60, 6, 0, 0]], [0.18, [140, 20, 0, 255]], [0.42, [225, 58, 0, 255]], [0.62, [252, 82, 0, 255]], [0.8, [255, 140, 50, 255]], [0.93, [255, 205, 140, 255]], [1, [255, 244, 225, 255]]];
-  var RAMPA = [];
-  for (var k = 0; k < 256; k++) {
-    var t = k / 255, j = 0;
-    while (j < PARADAS.length - 2 && t > PARADAS[j + 1][0]) j++;
-    var p0 = PARADAS[j], p1 = PARADAS[j + 1], f = (t - p0[0]) / (p1[0] - p0[0]);
-    RAMPA.push(p0[1].map(function (c, q) { return Math.round(c + (p1[1][q] - c) * f); }));
-  }
-
+  // Desenho animado: faixas de cor chapadas, de fora pra dentro.
+  var FAIXAS = [[0, [232, 56, 13]], [0.16, [252, 82, 0]], [0.36, [255, 148, 66]], [0.6, [255, 217, 168]]];
+  function corDa(k) { var c = FAIXAS[0][1]; for (var q = 0; q < FAIXAS.length; q++) if (k >= FAIXAS[q][0]) c = FAIXAS[q][1]; return c; }
   var fogos = [];
   function criarFogo(cv, alvo) {
     var off = document.createElement('canvas'); off.width = off.height = N;
     var octx = off.getContext('2d'), img = octx.createImageData(N, N);
     var ctx = cv.getContext('2d');
     var semente = Math.random() * 100;
-    var fogo = { nivel: 0, alvo: alvo, nasceu: performance.now() };
+    var fogo = { nivel: 0, alvo: alvo, nasceu: performance.now(), linguas: [] };
+    // 5 labaredas espalhadas, de tamanhos diferentes
+    for (var li = 0; li < 5; li++) fogo.linguas.push({ x: 0.1 + li * 0.2 + (Math.random() - 0.5) * 0.08, larg: 0.14 + Math.random() * 0.1, alt: 0.3 + Math.random() * 0.16, vel: 1.2 + Math.random(), fase: Math.random() * 6 });
     fogo.quadro = function (agora) {
       var tt = (agora - fogo.nasceu) / 1000;
       // sobe até o nível em ~1,2 s (sai rápido e freia)
       var e = Math.min(1, tt / 1.2); e = 1 - Math.pow(1 - e, 3);
       fogo.nivel = fogo.alvo * e;
-      var sup = N * (1 - Math.max(0.06, fogo.nivel)); // altura da "superfície" do fogo
-      var tempo = agora / 1000, d = img.data, o = 0;
+      var sup = N * (1 - Math.max(0.08, fogo.nivel)); // altura da "superfície" do fogo
+      var tempo = agora / 1000, d = img.data;
+      // Cada camada (de fora pra dentro) tem sua linha de labaredas: línguas
+      // lisas e pontudas (seno afinado), com altura que tremula pelo ruído.
+      var cheio = N - sup; // altura do fogo em px do buffer
+      var CAMADAS = [
+        { cor: [232, 56, 13], desce: 0, alto: 0.36 },
+        { cor: [252, 82, 0], desce: 0.2, alto: 0.3 },
+        { cor: [255, 148, 66], desce: 0.42, alto: 0.22 },
+        { cor: [255, 217, 168], desce: 0.66, alto: 0.14 },
+      ];
+      // Labaredas: cada uma com largura, altura e ritmo próprios; as camadas
+      // de dentro repetem a mesma labareda menor (desenho de fogo).
+      var linhas = CAMADAS.map(function (k, ki) {
+        var col = new Float32Array(N);
+        for (var x = 0; x < N; x++) {
+          var alto = 0;
+          for (var li = 0; li < fogo.linguas.length; li++) {
+            var L = fogo.linguas[li];
+            var centro = L.x * N + Math.sin(tempo * L.vel + L.fase) * 0.035 * N;
+            var larg = L.larg * N * (1 - ki * 0.13);
+            var u = Math.abs(x - centro) / larg;
+            if (u >= 1) continue;
+            var forma = Math.pow(1 - u, 1.7);                          // lados côncavos, ponta fina
+            var sobe = 0.55 + 0.45 * vn(li * 5.3 + semente, tempo * 1.9 + ki * 0.25);
+            alto = Math.max(alto, L.alt * forma * sobe);
+          }
+          var ondinha = 0.012 * N * Math.sin(x * 0.12 + tempo * 3 + ki);
+          col[x] = sup + k.desce * cheio - (k.alto / 0.36) * alto * N * Math.min(1, 0.45 + cheio / N) + ondinha;
+        }
+        return col;
+      });
+      var o = 0;
       for (var y = 0; y < N; y++) {
         for (var x = 0; x < N; x++) {
-          var n = fbm(x / 9 + semente, y / 19 + tempo * 2.4);     // línguas: esticadas na vertical, subindo
-          var m = fbm(x / 7.5 - semente, y / 10.5 + tempo * 3.6);      // turbulência no corpo
-          var prof = (y - sup) / N;                               // >0 = dentro do fogo
-          var borda = prof * 3.4 + (n - 0.5) * 0.7 + 0.08;        // labaredas baixas
-          var calor = 0;
-          if (borda > 0) {
-            var b2 = Math.min(1, borda * 2.2);
-            calor = Math.min(0.97, 0.15 + 0.55 * sm(b2) * (0.55 + 0.6 * m) + 0.25 * Math.min(1, prof * 1.8));
-          }
-          var c = RAMPA[Math.max(0, Math.min(255, Math.round(calor * 255)))];
-          d[o++] = c[0]; d[o++] = c[1]; d[o++] = c[2]; d[o++] = calor <= 0 ? 0 : Math.round(c[3] * Math.min(1, calor * 5));
+          var c = null;
+          for (var ki = 0; ki < CAMADAS.length; ki++) if (y >= linhas[ki][x]) c = CAMADAS[ki].cor;
+          if (!c) { d[o++] = 0; d[o++] = 0; d[o++] = 0; d[o++] = 0; continue; }
+          d[o++] = c[0]; d[o++] = c[1]; d[o++] = c[2]; d[o++] = 255;
         }
       }
       octx.putImageData(img, 0, 0);
@@ -223,10 +226,10 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
       for (var s2 = 0; s2 < 5; s2++) {
         var fase = (tempo * 0.6 + s2 * 0.37 + semente) % 1;
         var fx = cv.width * (0.2 + 0.6 * ((s2 * 0.618 + semente) % 1)) + Math.sin(tempo * 3 + s2) * 3;
-        var fy = sy - fase * cv.height * 0.22;
+        var fy = sy - cv.height * 0.2 - fase * cv.height * 0.25;
         ctx.globalAlpha = (1 - fase) * 0.9;
-        ctx.fillStyle = '#FF9A4A';
-        ctx.beginPath(); ctx.arc(fx, fy, cv.width * 0.012, 0, 6.29); ctx.fill();
+        ctx.fillStyle = '#FC5200';
+        ctx.beginPath(); ctx.arc(fx, fy, cv.width * 0.02, 0, 6.29); ctx.fill();
       }
       ctx.globalAlpha = 1;
     };
