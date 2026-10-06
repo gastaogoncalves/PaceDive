@@ -297,6 +297,31 @@ export function CalendarioScreen() {
             selecionado={diaAberto}
             onSelecionar={(dia) => setDiaAberto(diaAberto === dia ? null : dia)}
           />
+          {/* Legenda, sempre à vista (pedido do dono, 06/10). O "hoje" não
+              entra: o contorno do dia de hoje se explica sozinho. */}
+          <View style={styles.legenda}>
+            <View style={styles.itemLegenda}>
+              <View style={styles.amostraSublinhado}>
+                <View style={[styles.faixaLegenda, { backgroundColor: corNaTela({ color: null, type: 'trabalho' }, colors) }]} />
+                <View style={[styles.faixaLegenda, { backgroundColor: corNaTela({ color: null, type: 'pessoal' }, colors) }]} />
+              </View>
+              <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
+                Compromisso
+              </Txt>
+            </View>
+            <View style={styles.itemLegenda}>
+              <View style={[styles.amostraDia, { borderColor: colors.primary }]} />
+              <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
+                Feriado
+              </Txt>
+            </View>
+            <View style={styles.itemLegenda}>
+              <View style={[styles.amostraDia, { borderColor: colors.outline }]} />
+              <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
+                Ponto facultativo
+              </Txt>
+            </View>
+          </View>
           {estadoLocal === 'ok' && (
             <Pressable
               onPress={alternarFeriados}
@@ -947,6 +972,18 @@ function EventSheet({
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   flex: { flex: 1 },
+  legenda: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.outlineVariant,
+  },
+  itemLegenda: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  amostraSublinhado: { flexDirection: 'row', gap: 2, width: 16, height: 3 },
+  faixaLegenda: { flex: 1, borderRadius: 2 },
+  amostraDia: { width: 16, height: 16, borderRadius: 5, borderWidth: 1.5, borderStyle: 'dashed' },
   cabecalhoDoDia: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
   itemDoDia: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.md, paddingVertical: spacing.sm, minHeight: touch.min, borderRadius: radius.sm },
   barraDoDia: { width: 3, borderRadius: 2 },

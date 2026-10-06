@@ -2,13 +2,14 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Txt } from './Txt';
+import { MedalhaDeAgua } from './MedalhaDeAgua';
 import type { Conquista } from '../lib/perfil';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 
 // Conquistas: UM cartão por trilha (treinos, semanas, tarefas, medições),
 // numa grade parada de 2 colunas. Simetria: todo cartão tem as mesmas
-// linhas na mesma altura — título, próximo passo, barra.
+// linhas na mesma altura — medalha de água, título, quanto falta.
 
 interface Trilha {
   icone: string;
@@ -37,10 +38,9 @@ export function PrateleiraDeConquistas({ marcos, carregando = false }: { marcos:
       <View style={styles.grade} accessibilityLabel="Carregando conquistas">
         {[0, 1, 2, 3].map((i) => (
           <View key={i} style={styles.cartao}>
-            <View style={[styles.selo, styles.seloPendente]} />
+            <View style={styles.seloVazio} />
             <Txt variant="callout"> </Txt>
             <Txt variant="caption"> </Txt>
-            <View style={styles.trilho} />
           </View>
         ))}
       </View>
@@ -49,36 +49,23 @@ export function PrateleiraDeConquistas({ marcos, carregando = false }: { marcos:
   return (
     <View style={styles.grade}>
       {porTrilha(marcos).map((t) => {
-        const conquistou = !!t.feita;
-        const p = t.proxima;
-        // Medalha pintada = conquistou: a barra fica CHEIA (barra pela metade
-        // com medalha pintada parecia contraditório). O caminho até o
-        // próximo vai no texto ("próximo: 10 treinos").
-        const fracao = conquistou || !p ? 1 : Math.min(1, p.atual / p.alvo);
+        // Só o que falta (pedido do dono, 06/10): a próxima de cada trilha,
+        // com a medalha enchendo de água até onde você chegou. Trilha toda
+        // feita mostra a última, cheia.
+        const alvo = t.proxima ?? t.feita;
+        if (!alvo) return null;
+        const completa = !t.proxima;
+        const fracao = completa ? 1 : Math.min(1, alvo.atual / alvo.alvo);
+        const unidade = t.icone === 'flame' ? ' semanas' : '';
         return (
           <View key={t.icone} style={styles.cartao}>
-            <View style={[styles.selo, conquistou ? styles.seloFeito : styles.seloPendente]}>
-              <Ionicons
-                name={t.icone as keyof typeof Ionicons.glyphMap}
-                size={22}
-                color={conquistou ? colors.onPrimary : colors.onSurfaceMuted}
-              />
-            </View>
-            <Txt
-              variant="callout"
-              center
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              color={conquistou ? colors.onSurface : colors.onSurfaceMuted}
-            >
-              {t.feita?.titulo ?? p?.titulo ?? ''}
+            <MedalhaDeAgua progresso={fracao} icone={t.icone as keyof typeof Ionicons.glyphMap} />
+            <Txt variant="callout" center numberOfLines={1} adjustsFontSizeToFit>
+              {alvo.titulo}
             </Txt>
             <Txt variant="caption" center numberOfLines={1} adjustsFontSizeToFit color={colors.onSurfaceMuted}>
-              {p ? (conquistou ? `próximo: ${p.titulo}` : `${p.atual}/${p.alvo}`) : 'completo'}
+              {completa ? 'completo' : `${alvo.atual} de ${alvo.alvo}${unidade} · faltam ${alvo.alvo - alvo.atual}`}
             </Txt>
-            <View style={styles.trilho}>
-              <View style={[styles.progresso, { width: `${fracao * 100}%` }]} />
-            </View>
           </View>
         );
       })}
@@ -98,29 +85,6 @@ const criarEstilos = (colors: Paleta) =>
       borderRadius: radius.lg,
       backgroundColor: colors.surfaceContainer,
     },
-    selo: {
-      width: 48,
-      height: 48,
-      borderRadius: radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: spacing.xs,
-    },
-    seloPendente: {
-      backgroundColor: colors.surfaceHigh,
-      borderWidth: 1.5,
-      borderColor: colors.outlineVariant,
-      borderStyle: 'dashed',
-    },
-    // Laranja = conquistado. É a única cor da grade: diz "já tem".
-    seloFeito: { backgroundColor: colors.primary },
-    trilho: {
-      width: '70%',
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: colors.surfaceHigh,
-      overflow: 'hidden',
-      marginTop: spacing.xs,
-    },
-    progresso: { height: 4, backgroundColor: colors.primary },
+    // Do tamanho da medalha (88): nada pula quando os números chegam.
+    seloVazio: { width: 88, height: 88, borderRadius: 44, borderWidth: 2.5, borderColor: colors.outlineVariant },
   });

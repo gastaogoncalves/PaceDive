@@ -490,6 +490,9 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
   o que já passou fica apagado (barra cinza); tocar edita. A agenda por mês
   não filtra mais pelo dia tocado. Dos pontinhos da prévia, NÃO — o dono quis
   o sublinhado.
+- **Legenda (2.59.0, pedido do dono)**: sempre à vista embaixo da grade,
+  numa linha: Compromisso (sublinhado), Feriado (pontilhado laranja), Ponto
+  facultativo (pontilhado cinza). "Hoje" NÃO entra (pedido do dono).
 - Nome do perfil: edita tocando nele (topo do Perfil); o campo "Nome de
   exibição" em Ajustes saiu, a pedido do dono.
 
@@ -520,7 +523,16 @@ créditos das animações). Linhas em `components/LinhaDeAjuste.tsx` (ícone
 neutro). Lápis do nome: `MaterialCommunityIcons` "pencil" (o do Ionicons é
 fino e o dono achou feio). Contas puras em `lib/perfil.ts` (`perfil.test`):
 semana começa no domingo; a sequência só quebra com uma semana inteira sem
-treino. **Conquistas sem pular (2.52.3)**: dependem de 4 buscas (treinos, hábitos, tarefas, medições) e apareciam depois, empurrando o menu; agora o lugar existe desde o começo (4 cartões vazios do mesmo tamanho, `carregando`) e os últimos números ficam em memória (`ultimosNumeros`) — a 2ª abertura já mostra na hora. Referência: Nike Run Club (competir consigo mesmo). Tudo sai de dados
+treino. **Conquistas sem pular (2.52.3)**: dependem de 4 buscas (treinos, hábitos, tarefas, medições) e apareciam depois, empurrando o menu; agora o lugar existe desde o começo (4 cartões vazios do mesmo tamanho, `carregando`) e os últimos números ficam em memória (`ultimosNumeros`) — a 2ª abertura já mostra na hora. **Conquistas com água (2.59.0, escolhida pelo dono em 06/10 na prévia
+`previas/conquistas-agua.html`, versão "bolhas + ícone + aro com folga"):**
+só aparece a PRÓXIMA de cada trilha (as feitas saem; trilha toda feita
+mostra a última, cheia), com "8 de 10 · faltam 2" (semanas: "4 de 13
+semanas"). `components/MedalhaDeAgua.tsx`: aro laranja, folga branca e um
+círculo que enche de água até o progresso (1,4 s, SAIDA), duas ondas
+deslizando (SVG fixo + translateX), bolhas subindo e o ícone da trilha cinza
+fora da água e branco dentro (janela que sobe com o nível + ícone
+contra-transladado) — tudo nativo. Recusados antes: fogo procedural, fogo
+de desenho, emoji Noto animado ("horrorosa"), fogo pintado. Referência: Nike Run Club (competir consigo mesmo). Tudo sai de dados
 que já existem — sem tabela nova.
 
 ## App do relógio (Galaxy Watch) — `watch/`
