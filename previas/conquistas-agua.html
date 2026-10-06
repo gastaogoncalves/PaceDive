@@ -1,0 +1,168 @@
+<title>Conquistas com Água</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: uma faixa por versão (as 4 conquistas lado a lado), e o celular com a versão escolhida. Tema claro, cores do app. */
+:root {
+  --bg: #F9F9FB; --surface: #FFFFFF; --high: #F0F1F5; --fg: #2B2D42; --muted: #6B7086; --line: #E3E5EC;
+  --brand: #FC5200; --brand-2: #FF8A4C; --brand-3: #FFC4A3; --azul: #2F7BF6; --azul-2: #7DB1FF; --frame: #23252F;
+  --head: 'Sora', system-ui, sans-serif; --body: 'Manrope', system-ui, sans-serif;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 48px; padding-inline: 16px; display: grid; gap: 22px; }
+h1 { font-family: var(--head); font-size: 26px; margin: 0; text-wrap: balance; }
+.intro { color: var(--muted); margin: 6px 0 0; max-width: 64ch; line-height: 1.5; }
+.ctrl { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.ctrl button { font: inherit; font-weight: 700; color: var(--brand); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 14px; cursor: pointer; }
+.ctrl input { accent-color: var(--brand); }
+.versoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 14px; }
+.versao { background: var(--surface); border-radius: 20px; padding: 14px 16px 16px; display: grid; gap: 12px; box-shadow: 0 2px 10px rgba(30,35,60,.06); border: 2px solid transparent; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.versao[aria-pressed="true"] { border-color: var(--brand); }
+.versao h2 { font-family: var(--head); font-size: 15px; margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.versao h2 span { color: var(--brand); }
+.versao p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.fila { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; justify-items: center; }
+.fila .med { width: 72px; height: 72px; }
+.mini-cap { font-size: 11px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.palco { display: flex; justify-content: center; }
+.cel { width: 360px; max-width: 100%; border: 8px solid var(--frame); border-radius: 38px; background: var(--bg); padding: 18px 14px 22px; display: grid; gap: 12px; }
+.topo { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+.topo b { font-family: var(--head); color: var(--brand); font-size: 22px; }
+.sec { font-size: 12px; letter-spacing: .08em; color: var(--muted); font-weight: 700; padding: 0 4px; }
+.conq { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cq { background: var(--surface); border-radius: 18px; padding: 14px 10px; display: grid; justify-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(30,35,60,.06); }
+.cq .med { width: 92px; height: 92px; }
+.tit { font-weight: 600; font-size: 14.5px; white-space: nowrap; }
+.cap { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.med { display: block; }
+.med .pct { font-family: var(--head); font-weight: 700; }
+/* ondas: o caminho tem 2 comprimentos de onda; andar 1 comprimento fecha o laço */
+.onda { animation: anda var(--vel, 2.6s) linear infinite; }
+.onda.tras { animation-duration: var(--vel2, 3.8s); animation-direction: reverse; }
+@keyframes anda { from { transform: translateX(0); } to { transform: translateX(-100px); } }
+.nivel { transition: transform 1400ms cubic-bezier(.22,1,.36,1); }
+.bolha { animation: sobe var(--d, 3s) ease-in infinite; animation-delay: var(--a, 0s); }
+@keyframes sobe { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-46px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .onda, .bolha { animation: none; } }
+.notas { background: var(--surface); border-radius: 18px; padding: 16px 18px; line-height: 1.55; font-size: 14px; max-width: 760px; justify-self: center; }
+.notas h2 { font-family: var(--head); font-size: 16px; margin: 0 0 6px; }
+.notas ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Conquistas com água enchendo</h1>
+    <p class="intro">Seis versões da medalha. Em todas, a água sobe até a altura do quanto você já fez e as ondas não param. Toque numa versão pra ver ela no Perfil, embaixo. Os números são os do seu print (8 treinos, 4 semanas, 6 tarefas); as medições são de exemplo.</p>
+  </div>
+  <div class="ctrl">
+    <button type="button" id="encher">Encher de novo</button>
+    <label for="treinos">Treinos: <b id="vt">8</b>/10 <input id="treinos" type="range" min="0" max="9" value="8"></label>
+  </div>
+  <div class="versoes" id="versoes"></div>
+  <div class="palco">
+    <div class="cel">
+      <div class="topo"><b>Perfil</b><span style="color:var(--muted);font-size:20px">✕</span></div>
+      <div class="sec">CONQUISTAS</div>
+      <div class="conq" id="conq"></div>
+    </div>
+  </div>
+  <div class="notas">
+    <h2>Como fica no app</h2>
+    <ul>
+      <li>Só aparece a próxima conquista de cada trilha (as já feitas saem), com "8 de 10 · faltam 2" embaixo.</li>
+      <li>A água nasce vazia e sobe até o progresso em ~1,4 s ao abrir o Perfil; as ondas andam o tempo todo.</li>
+      <li>São duas ondas que deslizam de lado e um nível que sobe: no celular isso roda no motor nativo, liso, sem precisar de APK novo.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function () {
+  var ICONES = {
+    treino: 'M20.57,14.86L22,13.43L20.57,12L17,15.57L8.43,7L12,3.43L10.57,2L9.14,3.43L7.71,2L5.57,4.14L4.14,2.71L2.71,4.14L4.14,5.57L2,7.71L3.43,9.14L2,10.57L3.43,12L7,8.43L15.57,17L12,20.57L13.43,22L14.86,20.57L16.29,22L18.43,19.86L19.86,21.29L21.29,19.86L19.86,18.43L22,16.29L20.57,14.86Z',
+    semana: 'M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2Z',
+    tarefa: 'M0.41,13.41L6,19L7.41,17.58L1.83,12M22.24,5.58L11.66,16.17L7.5,12L6.07,13.41L11.66,19L23.66,7M18,7L16.59,5.58L10.24,11.93L11.66,13.34L18,7Z',
+    medicao: 'M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M19.03,7.39L20.45,5.97C20,5.46 19.55,5 19.04,4.56L17.62,6C16.07,4.74 14.12,4 12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22C17,22 21,17.97 21,13C21,10.88 20.26,8.93 19.03,7.39M11,14H13V8H11M15,1H9V3H15V1Z',
+  };
+  var trilhas = [
+    { tit: '10 treinos', atual: 8, alvo: 10, ic: 'treino' },
+    { tit: '3 meses sem falhar', atual: 4, alvo: 13, un: 'semanas', ic: 'semana' },
+    { tit: '25 tarefas', atual: 6, alvo: 25, ic: 'tarefa' },
+    { tit: '10 medições', atual: 4, alvo: 10, ic: 'medicao' },
+  ];
+  var VERSOES = [
+    { nome: 'Clássica', desc: 'Água laranja com duas ondas e a porcentagem no meio, que fica branca onde a água cobre.', agua: 'var(--brand)', tras: 'var(--brand-3)', meio: 'pct', aro: 'var(--line)' },
+    { nome: 'Com ícone', desc: 'Igual à clássica, mas com o ícone da trilha (halter, chama, check, cronômetro) no lugar do número.', agua: 'var(--brand)', tras: 'var(--brand-3)', meio: 'icone', aro: 'var(--line)' },
+    { nome: 'Bolhas', desc: 'Água laranja com bolhinhas subindo dentro dela. Sem texto: a altura já diz o progresso.', agua: 'var(--brand)', tras: 'var(--brand-3)', meio: '', aro: 'var(--line)', bolhas: true },
+    { nome: 'Aro com folga', desc: 'Um aro laranja fino por fora, com um espaço branco, e a água num círculo menor dentro, com a porcentagem.', agua: 'var(--brand)', tras: 'var(--brand-3)', meio: 'pct', aro: 'var(--brand)', folga: true },
+    { nome: 'Água azul', desc: 'Cor de água de verdade (azul), com a porcentagem. Fica fora da regra do laranja = progresso.', agua: 'var(--azul)', tras: 'var(--azul-2)', meio: 'pct', aro: 'var(--line)' },
+    { nome: 'Com brilho', desc: 'Laranja em degradê (escuro no fundo, claro na onda), reflexo de vidro em cima e o ícone no meio.', agua: 'url(#grad-ID)', tras: 'var(--brand-3)', meio: 'icone', aro: 'var(--line)', brilho: true, bolhas: true },
+  ];
+  var escolhida = 0, uid = 0;
+
+  // onda: 2 comprimentos de 100 (vai de x=0 a x=200), com amplitude a
+  function onda(a) {
+    return 'M0 0 Q25 ' + -a + ' 50 0 T100 0 T150 0 T200 0 V140 H0 Z';
+  }
+  function medalha(v, t, classe) {
+    var id = 'm' + (uid++), p = t.atual / t.alvo;
+    var r = v.folga ? 40 : 47;
+    var y = 50 + r - (0.06 + p * 0.94) * 2 * r; // altura da água (0% = um fio no fundo)
+    var agua = v.agua.replace('ID', id);
+    var meio = '';
+    if (v.meio === 'pct') {
+      var tx = '<text x="50" y="57" text-anchor="middle" class="pct" font-size="' + (v.folga ? 20 : 22) + '">' + Math.round(p * 100) + '%</text>';
+      meio = '<g fill="var(--fg)">' + tx + '</g><g fill="#fff" mask="url(#mk' + id + ')">' + tx + '</g>';
+    } else if (v.meio === 'icone') {
+      var ic = '<path transform="translate(32 32) scale(1.5)" d="' + ICONES[t.ic] + '"/>';
+      meio = '<g fill="var(--fg)" opacity=".75">' + ic + '</g><g fill="#fff" mask="url(#mk' + id + ')">' + ic + '</g>';
+    }
+    var bolhas = '';
+    if (v.bolhas) {
+      for (var b = 0; b < 6; b++) {
+        var bx = 22 + b * 11 + (b % 2) * 3, br = 1.4 + (b % 3) * 0.8;
+        bolhas += '<circle class="bolha" cx="' + bx + '" cy="' + (100 - 6) + '" r="' + br + '" fill="#fff" fill-opacity=".7" style="--d:' + (2.2 + (b % 3) * 0.7) + 's;--a:' + (b * 0.45) + 's"/>';
+      }
+      bolhas = '<g clip-path="url(#ag' + id + ')">' + bolhas + '</g>';
+    }
+    var ondas = function (cor, cor2) {
+      return '<g class="nivel" style="transform:translateY(' + (50 + r + 6) + 'px)" data-y="' + y + '">' +
+        '<path class="onda tras" d="' + onda(6) + '" fill="' + cor2 + '" transform="translate(-12 0)"/>' +
+        '<path class="onda" d="' + onda(5) + '" fill="' + cor + '"/></g>';
+    };
+    var so = function (cor) { // só a onda da frente (pra máscara e recorte)
+      return '<g class="nivel" style="transform:translateY(' + (50 + r + 6) + 'px)" data-y="' + y + '"><path class="onda" d="' + onda(5) + '" fill="' + cor + '"/></g>';
+    };
+    return '<svg class="med ' + (classe || '') + '" viewBox="0 0 100 100" role="img" aria-label="' + Math.round(p * 100) + '% feito">' +
+      '<defs><clipPath id="c' + id + '"><circle cx="50" cy="50" r="' + r + '"/></clipPath>' +
+      '<linearGradient id="grad-' + id + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#C93A00"/><stop offset=".55" stop-color="var(--brand)"/><stop offset="1" stop-color="var(--brand-2)"/></linearGradient>' +
+      '<mask id="mk' + id + '"><g clip-path="url(#c' + id + ')">' + so('#fff') + '</g></mask>' +
+      '<clipPath id="ag' + id + '"><circle cx="50" cy="50" r="' + r + '"/></clipPath></defs>' +
+      '<circle cx="50" cy="50" r="49" fill="#fff" stroke="' + v.aro + '" stroke-width="' + (v.folga ? 2.5 : 2) + '"/>' +
+      '<g clip-path="url(#c' + id + ')">' + ondas(agua, v.tras) + bolhas + '</g>' +
+      meio +
+      (v.brilho ? '<path d="M24 30 A30 30 0 0 1 46 17" stroke="#fff" stroke-opacity=".8" stroke-width="4" stroke-linecap="round" fill="none"/>' : '') +
+      '</svg>';
+  }
+  function desenhar() {
+    uid = 0;
+    document.getElementById('versoes').innerHTML = VERSOES.map(function (v, i) {
+      return '<button type="button" class="versao" aria-pressed="' + (i === escolhida) + '" data-i="' + i + '"><h2><span>' + (i + 1) + '</span>' + v.nome + '</h2><p>' + v.desc + '</p><div class="fila">' +
+        trilhas.map(function (t) { return '<div style="display:grid;gap:4px;justify-items:center">' + medalha(v, t) + '<div class="mini-cap">' + t.atual + ' de ' + t.alvo + '</div></div>'; }).join('') + '</div></button>';
+    }).join('');
+    document.getElementById('conq').innerHTML = trilhas.map(function (t) {
+      return '<div class="cq">' + medalha(VERSOES[escolhida], t) + '<div class="tit">' + t.tit + '</div><div class="cap">' + t.atual + ' de ' + t.alvo + (t.un ? ' ' + t.un : '') + ' · faltam ' + (t.alvo - t.atual) + '</div></div>';
+    }).join('');
+    document.querySelectorAll('.versao').forEach(function (b) { b.onclick = function () { escolhida = Number(b.dataset.i); desenhar(); }; });
+    // sobe a água depois de desenhar vazia
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      document.querySelectorAll('.nivel').forEach(function (g) { g.style.transform = 'translateY(' + g.dataset.y + 'px)'; });
+    }); });
+  }
+  desenhar();
+  document.getElementById('encher').onclick = desenhar;
+  var r = document.getElementById('treinos');
+  r.oninput = function () { trilhas[0].atual = Number(r.value); document.getElementById('vt').textContent = r.value; desenhar(); };
+})();
+</script>
