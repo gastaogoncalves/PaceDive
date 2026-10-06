@@ -1,3 +1,4 @@
+import type { ItemDaCompra } from '../lib/compras';
 // Modelo de dados do app — espelha o schema que a API expõe (api/src/db/schema.ts).
 
 export type TaskCategory = 'trabalho' | 'faculdade' | 'pessoal' | 'academia';
@@ -320,7 +321,7 @@ export interface Compra {
   estabelecimento: string | null;
   date: string;
   total: string | null;
-  itens: unknown[];
+  itens: ItemDaCompra[];
 }
 
 // Onde o perfil está, pros feriados do calendário. `feriados` é a flag do

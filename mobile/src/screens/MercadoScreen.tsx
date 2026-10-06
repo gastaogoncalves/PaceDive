@@ -12,13 +12,14 @@ import type { FinanceiroStackParamList } from '../navigation/types';
 // Subaba Compras do Financeiro: as duas pontas de uma compra de mercado (o
 // que falta comprar e o cupom do que foi comprado) e o que você quer comprar.
 const OPCOES: {
-  route: 'Compras' | 'LeitorNota' | 'Wishlist' | 'SemCategoria';
+  route: 'Compras' | 'LeitorNota' | 'ComprasFeitas' | 'Wishlist' | 'SemCategoria';
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
 }[][] = [
   [
     { route: 'Compras', label: 'Lista de compras', icon: 'basket-outline' },
     { route: 'LeitorNota', label: 'Ler cupom fiscal', icon: 'qr-code-outline' },
+    { route: 'ComprasFeitas', label: 'Compras feitas', icon: 'receipt-outline' },
   ],
   [{ route: 'Wishlist', label: 'Wishlist', icon: 'bookmark-outline' }],
   [{ route: 'SemCategoria', label: 'Sem categoria', icon: 'pricetags-outline' }],

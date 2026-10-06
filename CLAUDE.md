@@ -209,6 +209,15 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   produto regrava categoria/marca/cluster (são derivados do nome). O que
   continua sem saber sai em tabela ("Compartilhar os que faltam") pro dono
   mandar e o mapa ser escrito no classificador/catálogo.
+- **Compras feitas (2.56.0, dono: "escaneei o QR e não tenho como conferir
+  os produtos")**: Financeiro → Compras → Mercado → "Compras feitas"
+  (`ComprasFeitasScreen`): as notas lidas (`GET /api/purchases`, que já
+  trazia os itens), loja · data · N produtos · total. A busca procura o
+  produto em TODAS as compras (nome da nota, tipo e marca; "integral" acha
+  "INTEG" — `itemCombina` em `lib/compras.ts` + `compras.test`) e a loja.
+  Tocar abre `CompraScreen` (produto por produto, na ordem do cupom, busca
+  dentro dela). Linha = `components/LinhaDoProduto.tsx`: nome como veio,
+  "6 × R$ 4,79 · Leite" (uma unidade sem "1 ×"), total à direita.
 - Data de lançamento (voz e "Outro dia" no Novo gasto): `extrairDataPassada`
   em `lib/comandoVoz.ts` olha **pra trás** ("dia 25", "sexta", "25/09" = o
   mais recente) e sai da frase **antes** do valor — o 25 de "dia 25/09" já

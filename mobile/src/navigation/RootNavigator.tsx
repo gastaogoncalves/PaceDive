@@ -26,6 +26,8 @@ import { ComprasScreen } from '../screens/ComprasScreen';
 import { LeitorNotaScreen } from '../screens/LeitorNotaScreen';
 import { GraficoScreen } from '../screens/GraficoScreen';
 import { SemCategoriaScreen } from '../screens/SemCategoriaScreen';
+import { ComprasFeitasScreen } from '../screens/ComprasFeitasScreen';
+import { CompraScreen } from '../screens/CompraScreen';
 import { WishlistScreen } from '../screens/WishlistScreen';
 import { NotasScreen } from '../screens/NotasScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
@@ -151,6 +153,8 @@ function FinanceiroNavigator() {
       />
       <FinanceiroStack.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Wishlist' }} />
       <FinanceiroStack.Screen name="SemCategoria" component={SemCategoriaScreen} options={{ title: 'Sem categoria' }} />
+      <FinanceiroStack.Screen name="ComprasFeitas" component={ComprasFeitasScreen} options={{ title: 'Compras feitas' }} />
+      <FinanceiroStack.Screen name="Compra" component={CompraScreen} options={{ title: 'Compra' }} />
       <FinanceiroStack.Screen
         name="Grafico"
         component={GraficoScreen}

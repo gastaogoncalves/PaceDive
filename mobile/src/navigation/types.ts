@@ -37,6 +37,10 @@ export type FinanceiroStackParamList = {
   Grafico: { mes?: string } | undefined;
   /** Gastos e produtos sem categoria: o que dá pra classificar e o que falta mapear. */
   SemCategoria: undefined;
+  /** As notas lidas pelo QR, com busca de produto em todas. */
+  ComprasFeitas: undefined;
+  /** Uma nota, produto por produto; `busca` já vem preenchida quando se chega por ela. */
+  Compra: { id: number; busca?: string };
 };
 
 // O Perfil fica ACIMA das abas, não dentro de uma.
