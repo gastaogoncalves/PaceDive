@@ -1,0 +1,415 @@
+<title>Recipiente com Água</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: o recipiente grande à esquerda (a área inteira é arrastável), os ajustes à direita; embaixo, como a física funciona. */
+:root {
+  --bg: #F9F9FB; --surface: #FFFFFF; --high: #F0F1F5; --fg: #2B2D42; --muted: #6B7086; --line: #E3E5EC;
+  --brand: #FC5200;
+  --head: 'Sora', system-ui, sans-serif; --body: 'Manrope', system-ui, sans-serif;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 24px 48px; padding-inline: 16px; display: grid; gap: 20px; }
+h1 { font-family: var(--head); font-size: 26px; margin: 0; text-wrap: balance; }
+.intro { color: var(--muted); margin: 6px 0 0; max-width: 66ch; line-height: 1.5; }
+.topo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 18px; align-items: start; }
+@media (max-width: 760px) { .topo { grid-template-columns: minmax(0, 1fr); } }
+.palco { background: var(--surface); border-radius: 22px; box-shadow: 0 2px 10px rgba(30,35,60,.06); display: grid; gap: 10px; padding: 14px; }
+.palco canvas { width: 100%; aspect-ratio: 1; display: block; touch-action: none; cursor: grab; border-radius: 16px; background: var(--high); }
+.palco canvas:active { cursor: grabbing; }
+.estado { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12.5px; color: var(--muted); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--high); font-weight: 600; }
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.pill.on i { background: #2DC653; }
+.botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+button { font: inherit; font-weight: 700; font-size: 13px; color: var(--brand); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 12px; cursor: pointer; }
+button.forte { color: #fff; background: var(--brand); border-color: var(--brand); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.empurroes { display: grid; grid-template-columns: repeat(3, 44px); gap: 6px; }
+.empurroes button { padding: 0; height: 44px; font-size: 16px; }
+.ajustes { background: var(--surface); border-radius: 22px; padding: 16px; box-shadow: 0 2px 10px rgba(30,35,60,.06); display: grid; gap: 10px; }
+.ajustes h2, .como h2 { font-family: var(--head); font-size: 15px; margin: 0; }
+.aj { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 10px; font-size: 13px; }
+.aj label { font-weight: 600; }
+.aj output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.aj input { grid-column: 1 / -1; width: 100%; accent-color: var(--brand); }
+.como { background: var(--surface); border-radius: 22px; padding: 16px 20px; line-height: 1.6; font-size: 14px; display: grid; gap: 8px; }
+.como ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 80ch; }
+code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radius: 5px; }
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Recipiente com água</h1>
+    <p class="intro">Arraste o recipiente com o dedo ou o mouse e solte, ou use os empurrões. No celular, toque em "Usar o sensor" pra mexer o próprio aparelho. A água fica pra trás quando você acelera, passa do ponto quando para e volta ao repouso aos poucos.</p>
+  </div>
+
+  <div class="topo">
+    <div class="palco">
+      <canvas id="cv" width="720" height="720" aria-label="Recipiente circular com água. Arraste pra mexer."></canvas>
+      <div class="estado">
+        <span class="pill" id="sensor"><i></i><span>Sensor desligado</span></span>
+        <span id="leitura">aceleração 0,0 · inclinação 0°</span>
+      </div>
+      <div class="botoes">
+        <button type="button" class="forte" id="btnSensor">Usar o sensor</button>
+        <button type="button" id="btnGirar">Girar 360°</button>
+        <button type="button" id="btnCor">Cor: laranja do app</button>
+        <button type="button" id="btnIcone">Ícone: ligado</button>
+        <button type="button" id="btnReset">Acalmar</button>
+      </div>
+      <div class="estado">Empurrões:</div>
+      <div class="empurroes" aria-label="Empurrar o recipiente">
+        <button type="button" data-d="-1,-1" aria-label="Diagonal cima-esquerda">↖</button>
+        <button type="button" data-d="0,-1" aria-label="Pra cima">↑</button>
+        <button type="button" data-d="1,-1" aria-label="Diagonal cima-direita">↗</button>
+        <button type="button" data-d="-1,0" aria-label="Pra esquerda">←</button>
+        <button type="button" data-d="0,0" aria-label="Chacoalhar">✳</button>
+        <button type="button" data-d="1,0" aria-label="Pra direita">→</button>
+        <button type="button" data-d="-1,1" aria-label="Diagonal baixo-esquerda">↙</button>
+        <button type="button" data-d="0,1" aria-label="Pra baixo">↓</button>
+        <button type="button" data-d="1,1" aria-label="Diagonal baixo-direita">↘</button>
+      </div>
+    </div>
+
+    <div class="ajustes">
+      <h2>Ajustes da física</h2>
+      <div id="paineis"></div>
+      <button type="button" id="btnPadrao">Voltar ao padrão</button>
+    </div>
+  </div>
+
+  <div class="como">
+    <h2>Como a física funciona</h2>
+    <ol>
+      <li><b>Gravidade aparente.</b> Dentro do recipiente, a água sente a gravidade menos a aceleração do recipiente: <code>G = g − a</code>. Se o recipiente acelera pra direita, G aponta um pouco pra esquerda e a água "fica pra trás". Funciona em qualquer direção (360°), inclusive girando o recipiente.</li>
+      <li><b>Balanço da massa (inércia).</b> A superfície tende a ficar perpendicular a G, mas o ângulo dela é uma mola com amortecimento: tem velocidade, passa do ponto e volta aos poucos (<i>elasticidade</i> e <i>amortecimento</i>).</li>
+      <li><b>Volume constante.</b> A cada quadro, a altura da superfície é recalculada pra que a área da água dentro do círculo continue igual ao <i>nível</i> escolhido. Por isso ela nunca sai do círculo nem "some".</li>
+      <li><b>Ondas.</b> A superfície tem vários pontos ligados por molas (<i>pontos da superfície</i>). Cada ponto é puxado de volta pro lugar, empurra os vizinhos (<i>velocidade das ondas</i>) e perde energia (<i>viscosidade</i>). O giro da massa e os trancos pra cima/baixo dão o empurrão inicial nesses pontos, e a perturbação se espalha.</li>
+      <li><b>Física separada do desenho.</b> A simulação roda em passos fixos de 1/120 s; o desenho só lê o estado e pinta no canvas a cada quadro.</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===================== PARÂMETROS (ajustáveis) ===================== */
+  var PADRAO = {
+    gravidade:   { v: 9.8,  min: 2,    max: 25,  passo: 0.1,  nome: 'Gravidade' },
+    forca:       { v: 1.4,  min: 0,    max: 3,   passo: 0.05, nome: 'Força da aceleração' },
+    elasticidade:{ v: 1.0,  min: 0.3,  max: 3,   passo: 0.05, nome: 'Elasticidade (balanço)' },
+    amortecimento:{ v: 0.12, min: 0.02, max: 0.6, passo: 0.01, nome: 'Amortecimento (balanço)' },
+    viscosidade: { v: 0.035, min: 0.005, max: 0.2, passo: 0.005, nome: 'Viscosidade (ondas)' },
+    ondas:       { v: 0.22, min: 0.02, max: 0.45, passo: 0.01, nome: 'Velocidade das ondas' },
+    pontos:      { v: 48,   min: 12,   max: 120, passo: 1,    nome: 'Pontos da superfície' },
+    nivel:       { v: 0.55, min: 0.1,  max: 0.9, passo: 0.01, nome: 'Nível da água' },
+    sensor:      { v: 1.0,  min: 0.2,  max: 3,   passo: 0.05, nome: 'Sensibilidade do sensor' },
+  };
+  var P = {};
+  function resetarParametros() { for (var k in PADRAO) P[k] = PADRAO[k].v; }
+  resetarParametros();
+
+  /* ===================== FÍSICA (sem desenho) ===================== */
+  // Tudo no referencial do recipiente, em metros "de brinquedo": raio R = 1.
+  var R = 1;
+  var F = {
+    ang: 0, vAng: 0,          // ângulo da normal da superfície ("pra cima" da água) e sua velocidade
+    alturas: [], vel: [],     // ondas: deslocamento de cada ponto ao longo da normal
+    angAnt: 0, vAngAnt: 0,
+    G: { x: 0, y: 9.8 },      // gravidade aparente (referencial do recipiente; y pra baixo)
+  };
+  function prepararPontos() {
+    var n = Math.round(P.pontos);
+    F.alturas = new Array(n).fill(0); F.vel = new Array(n).fill(0);
+  }
+  prepararPontos();
+
+  function embrulhar(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+
+  /** Área do círculo ACIMA de uma reta a distância d do centro (d de −R a R). */
+  function areaAcima(d) { d = Math.max(-R, Math.min(R, d)); return R * R * Math.acos(d / R) - d * Math.sqrt(R * R - d * d); }
+  /** Distância da superfície ao centro, ao longo da normal, pra o volume dar `nivel`. */
+  function distanciaDaSuperficie(nivel) {
+    var alvo = (1 - nivel) * Math.PI * R * R, lo = -R, hi = R;
+    for (var i = 0; i < 40; i++) { var m = (lo + hi) / 2; if (areaAcima(m) > alvo) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+
+  /**
+   * Um passo de simulação.
+   * acel: aceleração do recipiente (m/s², referencial do recipiente, y pra baixo).
+   * gMundo: gravidade já girada pro referencial do recipiente.
+   */
+  function passo(dt, acel, gMundo) {
+    // 1) gravidade aparente: G = g − a·força
+    F.G.x = gMundo.x - acel.x * P.forca;
+    F.G.y = gMundo.y - acel.y * P.forca;
+    var gNorm = Math.hypot(F.G.x, F.G.y) || 1e-6;
+
+    // 2) a normal "pra cima" da água aponta contra G; o ângulo é uma mola amortecida
+    var alvo = Math.atan2(-F.G.y, -F.G.x);         // ângulo de −G
+    var erro = embrulhar(alvo - F.ang);
+    var w0 = 3.2 * Math.sqrt(P.elasticidade * gNorm / 9.8);   // frequência do balanço
+    var acAng = w0 * w0 * erro - 2 * P.amortecimento * w0 * F.vAng;
+    F.vAng += acAng * dt;
+    F.ang = embrulhar(F.ang + F.vAng * dt);
+
+    // 3) ondas: cada ponto é uma mola presa ao repouso, ligada aos vizinhos
+    var n = F.alturas.length, h = F.alturas, v = F.vel;
+    var normal = { x: Math.cos(F.ang), y: Math.sin(F.ang) };
+    var arrancoNormal = (acel.x * normal.x + acel.y * normal.y) * P.forca; // tranco ao longo da normal
+    var k = 18 * gNorm / 9.8, c = P.viscosidade * 60;
+    for (var i = 0; i < n; i++) {
+      var x = (i / (n - 1)) * 2 - 1;               // −1 (uma ponta) … 1 (outra)
+      var a = -k * h[i] - c * v[i];
+      a += -x * acAng * 0.07;                      // o giro da massa sobe um lado e desce o outro
+      a += (x * x - 1 / 3) * arrancoNormal * 0.06;
+      a += (Math.random() - 0.5) * 0.25;            // agitação mínima: a água nunca fica "de vidro"  // tranco pra cima/baixo: centro x bordas
+      v[i] += a * dt;
+    }
+    // propagação: cada ponto puxa os vizinhos (várias passadas = ondas mais rápidas)
+    var s = P.ondas;
+    for (var it = 0; it < 4; it++) {
+      for (var j = 0; j < n; j++) {
+        var esq = j > 0 ? h[j - 1] : h[j], dir = j < n - 1 ? h[j + 1] : h[j];
+        v[j] += s * (esq + dir - 2 * h[j]) * 60 * dt;
+      }
+    }
+    var media = 0;
+    for (var m = 0; m < n; m++) { h[m] += v[m] * dt; media += h[m]; }
+    media /= n;
+    for (var q = 0; q < n; q++) { h[q] -= media; h[q] = Math.max(-0.35, Math.min(0.35, h[q])); } // volume e limite
+  }
+
+  /* ===================== ENTRADA (dedo, empurrões, sensor) ===================== */
+  var E = {
+    pos: { x: 0, y: 0 }, velPos: { x: 0, y: 0 },  // deslocamento do recipiente na tela (em raios)
+    alvoArraste: null, giro: 0, girando: null,
+    sensorLigado: false, sensorG: null, gLento: null,
+    acel: { x: 0, y: 0 }, posAnt: null, velAnt: { x: 0, y: 0 },
+  };
+  // Sem arrastar, o recipiente volta pro meio numa mola (e essa volta também mexe a água)
+  function moverRecipiente(dt) {
+    if (E.alvoArraste) {
+      var ax = (E.alvoArraste.x - E.pos.x) * 400 - E.velPos.x * 30;
+      var ay = (E.alvoArraste.y - E.pos.y) * 400 - E.velPos.y * 30;
+      E.velPos.x += ax * dt; E.velPos.y += ay * dt;
+    } else {
+      E.velPos.x += (-E.pos.x * 60 - E.velPos.x * 14) * dt;
+      E.velPos.y += (-E.pos.y * 60 - E.velPos.y * 14) * dt;
+    }
+    E.pos.x += E.velPos.x * dt; E.pos.y += E.velPos.y * dt;
+  }
+  function aceleracaoDoRecipiente(dt) {
+    // derivada da velocidade (em raios/s²) → m/s² de brinquedo (1 raio ≈ 0,25 m)
+    var ax = (E.velPos.x - E.velAnt.x) / dt, ay = (E.velPos.y - E.velAnt.y) / dt;
+    E.velAnt.x = E.velPos.x; E.velAnt.y = E.velPos.y;
+    var esc = 0.25;
+    var a = { x: ax * esc, y: ay * esc };
+    return a;
+  }
+
+  var cv = document.getElementById('cv');
+  function pontoNoCanvas(ev) {
+    var r = cv.getBoundingClientRect();
+    return { x: ((ev.clientX - r.left) / r.width - 0.5) / 0.32, y: ((ev.clientY - r.top) / r.height - 0.5) / 0.32 };
+  }
+  var pegou = null;
+  cv.addEventListener('pointerdown', function (ev) { cv.setPointerCapture(ev.pointerId); var p = pontoNoCanvas(ev); pegou = { x: p.x - E.pos.x, y: p.y - E.pos.y }; E.alvoArraste = { x: E.pos.x, y: E.pos.y }; });
+  cv.addEventListener('pointermove', function (ev) { if (!pegou) return; var p = pontoNoCanvas(ev); E.alvoArraste = { x: Math.max(-0.5, Math.min(0.5, p.x - pegou.x)), y: Math.max(-0.5, Math.min(0.5, p.y - pegou.y)) }; });
+  function soltar() { pegou = null; E.alvoArraste = null; }
+  cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
+
+  document.querySelectorAll('.empurroes button').forEach(function (b) {
+    b.onclick = function () {
+      var d = b.dataset.d.split(',').map(Number);
+      if (d[0] === 0 && d[1] === 0) { // chacoalhar: vai e volta rápido
+        var lado = 1, vezes = 0;
+        var t = setInterval(function () { E.velPos.x += lado * 6; lado = -lado; if (++vezes > 5) clearInterval(t); }, 90);
+        return;
+      }
+      var len = Math.hypot(d[0], d[1]);
+      // um tranco curto: o recipiente dispara e a mola traz de volta
+      E.velPos.x += d[0] / len * 5.5; E.velPos.y += d[1] / len * 5.5;
+    };
+  });
+
+  // Sensor: accelerationIncludingGravity traz gravidade + movimento (no referencial do aparelho).
+  // Tela: x pra direita, y pra baixo. No Android, em pé, y ≈ +9,8 (a reação do chão).
+  // Ela já é a gravidade APARENTE (gravidade − movimento), invertida: G = −leitura.
+  function aoMover(ev) {
+    var g = ev.accelerationIncludingGravity;
+    if (g && g.x != null) {
+      var sinal = /iPhone|iPad|iPod/.test(navigator.userAgent) ? -1 : 1; // o iOS inverte os eixos
+      E.sensorG = { x: -g.x * sinal, y: g.y * sinal };
+    }
+  }
+  var pill = document.getElementById('sensor');
+  function marcarSensor(ok, texto) { pill.classList.toggle('on', ok); pill.querySelector('span').textContent = texto; }
+  document.getElementById('btnSensor').onclick = function () {
+    if (typeof DeviceMotionEvent === 'undefined') { marcarSensor(false, 'Sem sensor aqui: arraste com o dedo'); return; }
+    var ligar = function () {
+      window.addEventListener('devicemotion', aoMover);
+      E.sensorLigado = true;
+      marcarSensor(true, 'Sensor ligado');
+      setTimeout(function () { if (!E.sensorG) { E.sensorLigado = false; marcarSensor(false, 'O sensor não respondeu: arraste com o dedo'); } }, 1500);
+    };
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+      DeviceMotionEvent.requestPermission().then(function (r) { if (r === 'granted') ligar(); else marcarSensor(false, 'Sensor recusado: arraste com o dedo'); }).catch(function () { marcarSensor(false, 'Sensor indisponível: arraste com o dedo'); });
+    } else ligar();
+  };
+  document.getElementById('btnGirar').onclick = function () { E.girando = { de: E.giro, t0: performance.now() }; };
+  document.getElementById('btnReset').onclick = function () { F.vAng = 0; F.vel.fill(0); F.alturas.fill(0); E.velPos.x = E.velPos.y = 0; };
+
+  /* ===================== DESENHO (só lê o estado) ===================== */
+  var ctx = cv.getContext('2d');
+  var CORES = {
+    laranja: { fundo: '#FC5200', meio: '#FF7A33', topo: '#FFB083', borda: '#FFD3BA' },
+    azul:    { fundo: '#1E5FD0', meio: '#3D86F0', topo: '#8EC0FF', borda: '#CFE4FF' },
+  };
+  var cor = 'laranja', comIcone = true;
+  var HALTER = new Path2D('M20.57,14.86L22,13.43L20.57,12L17,15.57L8.43,7L12,3.43L10.57,2L9.14,3.43L7.71,2L5.57,4.14L4.14,2.71L2.71,4.14L4.14,5.57L2,7.71L3.43,9.14L2,10.57L3.43,12L7,8.43L15.57,17L12,20.57L13.43,22L14.86,20.57L16.29,22L18.43,19.86L19.86,21.29L21.29,19.86L19.86,18.43L22,16.29L20.57,14.86Z');
+
+  function desenhar() {
+    var W = cv.width, raio = W * 0.32;
+    var cx = W / 2 + E.pos.x * raio, cy = W / 2 + E.pos.y * raio;
+    ctx.clearRect(0, 0, W, W);
+
+    // sombra do recipiente no chão
+    ctx.fillStyle = 'rgba(43,45,66,.08)';
+    ctx.beginPath(); ctx.ellipse(W / 2, W * 0.88, raio * 0.8, raio * 0.09, 0, 0, 6.29); ctx.fill();
+
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(E.giro);
+
+    // vidro (fundo)
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath(); ctx.arc(0, 0, raio, 0, 6.29); ctx.fill();
+
+    // ícone "seco"
+    if (comIcone) desenharIcone('rgba(107,112,134,.75)');
+
+    // a água: a superfície (pontos) + o resto do círculo por baixo
+    var d = distanciaDaSuperficie(P.nivel);
+    var n = F.alturas.length;
+    var nx = Math.cos(F.ang), ny = Math.sin(F.ang);   // normal "pra cima" da água
+    var tx = -ny, ty = nx;                             // direção ao longo da superfície
+    var cobre = Math.sqrt(Math.max(0, R * R - d * d)) * 1.25 + 0.15;
+    var c = CORES[cor];
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, raio - 1, 0, 6.29); ctx.clip();
+    var caminho = new Path2D();
+    for (var i = 0; i < n; i++) {
+      var u = ((i / (n - 1)) * 2 - 1) * cobre;
+      var vv = d + F.alturas[i];
+      var px = (u * tx + vv * nx) * raio, py = (u * ty + vv * ny) * raio;
+      if (i === 0) caminho.moveTo(px, py); else caminho.lineTo(px, py);
+    }
+    // fecha por "baixo" (contra a normal), bem longe, e o recorte faz o resto
+    caminho.lineTo((cobre * tx - 3 * nx) * raio, (cobre * ty - 3 * ny) * raio);
+    caminho.lineTo((-cobre * tx - 3 * nx) * raio, (-cobre * ty - 3 * ny) * raio);
+    caminho.closePath();
+
+    // corpo com profundidade: mais claro perto da superfície, mais forte no fundo
+    var sx = d * nx * raio, sy = d * ny * raio;
+    var g = ctx.createLinearGradient(sx, sy, sx - nx * raio * 1.6, sy - ny * raio * 1.6);
+    g.addColorStop(0, c.meio); g.addColorStop(1, c.fundo);
+    ctx.globalAlpha = 0.93; ctx.fillStyle = g; ctx.fill(caminho); ctx.globalAlpha = 1;
+
+    // ícone "molhado" (branco) só dentro da água
+    if (comIcone) { ctx.save(); ctx.clip(caminho); desenharIcone('#FFFFFF'); ctx.restore(); }
+
+    // brilho da superfície: uma faixa clara logo abaixo da linha d'água
+    ctx.save(); ctx.clip(caminho);
+    ctx.lineWidth = raio * 0.05; ctx.strokeStyle = c.topo; ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    for (var j = 0; j < n; j++) {
+      var u2 = ((j / (n - 1)) * 2 - 1) * cobre, v2 = d + F.alturas[j];
+      var qx = (u2 * tx + v2 * nx) * raio, qy = (u2 * ty + v2 * ny) * raio;
+      if (j === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
+    }
+    ctx.stroke(); ctx.restore();
+    ctx.restore(); // fim do recorte
+
+    ctx.restore(); // fim do giro: o reflexo do vidro fica parado em relação à luz
+
+    // borda e reflexo do vidro
+    ctx.lineWidth = raio * 0.035; ctx.strokeStyle = 'rgba(43,45,66,.18)';
+    ctx.beginPath(); ctx.arc(cx, cy, raio, 0, 6.29); ctx.stroke();
+    ctx.lineWidth = raio * 0.05; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.85)';
+    ctx.beginPath(); ctx.arc(cx, cy, raio * 0.86, Math.PI * 1.08, Math.PI * 1.36); ctx.stroke();
+    ctx.lineWidth = raio * 0.025; ctx.strokeStyle = 'rgba(255,255,255,.6)';
+    ctx.beginPath(); ctx.arc(cx, cy, raio * 0.86, Math.PI * 1.42, Math.PI * 1.48); ctx.stroke();
+
+    function desenharIcone(fill) {
+      ctx.save(); var esc = raio * 0.55 / 24; ctx.rotate(-E.giro); ctx.translate(-12 * esc, -12 * esc); ctx.scale(esc, esc);
+      ctx.fillStyle = fill; ctx.fill(HALTER); ctx.restore();
+    }
+  }
+
+  /* ===================== LAÇO: física em passo fixo, desenho por quadro ===================== */
+  var PASSO = 1 / 120, sobra = 0, ultimo = null, leitura = document.getElementById('leitura');
+  function quadro(agora) {
+    var dtQuadro = ultimo === null ? PASSO : Math.min(0.05, (agora - ultimo) / 1000);
+    ultimo = agora; sobra += dtQuadro;
+    if (E.girando) {
+      var t = Math.min(1, (agora - E.girando.t0) / 2600);
+      E.giro = E.girando.de + 2 * Math.PI * (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+      if (t >= 1) { E.giro = E.girando.de; E.girando = null; }
+    }
+    var acelMedia = { x: 0, y: 0 }, passos = 0;
+    while (sobra >= PASSO) {
+      moverRecipiente(PASSO);
+      var a = aceleracaoDoRecipiente(PASSO);
+      // gravidade do mundo (ou a do sensor), girada pro referencial do recipiente
+      var gm = { x: 0, y: P.gravidade };
+      if (E.sensorLigado && E.sensorG) {
+        // a parte lenta (a gravidade de verdade) + o tranco multiplicado pela sensibilidade
+        E.gLento = E.gLento || { x: E.sensorG.x, y: E.sensorG.y };
+        E.gLento.x += (E.sensorG.x - E.gLento.x) * 0.02; E.gLento.y += (E.sensorG.y - E.gLento.y) * 0.02;
+        var esc = P.gravidade / 9.8;
+        gm = { x: (E.gLento.x + (E.sensorG.x - E.gLento.x) * P.sensor) * esc, y: (E.gLento.y + (E.sensorG.y - E.gLento.y) * P.sensor) * esc };
+      }
+      var cs = Math.cos(-E.giro), sn = Math.sin(-E.giro);
+      var gR = { x: gm.x * cs - gm.y * sn, y: gm.x * sn + gm.y * cs };
+      var aR = { x: a.x * cs - a.y * sn, y: a.x * sn + a.y * cs };
+      passo(PASSO, aR, gR);
+      acelMedia.x += a.x; acelMedia.y += a.y; passos++;
+      sobra -= PASSO;
+    }
+    desenhar();
+    if (passos) {
+      var am = Math.hypot(acelMedia.x / passos, acelMedia.y / passos);
+      var inc = embrulhar(F.ang + Math.PI / 2 + E.giro) * 180 / Math.PI;
+      leitura.textContent = 'aceleração ' + am.toFixed(1).replace('.', ',') + ' · inclinação da água ' + Math.round(inc) + '°';
+    }
+    requestAnimationFrame(quadro);
+  }
+  F.ang = -Math.PI / 2; // começa em repouso: normal pra cima
+  requestAnimationFrame(quadro);
+
+  /* ===================== PAINEL DE AJUSTES ===================== */
+  var paineis = document.getElementById('paineis');
+  function montarPainel() {
+    paineis.innerHTML = Object.keys(PADRAO).map(function (k) {
+      var d = PADRAO[k];
+      return '<div class="aj"><label for="p-' + k + '">' + d.nome + '</label><output id="o-' + k + '">' + fmt(P[k]) + '</output>' +
+        '<input id="p-' + k + '" type="range" min="' + d.min + '" max="' + d.max + '" step="' + d.passo + '" value="' + P[k] + '"></div>';
+    }).join('');
+    Object.keys(PADRAO).forEach(function (k) {
+      var el = document.getElementById('p-' + k);
+      el.oninput = function () { P[k] = Number(el.value); document.getElementById('o-' + k).textContent = fmt(P[k]); if (k === 'pontos') prepararPontos(); };
+    });
+  }
+  function fmt(v) { return (Math.round(v * 1000) / 1000).toString().replace('.', ','); }
+  montarPainel();
+  document.getElementById('btnPadrao').onclick = function () { resetarParametros(); prepararPontos(); montarPainel(); };
+  var bc = document.getElementById('btnCor');
+  bc.onclick = function () { cor = cor === 'laranja' ? 'azul' : 'laranja'; bc.textContent = cor === 'laranja' ? 'Cor: laranja do app' : 'Cor: água (azul)'; };
+  var bi = document.getElementById('btnIcone');
+  bi.onclick = function () { comIcone = !comIcone; bi.textContent = comIcone ? 'Ícone: ligado' : 'Ícone: desligado'; };
+})();
+</script>
