@@ -1,0 +1,193 @@
+<title>Legenda e Conquistas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: dois celulares lado a lado (calendário · perfil), com as opções embaixo de cada um. Tema claro, cores do app. */
+:root {
+  --bg: #F9F9FB; --surface: #FFFFFF; --high: #F0F1F5; --fg: #2B2D42; --muted: #6B7086;
+  --line: #E3E5EC; --outline: #B4B8C7; --brand: #FC5200; --flame-in: #FFB08A; --frame: #23252F;
+  --c-blue: #3A86FF; --c-green: #2DC653; --c-teal: #2A9D8F; --c-violet: #7C5CFC; --c-pink: #E5487A;
+  --head: 'Sora', system-ui, sans-serif; --body: 'Manrope', system-ui, sans-serif;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); }
+.wrap { max-width: 1060px; margin: 0 auto; padding: 28px 16px 48px; display: grid; gap: 22px; }
+h1 { font-family: var(--head); font-size: 26px; margin: 0; text-wrap: balance; }
+.intro { color: var(--muted); margin: 6px 0 0; max-width: 62ch; line-height: 1.5; }
+.palco { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+.coluna { display: grid; gap: 12px; justify-items: center; min-width: 0; }
+.rot { font-weight: 700; font-size: 15px; }
+.rot small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.cel { width: 360px; max-width: 100%; border: 8px solid var(--frame); border-radius: 38px; background: var(--bg); padding: 18px 14px 22px; display: grid; gap: 12px; }
+.topo { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+.topo b { font-family: var(--head); color: var(--brand); font-size: 22px; }
+.av { width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.card { background: var(--surface); border-radius: 20px; padding: 14px; box-shadow: 0 2px 10px rgba(30,35,60,.06); }
+.cab { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.cab .mes { flex: 1; text-align: center; font-family: var(--head); font-weight: 600; font-size: 15px; }
+.seta { color: var(--muted); font-size: 16px; }
+.info { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--outline); color: var(--muted); display: grid; place-items: center; font-size: 13px; font-weight: 700; cursor: pointer; background: none; }
+.sem, .grade { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.sem div { font-size: 11px; color: var(--muted); padding-bottom: 4px; }
+.dia { display: grid; justify-items: center; padding: 3px 0; }
+.q { width: 34px; height: 34px; border-radius: 10px; border: 1.5px solid transparent; display: grid; place-items: center; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.q.hoje { border-color: var(--brand); }
+.q.fer { border: 1.5px dashed var(--brand); }
+.q.fac { border: 1.5px dashed var(--outline); }
+.q.esc { background: var(--brand); border-color: var(--brand); color: #fff; }
+.sub { display: flex; gap: 2px; width: 30px; height: 3px; margin-top: 2px; }
+.sub i { flex: 1; border-radius: 2px; }
+.vazio { visibility: hidden; }
+/* legenda */
+.leg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.mini { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid transparent; flex: none; }
+.mini.hoje { border-color: var(--brand); }
+.mini.fer { border: 1.5px dashed var(--brand); }
+.mini.fac { border: 1.5px dashed var(--outline); }
+.mini.esc { background: var(--brand); }
+.minisub { width: 18px; height: 3px; display: flex; gap: 2px; flex: none; }
+.minisub i { flex: 1; border-radius: 2px; }
+.flag { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; font-weight: 600; }
+.box { width: 18px; height: 18px; border: 2px solid var(--outline); border-radius: 4px; }
+.folha { margin-top: 10px; background: var(--high); border-radius: 16px; padding: 12px; display: grid; gap: 10px; }
+.folha b { font-family: var(--head); font-size: 14px; }
+/* perfil */
+.sec { font-size: 12px; letter-spacing: .08em; color: var(--muted); font-weight: 700; padding: 0 4px; }
+.conq { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cq { background: var(--surface); border-radius: 18px; padding: 14px 10px 14px; display: grid; justify-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(30,35,60,.06); }
+.medalha { width: 70px; height: 70px; border-radius: 50%; background: var(--high); display: grid; place-items: end center; overflow: hidden; position: relative; }
+.chama { width: 56px; height: 56px; transform-origin: 50% 100%; transform: scale(var(--s)); animation: nasce 900ms cubic-bezier(.34,1.56,.64,1) both; margin-bottom: 4px; }
+.chama .fora, .chama .dentro { transform-origin: 50% 95%; transform-box: fill-box; }
+.chama .fora { fill: var(--brand); animation: tremula 1.6s ease-in-out infinite; }
+.chama .dentro { fill: var(--flame-in); animation: tremula 1.1s ease-in-out infinite reverse; }
+@keyframes nasce { from { transform: scale(0); } to { transform: scale(var(--s)); } }
+@keyframes tremula {
+  0%, 100% { transform: scaleY(1) skewX(0deg); }
+  30% { transform: scaleY(1.07) skewX(-2.5deg); }
+  60% { transform: scaleY(.96) skewX(2deg); }
+}
+@media (prefers-reduced-motion: reduce) { .chama, .chama .fora, .chama .dentro { animation: none; } }
+.tit { font-weight: 600; font-size: 14.5px; white-space: nowrap; }
+.cap { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.barra { width: 70%; height: 6px; border-radius: 3px; background: var(--high); overflow: hidden; }
+.barra i { display: block; height: 100%; background: var(--brand); border-radius: 3px; }
+.ctrl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; font-size: 13px; color: var(--muted); }
+.ctrl button { font: inherit; font-weight: 700; color: var(--brand); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 14px; cursor: pointer; }
+.ctrl input { accent-color: var(--brand); }
+.notas { background: var(--surface); border-radius: 18px; padding: 16px 18px; max-width: 760px; justify-self: center; line-height: 1.55; font-size: 14px; }
+.notas h2 { font-family: var(--head); font-size: 16px; margin: 0 0 6px; }
+.notas ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+[hidden] { display: none !important; }
+button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Legenda do calendário e conquistas com fogo</h1>
+    <p class="intro">Prévia pra aprovar. À esquerda, duas formas de legenda no calendário. À direita, as conquistas só com o que falta, e o fogo dentro da medalha do tamanho de quanto você já fez. Os números são os do seu print (8 treinos, 4 semanas, 6 tarefas); as medições são de exemplo.</p>
+  </div>
+
+  <div class="palco">
+    <!-- calendário -->
+    <div class="coluna">
+      <div class="rot">Calendário <small id="rotLeg">A · legenda fixa embaixo do mês</small></div>
+      <div class="ctrl">
+        <button type="button" id="optA">A · sempre à vista</button>
+        <button type="button" id="optB">B · no botão ⓘ</button>
+      </div>
+      <div class="cel">
+        <div class="topo"><b>Tarefas</b><div class="av">G</div></div>
+        <div class="card">
+          <div class="cab"><span class="seta">‹</span><span class="mes">Outubro de 2026</span><button type="button" class="info" id="btnInfo" hidden aria-label="O que significa cada marca">i</button><span class="seta">›</span></div>
+          <div class="sem"><div>D</div><div>S</div><div>T</div><div>Q</div><div>Q</div><div>S</div><div>S</div></div>
+          <div class="grade" id="grade"></div>
+          <div class="leg" id="legA">
+            <div class="li"><span class="mini hoje"></span>Hoje</div>
+            <div class="li"><span class="minisub"><i style="background:var(--c-violet)"></i><i style="background:var(--c-teal)"></i></span>Compromisso</div>
+            <div class="li"><span class="mini fer"></span>Feriado</div>
+            <div class="li"><span class="mini fac"></span>Ponto facultativo</div>
+          </div>
+          <div class="folha" id="folhaB" hidden>
+            <b>O que significa cada marca</b>
+            <div class="li"><span class="mini hoje"></span>Contorno laranja: hoje</div>
+            <div class="li"><span class="mini esc"></span>Preenchido: o dia que você tocou</div>
+            <div class="li"><span class="minisub"><i style="background:var(--c-violet)"></i><i style="background:var(--c-teal)"></i></span>Sublinhado: compromissos, na cor do tipo</div>
+            <div class="li"><span class="mini fer"></span>Pontilhado laranja: feriado</div>
+            <div class="li"><span class="mini fac"></span>Pontilhado cinza: ponto facultativo</div>
+          </div>
+          <div class="flag"><span class="box"></span>Mostrar feriados</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- perfil -->
+    <div class="coluna">
+      <div class="rot">Perfil · Conquistas <small>só o que falta; fogo = quanto já foi feito</small></div>
+      <div class="ctrl">
+        <button type="button" id="replay">Ver o fogo nascer de novo</button>
+        <label for="treinos">Treinos: <b id="vt">8</b>/10 <input id="treinos" type="range" min="0" max="9" value="8"></label>
+      </div>
+      <div class="cel">
+        <div class="topo"><b>Perfil</b><span class="seta" style="font-size:20px">✕</span></div>
+        <div class="sec">CONQUISTAS</div>
+        <div class="conq" id="conq"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notas">
+    <h2>O que muda</h2>
+    <ul>
+      <li><b>Legenda:</b> na A ela fica sempre embaixo do mês, em 4 itens (2×2, uma linha cada). Na B, um botão ⓘ ao lado do mês abre a explicação quando você quiser, e a tela fica limpa no resto do tempo.</li>
+      <li><b>Conquistas:</b> só aparece a próxima de cada trilha (as 4 de sempre: treinos, semanas sem falhar, tarefas, medições). A já feita sai da tela.</li>
+      <li><b>Fogo:</b> nasce pequeno e cresce até o tamanho do seu progresso (8 de 10 = fogo quase cheio; 6 de 25 = chama pequena), e fica tremulando. A medalha é cinza porque ainda não é conquista; o laranja é o progresso.</li>
+      <li>Embaixo do título, "8 de 10 · faltam 2" e a barra de 70% da largura, como hoje.</li>
+      <li>No app, o fogo é o mesmo ícone de chama que já existe no Perfil, animado só por tamanho e balanço (o jeito que funciona liso no seu Android).</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function () {
+  // grade de outubro/2026: começa na quinta (dia 1), hoje = 6, feriado 12, facultativo 15 (exemplo)
+  var marcas = { 6: ['--c-violet', '--c-teal', '--c-green'], 14: ['--c-blue'], 17: ['--c-pink'], 22: ['--c-violet'] };
+  var g = document.getElementById('grade');
+  var html = '';
+  for (var i = 0; i < 4; i++) html += '<div class="dia"><div class="q vazio">0</div><div class="sub"></div></div>';
+  for (var d = 1; d <= 31; d++) {
+    var cls = d === 6 ? 'hoje' : d === 12 ? 'fer' : d === 15 ? 'fac' : '';
+    var sub = (marcas[d] || []).map(function (c) { return '<i style="background:var(' + c + ')"></i>'; }).join('');
+    html += '<div class="dia"><div class="q ' + cls + '">' + d + '</div><div class="sub">' + sub + '</div></div>';
+  }
+  g.innerHTML = html;
+
+  var legA = document.getElementById('legA'), folha = document.getElementById('folhaB'), info = document.getElementById('btnInfo'), rot = document.getElementById('rotLeg');
+  document.getElementById('optA').onclick = function () { legA.hidden = false; info.hidden = true; folha.hidden = true; rot.textContent = 'A · legenda fixa embaixo do mês'; };
+  document.getElementById('optB').onclick = function () { legA.hidden = true; info.hidden = false; folha.hidden = true; rot.textContent = 'B · toque no ⓘ pra ver a legenda'; };
+  info.onclick = function () { folha.hidden = !folha.hidden; };
+
+  var FOGO_FORA = 'M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2Z';
+  var FOGO_DENTRO = 'M12 21C9.8 21 8.4 19.5 8.4 17.7C8.4 16 9.5 14.9 10.6 13.9C10.9 15.1 11.6 15.8 12.3 15.8C12.1 14.3 12.6 12.9 13.6 12C13.8 13.6 15.6 14.6 15.6 17.3C15.6 19.4 14.1 21 12 21Z';
+  var trilhas = [
+    { tit: '10 treinos', atual: 8, alvo: 10 },
+    { tit: '3 meses sem falhar', atual: 4, alvo: 13, un: 'semanas' },
+    { tit: '25 tarefas', atual: 6, alvo: 25 },
+    { tit: '10 medições', atual: 4, alvo: 10 },
+  ];
+  function desenhar() {
+    document.getElementById('conq').innerHTML = trilhas.map(function (t) {
+      var p = t.atual / t.alvo;
+      var s = (0.3 + 0.7 * p).toFixed(3); // nunca some: 0% ainda é uma brasinha
+      var falta = t.alvo - t.atual;
+      return '<div class="cq"><div class="medalha"><svg class="chama" viewBox="0 0 24 24" style="--s:' + s + '" aria-hidden="true"><path class="fora" d="' + FOGO_FORA + '"/><path class="dentro" d="' + FOGO_DENTRO + '"/></svg></div>' +
+        '<div class="tit">' + t.tit + '</div>' +
+        '<div class="cap">' + t.atual + ' de ' + t.alvo + (t.un ? ' ' + t.un : '') + ' · faltam ' + falta + '</div>' +
+        '<div class="barra"><i style="width:' + Math.round(p * 100) + '%"></i></div></div>';
+    }).join('');
+  }
+  desenhar();
+  document.getElementById('replay').onclick = desenhar;
+  var r = document.getElementById('treinos');
+  r.oninput = function () { trilhas[0].atual = Number(r.value); document.getElementById('vt').textContent = r.value; desenhar(); };
+})();
+</script>
