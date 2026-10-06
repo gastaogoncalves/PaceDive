@@ -481,6 +481,15 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
   o atual vem aberto). "Ver mais · <ano>" soma o **ano** seguinte inteiro
   (só os meses com algo, com o ano como rótulo), até 3 anos à frente. Um mês
   aberto por vez.
+- **Calendário opção B (2.58.0, escolhida pelo dono em 06/10 na prévia
+  `previas/calendario.html`, mantendo o desenho de sempre)**: a grade virou
+  o MÊS inteiro com ‹ › (antes 2 semanas), com o contorno quadrado de hoje,
+  o sublinhado colorido e o feriado pontilhado; embaixo, o **cartão do dia**
+  (o tocado ou hoje): "Terça, 6 de outubro · N compromissos", feriado e
+  compromissos na ordem da hora, barrinha da cor, relógio + hora · tipo;
+  o que já passou fica apagado (barra cinza); tocar edita. A agenda por mês
+  não filtra mais pelo dia tocado. Dos pontinhos da prévia, NÃO — o dono quis
+  o sublinhado.
 - Nome do perfil: edita tocando nele (topo do Perfil); o campo "Nome de
   exibição" em Ajustes saiu, a pedido do dono.
 

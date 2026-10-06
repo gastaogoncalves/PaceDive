@@ -152,20 +152,17 @@ export function CalendarioScreen() {
       addDays(hoje, -365),
       fimDaAgenda > addDays(hoje, 365) ? fimDaAgenda : addDays(hoje, 365),
     );
-    // Com um dia escolhido na grade, a lista mostra SÓ aquele dia. Sem
-    // escolha, volta a ser a agenda daqui pra frente.
-    // Sem dia escolhido, a agenda vai de hoje até o fim do último ano
-    // aberto: o atual, e os seguintes só pelo "Ver mais" (pedido do dono).
+    // A agenda vai de hoje até o fim do último ano aberto: o atual, e os
+    // seguintes só pelo "Ver mais" (pedido do dono). O dia tocado na grade
+    // aparece no cartão do dia, acima — a agenda não muda.
     const ano = hoje.slice(0, 4);
-    const futuros = diaAberto
-      ? ordenado.filter((e) => e.date === diaAberto)
-      : ordenado.filter((e) => e.date >= hoje && e.date <= fimDaAgenda);
+    const futuros = ordenado.filter((e) => e.date >= hoje && e.date <= fimDaAgenda);
     const passados = ordenado.filter((e) => e.date < hoje).reverse();
     const porData = new Map<string, AppEvent[]>();
     // Os feriados entram entre os compromissos, do mesmo jeito: até o fim do
     // ano, cada um no seu mês. Com um dia escolhido, só o dele.
     for (const f of feriados) {
-      const entra = diaAberto ? f.date === diaAberto : f.date >= hoje && f.date <= fimDaAgenda;
+      const entra = f.date >= hoje && f.date <= fimDaAgenda;
       if (entra) porData.set(f.date, []);
     }
     for (const e of futuros) porData.set(e.date, [...(porData.get(e.date) ?? []), e]);
@@ -178,12 +175,23 @@ export function CalendarioScreen() {
     // (pular um mês faria parecer que ele sumiu). Dos anos seguintes, só os
     // meses que têm alguma coisa.
     const porMes = new Map<string, [string, AppEvent[]][]>();
-    if (!diaAberto) {
-      for (let m = Number(hoje.slice(5, 7)); m <= 12; m++) porMes.set(`${ano}-${String(m).padStart(2, '0')}`, []);
-    }
+    for (let m = Number(hoje.slice(5, 7)); m <= 12; m++) porMes.set(`${ano}-${String(m).padStart(2, '0')}`, []);
     for (const d of datas) porMes.set(d[0].slice(0, 7), [...(porMes.get(d[0].slice(0, 7)) ?? []), d]);
     return { futuros: datas, meses: [...porMes.entries()], passados };
-  }, [events, hoje, diaAberto, feriados, fimDaAgenda]);
+  }, [events, hoje, feriados, fimDaAgenda]);
+
+  // O cartão do dia (opção B da prévia, escolhida pelo dono em 06/10): o dia
+  // tocado na grade, ou hoje. Na ordem do horário; sem hora vem primeiro.
+  const diaDoCartao = diaAberto ?? hoje;
+  const doDia = useMemo(
+    () =>
+      expandir(events, diaDoCartao, diaDoCartao)
+        .filter((e) => e.date === diaDoCartao)
+        .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')),
+    [events, diaDoCartao],
+  );
+  const agoraHHMM = new Date().toTimeString().slice(0, 5);
+  const jaPassou = (e: AppEvent) => diaDoCartao < hoje || (diaDoCartao === hoje && !!e.time && e.time < agoraHHMM);
 
   // As cores de cada dia, pro sublinhado do calendário.
   //
@@ -191,7 +199,7 @@ export function CalendarioScreen() {
   // dizem mais do que um, e duas faixas iguais lado a lado só ocupam espaço.
   const coresPorDia = useMemo(() => {
     const mapa: Record<string, string[]> = {};
-    for (const e of expandir(events, addDays(hoje, -60), addDays(hoje, 120))) {
+    for (const e of expandir(events, addDays(hoje, -400), addDays(hoje, 400))) {
       const cor = corNaTela(e, colors);
       const atual = mapa[e.date] ?? [];
       if (!atual.includes(cor)) mapa[e.date] = [...atual, cor];
@@ -279,13 +287,11 @@ export function CalendarioScreen() {
         )}
         {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
 
-        {/* A grade vem primeiro: a pergunta de quem abre o calendário é "o que
-            tem nos próximos dias", e uma lista corrida não responde isso — ela
-            mostra o que existe, não o que está vazio. Duas semanas porque é o
-            horizonte em que se remarca alguma coisa. */}
+        {/* O mês inteiro em cima, o dia embaixo (opção B, escolhida pelo dono
+            em 06/10). Fica o desenho de sempre: contorno quadrado no dia de
+            hoje, sublinhado com as cores do que há no dia, feriado pontilhado. */}
         <Card>
           <Calendario
-            semanas={2}
             marcados={coresPorDia}
             feriados={diasDeFeriado}
             selecionado={diaAberto}
@@ -315,18 +321,76 @@ export function CalendarioScreen() {
           )}
         </Card>
 
+        <Card>
+          <View style={styles.cabecalhoDoDia}>
+            <Txt variant="subheading" style={styles.flex} numberOfLines={1}>
+              {(() => {
+                const t = longDate(diaDoCartao);
+                return t.charAt(0).toUpperCase() + t.slice(1);
+              })()}
+            </Txt>
+            <Txt variant="caption" color={colors.onSurfaceMuted}>
+              {doDia.length === 0
+                ? 'Nada marcado'
+                : `${doDia.length} ${doDia.length === 1 ? 'compromisso' : 'compromissos'}`}
+            </Txt>
+          </View>
+          {(() => {
+            const feriado = feriadoDoDia.get(diaDoCartao);
+            return (
+              feriado && (
+                <View style={styles.itemDoDia}>
+                  <View
+                    style={[styles.barraDoDia, { backgroundColor: feriado.tipo === 'facultativo' ? colors.outline : colors.primary }]}
+                  />
+                  <View style={styles.texts}>
+                    <Txt variant="bodyMedium" numberOfLines={1}>
+                      {feriado.nome}
+                    </Txt>
+                    <Txt variant="caption" color={colors.onSurfaceMuted}>
+                      {TIPO_DE_FERIADO_LABEL[feriado.tipo]}
+                    </Txt>
+                  </View>
+                </View>
+              )
+            );
+          })()}
+          {doDia.map((e) => {
+            const passou = jaPassou(e);
+            return (
+              <Pressable
+                key={`${e.id}-${e.date}`}
+                onPress={() => setEditando(events.find((x) => x.id === e.id) ?? e)}
+                accessibilityRole="button"
+                accessibilityLabel={`Editar ${e.title}`}
+                style={({ pressed }) => [styles.itemDoDia, pressed && { backgroundColor: colors.surfaceHigh }]}
+              >
+                {/* Já passou: apagado (a cor some junto). */}
+                <View style={[styles.barraDoDia, { backgroundColor: passou ? colors.outlineVariant : corNaTela(e, colors) }]} />
+                <View style={styles.texts}>
+                  <Txt variant="bodyMedium" color={passou ? colors.onSurfaceMuted : colors.onSurface} numberOfLines={1}>
+                    {e.title}
+                  </Txt>
+                  <View style={styles.horaDoDia}>
+                    <Ionicons name="time-outline" size={13} color={colors.onSurfaceMuted} />
+                    <Txt variant="caption" color={colors.onSurfaceMuted} numberOfLines={1}>
+                      {e.time ?? 'Dia todo'} · {EVENT_LABEL[e.type] ?? e.type}
+                    </Txt>
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })}
+        </Card>
+
         <Button label="Novo compromisso" icon="add" full onPress={() => setCriando(true)} />
 
         {futuros.length === 0 ? (
           <Card>
             <EmptyState
               icon="calendar-clear-outline"
-              title={diaAberto ? 'Dia livre' : 'Agenda livre'}
-              body={
-                diaAberto
-                  ? `Nada marcado em ${humanDate(diaAberto)}.`
-                  : 'Nenhum compromisso daqui pra frente.'
-              }
+              title="Agenda livre"
+              body="Nenhum compromisso daqui pra frente."
               actionLabel="Marcar algo"
               onAction={() => setCriando(true)}
             />
@@ -342,7 +406,7 @@ export function CalendarioScreen() {
               // rótulo com o ano antes do primeiro mês dele.
               const anoDoMes = Number(mes.slice(0, 4));
               const comecaAno =
-                !diaAberto && anoDoMes > anoAtual && (indice === 0 || meses[indice - 1][0].slice(0, 4) !== mes.slice(0, 4));
+                anoDoMes > anoAtual && (indice === 0 || meses[indice - 1][0].slice(0, 4) !== mes.slice(0, 4));
               const nEventos = dias.reduce((n, [, itens]) => n + itens.length, 0);
               const nFeriados = dias.filter(([data]) => feriadoDoDia.has(data)).length;
               const resumo = [
@@ -479,8 +543,7 @@ export function CalendarioScreen() {
 
             {/* Ano aberto pelo "Ver mais" sem nada marcado: diz, em vez de
                 o toque parecer não ter feito nada. */}
-            {!diaAberto &&
-              Array.from({ length: qtdAnos - 1 }, (_, i) => anoAtual + 1 + i)
+            {Array.from({ length: qtdAnos - 1 }, (_, i) => anoAtual + 1 + i)
                 .filter((a) => !meses.some(([m]) => m.startsWith(String(a))))
                 .map((a) => (
                   <View key={a}>
@@ -493,7 +556,7 @@ export function CalendarioScreen() {
                   </View>
                 ))}
 
-            {!diaAberto && qtdAnos < 4 && (
+            {qtdAnos < 4 && (
               <Pressable onPress={verMais} accessibilityRole="button" style={styles.verMais}>
                 <Txt variant="bodyMedium" color={colors.primaryText}>
                   Ver mais · {ultimoAno + 1}
@@ -884,6 +947,10 @@ function EventSheet({
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   flex: { flex: 1 },
+  cabecalhoDoDia: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
+  itemDoDia: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.md, paddingVertical: spacing.sm, minHeight: touch.min, borderRadius: radius.sm },
+  barraDoDia: { width: 3, borderRadius: 2 },
+  horaDoDia: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   group: { gap: spacing.sm },
   // Mesmas medidas da legenda de categorias do Gráfico (LinhaLegenda).
   linhaMes: {
