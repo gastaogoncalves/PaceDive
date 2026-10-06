@@ -101,12 +101,12 @@ code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radi
   // Unidades da simulação: pixels do recipiente (raio 160) e passos de física.
   var PADRAO = {
     gravidade:    { v: 0.18, min: 0.04, max: 0.5,  passo: 0.01,  nome: 'Gravidade' },
-    forca:        { v: 1.0,  min: 0,    max: 3,    passo: 0.05,  nome: 'Força da aceleração' },
-    viscosidade:  { v: 0.6,  min: 0.05, max: 1.5,  passo: 0.05,  nome: 'Viscosidade' },
+    forca:        { v: 0.45,  min: 0,    max: 3,    passo: 0.05,  nome: 'Força da aceleração' },
+    viscosidade:  { v: 1.3,  min: 0.05, max: 2.5,  passo: 0.05,  nome: 'Viscosidade' },
     rigidez:      { v: 0.6,  min: 0.15, max: 1.5,  passo: 0.05,  nome: 'Rigidez (pressão)' },
     pertinho:     { v: 2.5,  min: 0.5,  max: 5,    passo: 0.1,   nome: 'Pressão de perto (gotas)' },
     coesao:       { v: 2.4,  min: 1.6,  max: 3.2,  passo: 0.05,  nome: 'Densidade de repouso (coesão)' },
-    gotas:        { v: 10,   min: 8,    max: 14,   passo: 1,     nome: 'Tamanho das gotinhas (px)' },
+    gotas:        { v: 13,   min: 8,    max: 18,   passo: 1,     nome: 'Tamanho das gotinhas (px)' },
     nivel:        { v: 0.55, min: 0.15, max: 0.85, passo: 0.01,  nome: 'Nível da água' },
     sensor:       { v: 1.0,  min: 0.2,  max: 3,    passo: 0.05,  nome: 'Sensibilidade do sensor' },
   };
@@ -118,6 +118,7 @@ code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radi
      Relaxação de densidade dupla (Clavet, Beaudoin e Poulin, 2005), no
      referencial do recipiente (círculo de raio R, centro na origem, y pra baixo). */
   var R = 160;
+  var VEL_MAX = 4;          // px por passo: acima disso a gotinha é freada
   var F = { pts: [], h: 22 };
   function encher() {
     var s = P.gotas, pts = [];
@@ -198,7 +199,10 @@ code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radi
       if (d > lim) { p.x *= lim / d; p.y *= lim / d; }
       p.vx = p.x - p.px; p.vy = p.y - p.py;
       if (d > lim - 0.5) { p.vx *= 0.985; p.vy *= 0.985; }
-      p.rapidez += (Math.hypot(p.vx, p.vy) - p.rapidez) * 0.2;
+      // limite de velocidade: nenhuma gotinha "explode" pra longe da água
+      var vel = Math.hypot(p.vx, p.vy);
+      if (vel > VEL_MAX) { p.vx *= VEL_MAX / vel; p.vy *= VEL_MAX / vel; vel = VEL_MAX; }
+      p.rapidez += (vel - p.rapidez) * 0.2;
     }
   }
 
@@ -211,8 +215,8 @@ code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radi
   // Sem arrastar, o recipiente volta pro meio numa mola (essa volta também mexe a água)
   function moverRecipiente(dt) {
     var ax, ay;
-    if (E.alvoArraste) { ax = (E.alvoArraste.x - E.pos.x) * 900 - E.velPos.x * 45; ay = (E.alvoArraste.y - E.pos.y) * 900 - E.velPos.y * 45; }
-    else { ax = -E.pos.x * 70 - E.velPos.x * 15; ay = -E.pos.y * 70 - E.velPos.y * 15; }
+    if (E.alvoArraste) { ax = (E.alvoArraste.x - E.pos.x) * 260 - E.velPos.x * 32; ay = (E.alvoArraste.y - E.pos.y) * 260 - E.velPos.y * 32; }
+    else { ax = -E.pos.x * 45 - E.velPos.x * 13; ay = -E.pos.y * 45 - E.velPos.y * 13; }
     E.velPos.x += ax * dt; E.velPos.y += ay * dt;
     E.pos.x += E.velPos.x * dt; E.pos.y += E.velPos.y * dt;
   }
@@ -234,9 +238,9 @@ code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radi
   document.querySelectorAll('.empurroes button').forEach(function (b) {
     b.onclick = function () {
       var d = b.dataset.d.split(',').map(Number);
-      if (d[0] === 0 && d[1] === 0) { var lado = 1, vezes = 0; var t = setInterval(function () { E.velPos.x += lado * 300; lado = -lado; if (++vezes > 5) clearInterval(t); }, 110); return; }
+      if (d[0] === 0 && d[1] === 0) { var lado = 1, vezes = 0; var t = setInterval(function () { E.velPos.x += lado * 220; lado = -lado; if (++vezes > 5) clearInterval(t); }, 110); return; }
       var len = Math.hypot(d[0], d[1]);
-      E.velPos.x += d[0] / len * 360; E.velPos.y += d[1] / len * 360;
+      E.velPos.x += d[0] / len * 260; E.velPos.y += d[1] / len * 260;
     };
   });
 
@@ -412,10 +416,18 @@ code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radi
         E.gLento = E.gLento || { x: E.sensorG.x, y: E.sensorG.y };
         E.gLento.x += (E.sensorG.x - E.gLento.x) * 0.02; E.gLento.y += (E.sensorG.y - E.gLento.y) * 0.02;
         var e2 = P.gravidade / 9.8;
-        gx = (E.gLento.x + (E.sensorG.x - E.gLento.x) * P.sensor) * e2; gy = (E.gLento.y + (E.sensorG.y - E.gLento.y) * P.sensor) * e2;
+        var tx2 = (E.sensorG.x - E.gLento.x) * P.sensor, ty2 = (E.sensorG.y - E.gLento.y) * P.sensor, tm = Math.hypot(tx2, ty2), tmax = 9.8 * 0.6;
+        if (tm > tmax) { tx2 *= tmax / tm; ty2 *= tmax / tm; }
+        gx = (E.gLento.x + tx2) * e2; gy = (E.gLento.y + ty2) * e2;
       }
       // G = g − a, girado pro referencial do recipiente
-      var Gx = gx - ax * k, Gy = gy - ay * k;
+      // tranco suavizado (média móvel) e limitado: o dedo pode dar trancos
+      // enormes num único quadro, e era isso que espalhava as gotinhas
+      E.aSuave = E.aSuave || { x: 0, y: 0 };
+      E.aSuave.x += (ax * k - E.aSuave.x) * 0.15; E.aSuave.y += (ay * k - E.aSuave.y) * 0.15;
+      var am2 = Math.hypot(E.aSuave.x, E.aSuave.y), teto = P.gravidade * 0.6;
+      var fx = am2 > teto ? E.aSuave.x * teto / am2 : E.aSuave.x, fy = am2 > teto ? E.aSuave.y * teto / am2 : E.aSuave.y;
+      var Gx = gx - fx, Gy = gy - fy;
       var cs = Math.cos(-E.giro), sn = Math.sin(-E.giro);
       var rx = Gx * cs - Gy * sn, ry = Gx * sn + Gy * cs;
       passo(rx, ry);
