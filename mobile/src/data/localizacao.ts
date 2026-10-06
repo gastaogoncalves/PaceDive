@@ -3,7 +3,7 @@ import { PermissionsAndroid, Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import { apagar, chave, gravar, ler } from './cofre';
 import { dialogo } from '../components/Dialogo';
-import { lerPosicao, type EventoDeLugar, type Posicao, type Vigia } from '../lib/lugares';
+import { chegouComCerteza, lerPosicao, type EventoDeLugar, type Posicao, type Vigia } from '../lib/lugares';
 import { juntarPonto, simplificar, type PontoNoTempo } from '../lib/trajeto';
 
 // A localização do celular pro Contador: saber onde você está (pra salvar um
@@ -18,6 +18,9 @@ import { juntarPonto, simplificar, type PontoNoTempo } from '../lib/trajeto';
 // carrega depois de conferir — no APK antigo tudo vira "indisponível".
 
 const TAREFA = 'pacedive-vigia-de-chegada';
+// A cerca do próprio Android em volta do destino: um 2º jeito de ver a
+// chegada, que funciona mesmo parado e com o app dormindo (dono, 06/10).
+const CERCA = 'pacedive-cerca-de-chegada';
 const CHAVE_VIGIA = chave('vigia');
 const CHAVE_EVENTOS = chave('vigiaEventos');
 const CHAVE_QUASE = chave('vigiaQuase');
@@ -122,6 +125,10 @@ async function registrar(posicoes: Posicao[]): Promise<boolean> {
     const dentro = lidos.find((e) => e.tipo === 'chegada');
     if (!dentro) {
       quase = null;
+    } else if (vigia.destino && chegouComCerteza(p, vigia.destino)) {
+      // Bem no meio do destino e com GPS bom: não precisa da 2ª leitura.
+      eventos.push({ ...dentro, em: quase ?? dentro.em });
+      chegou = true;
     } else if (quase === null) {
       quase = dentro.em;
     } else {
@@ -133,6 +140,36 @@ async function registrar(posicoes: Posicao[]): Promise<boolean> {
   await gravar(CHAVE_EVENTOS, JSON.stringify(eventos)).catch(() => {});
   ouvintes.forEach((f) => f());
   return chegou;
+}
+
+/** A cerca do Android viu você entrar no destino. */
+async function registrarCerca(): Promise<boolean> {
+  const bruto = await ler(CHAVE_VIGIA).catch(() => null);
+  if (!bruto) return true;
+  const vigia = JSON.parse(bruto) as Vigia;
+  if (!vigia.destino) return false;
+  // Ao ligar, a cerca avisa "já está dentro" se você já estiver lá: no
+  // primeiro minuto isso não é chegada.
+  if (Date.now() - (vigia.desde ?? 0) < 60_000) return false;
+  const eventos = await lerEventos();
+  if (eventos.some((e) => e.tipo === 'chegada')) return true;
+  // A hora: a da 1ª leitura do GPS já dentro, se houve; senão, agora.
+  const quase = Number((await ler(CHAVE_QUASE).catch(() => null)) ?? 0) || null;
+  eventos.push({ tipo: 'chegada', nome: vigia.destino.nome, em: quase ?? Date.now() });
+  await gravar(CHAVE_EVENTOS, JSON.stringify(eventos)).catch(() => {});
+  ouvintes.forEach((f) => f());
+  return true;
+}
+
+async function pararRastreio(): Promise<void> {
+  if (!temLocalizacao || !temTarefas) return;
+  const loc = L();
+  if (await loc.hasStartedLocationUpdatesAsync(TAREFA).catch(() => false)) {
+    await loc.stopLocationUpdatesAsync(TAREFA).catch(() => {});
+  }
+  if (await loc.hasStartedGeofencingAsync(CERCA).catch(() => false)) {
+    await loc.stopGeofencingAsync(CERCA).catch(() => {});
+  }
 }
 
 const paraPosicao = (l: { coords: { latitude: number; longitude: number; accuracy: number | null }; timestamp: number }): Posicao => ({
@@ -154,7 +191,13 @@ export function definirTarefaDeChegada(): void {
       if (error || !data) return;
       const { locations } = data as { locations: Parameters<typeof paraPosicao>[0][] };
       const chegou = await registrar(locations.map(paraPosicao));
-      if (chegou) await L().stopLocationUpdatesAsync(TAREFA).catch(() => {});
+      if (chegou) await pararRastreio();
+    });
+    T().defineTask(CERCA, async ({ data, error }) => {
+      if (error || !data) return;
+      const { eventType } = data as { eventType: number };
+      if (eventType !== L().GeofencingEventType.Enter) return;
+      if (await registrarCerca()) await pararRastreio();
     });
   } catch {
     // sem a peça, sem vigia — o Contador continua manual
@@ -204,7 +247,7 @@ let seguindo: { remove: () => void } | null = null;
  */
 export async function comecarVigia(v: Vigia): Promise<Permissao> {
   if (!temLocalizacao) return 'indisponivel';
-  await gravar(CHAVE_VIGIA, JSON.stringify(v));
+  await gravar(CHAVE_VIGIA, JSON.stringify({ ...v, desde: Date.now() }));
   await limparEventos();
   await limparTrajeto();
   const permissao = await pedirPermissao(true);
@@ -218,10 +261,12 @@ export async function comecarVigia(v: Vigia): Promise<Permissao> {
     if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
       await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => null);
     }
+    // Sem distância mínima: parado no destino o celular continua mandando
+    // posição (com 15 m, quem chegava e ficava parado nunca era confirmado).
     await loc.startLocationUpdatesAsync(TAREFA, {
       accuracy: loc.Accuracy.High,
-      distanceInterval: 15,
-      timeInterval: 5000,
+      distanceInterval: 0,
+      timeInterval: 8000,
       pausesUpdatesAutomatically: false,
       foregroundService: {
         notificationTitle: 'PaceDive medindo o trajeto',
@@ -230,12 +275,26 @@ export async function comecarVigia(v: Vigia): Promise<Permissao> {
           : 'Gravando o caminho pro mapa da rota.',
       },
     });
+    if (v.destino) {
+      await loc
+        .startGeofencingAsync(CERCA, [
+          {
+            identifier: 'destino',
+            latitude: v.destino.lat,
+            longitude: v.destino.lng,
+            radius: Math.max(v.destino.raio, 100),
+            notifyOnEnter: true,
+            notifyOnExit: false,
+          },
+        ])
+        .catch(() => {});
+    }
     return 'ok';
   }
 
   seguindo?.remove();
   seguindo = await loc.watchPositionAsync(
-    { accuracy: loc.Accuracy.High, distanceInterval: 15, timeInterval: 5000 },
+    { accuracy: loc.Accuracy.High, distanceInterval: 0, timeInterval: 8000 },
     (l) => {
       registrar([paraPosicao(l)]).then((chegou) => {
         if (chegou) seguindo?.remove();
@@ -276,10 +335,5 @@ export async function pararVigia(): Promise<void> {
   seguindo?.remove();
   seguindo = null;
   await apagar(CHAVE_VIGIA).catch(() => {});
-  if (temLocalizacao && temTarefas) {
-    const loc = L();
-    if (await loc.hasStartedLocationUpdatesAsync(TAREFA).catch(() => false)) {
-      await loc.stopLocationUpdatesAsync(TAREFA).catch(() => {});
-    }
-  }
+  await pararRastreio();
 }

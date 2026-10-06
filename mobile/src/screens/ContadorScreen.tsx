@@ -21,9 +21,9 @@ import {
 } from '../components';
 import { useResource } from '../data/useResource';
 import { buscarEndereco, createTiming, criarLugar, deleteTiming, getLugares, getTimings, updateTiming, type EnderecoAchado } from '../data/api';
-import { comecarVigia, localizacaoExiste, pararVigia } from '../data/localizacao';
+import { comecarVigia, lerTrajeto, localizacaoExiste, pararVigia } from '../data/localizacao';
 import { comTrajeto, encerrarGps, montarMedicao, quandoOGpsMudarAMedicao } from '../data/medicaoAutomatica';
-import { destinos as juntarDestinos, lugarPorNome, setorDoNome, type Destino, type Lugar } from '../lib/lugares';
+import { destinos as juntarDestinos, distanciaMetros, lugarPorNome, setorDoNome, type Destino, type Lugar } from '../lib/lugares';
 import { guardarCronometro, lerCronometro } from '../data/cronometroSalvo';
 import {
   MEIOS,
@@ -258,8 +258,10 @@ export function ContadorScreen() {
 
     // O GPS para agora (o caminho termina aqui), mas o que ele gravou fica
     // até a medição estar salva.
+    const alvo = vigiando ? lugarPorNome(lugares, vigiando) ?? null : null;
     setVigiando(null);
     pararVigia().catch(() => {});
+    if (alvo) explicarPorQueNaoParou(alvo);
     const fim = Date.now();
     const medicao = montarMedicao({ ...parado, rotulo }, fim);
     if (!medicao) {
@@ -281,6 +283,22 @@ export function ContadorScreen() {
       setErroAoSalvar(e instanceof Error ? e.message : 'Não consegui salvar. Tente de novo.');
     } finally {
       setSalvando(false);
+    }
+  }
+
+  // Parou na mão uma medição que devia parar sozinha: diz o porquê, em vez
+  // de deixar a pessoa sem saber (dono, 06/10: "não parou quando cheguei").
+  async function explicarPorQueNaoParou(alvo: Lugar) {
+    const caminho = await lerTrajeto();
+    const ultimo = caminho[caminho.length - 1];
+    if (!ultimo) {
+      avisar('O celular não mandou a localização durante a medição · deixe a bateria do PaceDive "Sem restrições"');
+      return;
+    }
+    const m = Math.round(distanciaMetros(ultimo, alvo));
+    // Longe demais: parou antes de propósito, não é defeito.
+    if (m > alvo.raio && m <= 800) {
+      avisar(`Você parou a ${m} m do ponto salvo de ${alvo.nome} · acerte o ponto em Seus lugares`);
     }
   }
 

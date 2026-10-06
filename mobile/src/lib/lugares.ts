@@ -53,6 +53,16 @@ export function chegou(pos: Posicao, lugar: Lugar): boolean {
   return distanciaMetros(pos, lugar) <= lugar.raio + folga;
 }
 
+/**
+ * Chegou SEM dúvida: o círculo de erro inteiro da leitura cabe no raio. Aí
+ * uma leitura basta — a segunda pode nunca vir (parado no destino o celular
+ * quase não manda posição nova; dono, 06/10: "não parou quando cheguei").
+ */
+export function chegouComCerteza(pos: Posicao, lugar: Lugar): boolean {
+  if (pos.precisao == null || pos.precisao > 50) return false;
+  return distanciaMetros(pos, lugar) + pos.precisao <= lugar.raio;
+}
+
 const chave = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
 /** O lugar salvo com esse nome (sem diferenciar maiúscula/espaço). */
@@ -157,6 +167,8 @@ export interface Vigia {
   destino: Lugar | null;
   /** Pontos do meio do caminho (ex.: Estação) — marcados sozinhos ao passar. */
   pontos: Lugar[];
+  /** Quando a vigia começou (ms): a cerca do Android avisa "já está dentro" ao ligar. */
+  desde?: number;
 }
 
 export type EventoDeLugar = { tipo: 'ponto'; nome: string; em: number } | { tipo: 'chegada'; nome: string; em: number };

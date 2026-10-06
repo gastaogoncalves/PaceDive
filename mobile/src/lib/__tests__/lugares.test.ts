@@ -1,7 +1,7 @@
 // Lugares do Contador: distância, chegada pelo GPS, eventos aplicados ao
 // cronômetro (mesmo com o app fechado) e rotas de ida e volta.
 
-import { agruparPorSetor, chegou, destinos, enderecoCombina, distanciaMetros, ehIda, filtrarLugares, lerPosicao, macroRotas, setorDe, type Lugar } from '../lugares';
+import { agruparPorSetor, chegou, chegouComCerteza, destinos, enderecoCombina, distanciaMetros, ehIda, filtrarLugares, lerPosicao, macroRotas, setorDe, type Lugar } from '../lugares';
 import { aplicarEventos, decorrido, iniciar, type Registro } from '../contador';
 
 let falhas = 0;
@@ -159,6 +159,15 @@ igual(setorDe({ nome: 'Fatec Mogi', setor: 'Trabalho' }), 'Trabalho', 'setor esc
   igual(fatec.origens[0].melhor, 2000000, 'melhor em ms');
   igual(fatec.origens[0].meio, 'trem', 'meio mais usado');
   igual(fatec.origens[0].rotaId, 'casa|fatec mogi', 'abre a rota do par');
+}
+
+// Chegada com certeza: uma leitura basta (parado no destino não vem outra).
+{
+  const fatec = { id: 1, nome: 'Fatec', lat: -23.5163, lng: -46.1893, raio: 150 };
+  igual(chegouComCerteza({ lat: -23.5163, lng: -46.1893, precisao: 12, em: 0 }, fatec), true, 'no meio do lugar, GPS bom: chegou com certeza');
+  igual(chegouComCerteza({ lat: -23.5175, lng: -46.1893, precisao: 30, em: 0 }, fatec), false, 'na borda (133 m + 30 de erro): espera a 2ª leitura');
+  igual(chegouComCerteza({ lat: -23.5163, lng: -46.1893, precisao: 80, em: 0 }, fatec), false, 'GPS impreciso não decide sozinho');
+  igual(chegouComCerteza({ lat: -23.5163, lng: -46.1893, precisao: null, em: 0 }, fatec), false, 'sem precisão não decide sozinho');
 }
 
 console.log(falhas === 0 ? '\nTODOS OS TESTES PASSARAM' : `\n${falhas} FALHA(S)`);

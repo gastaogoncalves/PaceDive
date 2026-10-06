@@ -414,6 +414,17 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   `setorDe` deduz o setor pelo tipo do nome (Fatec/Etec/escola → Faculdade,
   Shopping/mercado → Compras, estação/terminal → Estação, hospital → Saúde,
   academias) quando o lugar não tem setor escolhido.
+- **2.57.0 (dono, 06/10: "não parou quando cheguei")**: o pedido de
+  posição tinha `distanceInterval: 15` — parado no destino o celular não
+  mandava a 2ª leitura que a 2.53.0 passou a exigir, e a medição nunca
+  fechava. Agora `distanceInterval: 0` / 8 s; `chegouComCerteza` (círculo
+  de erro inteiro dentro do raio, precisão ≤ 50 m) fecha com UMA leitura; e
+  uma **cerca do Android** (`startGeofencingAsync`, tarefa
+  `pacedive-cerca-de-chegada`, raio ≥ 100 m, só com "o tempo todo") é um 2º
+  caminho — entrada no 1º minuto da vigia é ignorada (`Vigia.desde`).
+  Parar na mão uma medição vigiada explica (`explicarPorQueNaoParou`): sem
+  nenhum ponto de GPS → bateria "Sem restrições"; parou a ≤ 800 m fora do
+  raio → "acerte o ponto em Seus lugares".
 - **Destinos (2.54.0, pedido do dono: "colocar destino… clicar e ver quanto
   tempo demora de cada lugar")**: "Suas rotas" (por par de setores) saiu do
   Contador. No lugar, **Destinos** (`destinos()` em `lib/lugares.ts`, teste
