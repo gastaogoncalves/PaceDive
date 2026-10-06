@@ -2,6 +2,7 @@ import React, { PropsWithChildren } from 'react';
 import { StyleSheet, View, ViewStyle } from 'react-native';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
+import { SOMBRA_CARTAO } from '../theme/sombra';
 
 interface Props {
   style?: ViewStyle;
@@ -50,14 +51,8 @@ export function Card({
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.xl, overflow: 'hidden' },
-  sombra: {
-    // Baixa e difusa: a sombra tem que dizer "isto está um degrau acima", não
-    // desenhar uma caixa. Android usa `elevation`, iOS os quatro de baixo.
-    elevation: 2,
-    shadowColor: '#0B1020',
-    shadowOpacity: 0.07,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 2 },
-  },
+  // Baixa e difusa: diz "isto está um degrau acima", sem desenhar uma caixa
+  // (theme/sombra.ts: sem o contorno cinza que a `elevation` fazia no canto).
+  sombra: SOMBRA_CARTAO,
   padded: { padding: spacing.lg },
 });

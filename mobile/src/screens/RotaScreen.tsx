@@ -12,6 +12,7 @@ import { ehIda, lugarPorNome, macroRotas, type Lugar, type Sentido } from '../li
 import type { Ponto } from '../lib/trajeto';
 import { SAIDA, SEM_SOMBRA_CINZA } from '../lib/movimento';
 import { radius, spacing, useCores } from '../theme';
+import { SOMBRA_CARTAO } from '../theme/sombra';
 import type { Paleta } from '../theme/paletas';
 import type { RootStackParamList } from '../navigation/types';
 
@@ -357,7 +358,7 @@ function BlocoSentido({ titulo, sentido, colors }: { titulo: string; sentido: Se
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
-    bloco: { position: 'absolute', backgroundColor: colors.surfaceContainer, borderRadius: radius.xl, elevation: 2 },
+    bloco: { position: 'absolute', backgroundColor: colors.surfaceContainer, borderRadius: radius.xl, ...SOMBRA_CARTAO },
     cabecalho: { position: 'absolute', padding: spacing.lg, gap: spacing.lg, elevation: 3 },
     topo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     voltar: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginLeft: -spacing.sm },

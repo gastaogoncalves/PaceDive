@@ -4,6 +4,7 @@ import { Txt } from './Txt';
 import { radius, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { MOLA_SUAVE } from '../lib/movimento';
+import { SOMBRA_BAIXA } from '../theme/sombra';
 
 // Controle segmentado: um fundo claro que DESLIZA até a opção tocada
 // (440 ms, mola suave). Aprovado na prévia do dono (filtros de Tarefas).
@@ -83,11 +84,7 @@ const criarEstilos = (colors: Paleta) =>
       left: PADDING,
       borderRadius: radius.md - PADDING,
       backgroundColor: colors.surfaceContainer,
-      elevation: 1,
-      shadowColor: colors.scrimForte,
-      shadowOpacity: 0.12,
-      shadowRadius: 3,
-      shadowOffset: { width: 0, height: 1 },
+      ...SOMBRA_BAIXA,
     },
     opcao: { flex: 1, minHeight: touch.dense, alignItems: 'center', justifyContent: 'center' },
   });

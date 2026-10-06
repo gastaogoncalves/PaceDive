@@ -740,6 +740,13 @@ que tinham sido tiradas. `useReduzirMovimento` devolve sempre false.
   `sombraCinza.test` barra `LayoutAnimation` solto) e todo `Animated.View`
   que anima `opacity` com cartões dentro leva `{...SEM_SOMBRA_CINZA}`. Quem
   tem sombra e some sozinho (o aviso) fica sem `elevation`.
+  **2.60.1 (dono, 07/10: "faixa cinza no canto dos quadrados", Perfil e
+  Tarefas)**: a `elevation` do Android desenhava um contorno cinza no canto
+  arredondado. Cartão, Segmentado, botões do mapa e o bloco da RotaScreen
+  usam `boxShadow` (`theme/sombra.ts`: `SOMBRA_CARTAO`, `SOMBRA_BAIXA`;
+  arquitetura nova do RN) — sombra macia só por fora. Não voltar a pôr
+  `elevation` em cartão (só onde ela serve pra empilhar: aviso, gota,
+  gaveta, transição de tema).
 
 ## Sem internet (2.44.0, pedido do dono: "abri sem internet e nada rodou")
 

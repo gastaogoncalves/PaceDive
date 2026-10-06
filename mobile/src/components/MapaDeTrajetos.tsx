@@ -8,6 +8,7 @@ import { doToque, enquadrar, mapaDeCalor, metrosPorPixel, naTela, tilesDaVista, 
 import type { Ponto } from '../lib/trajeto';
 import { radius, touch, useCores } from '../theme';
 import { misturarCores } from '../theme/tonal';
+import { SOMBRA_BAIXA } from '../theme/sombra';
 
 // Mapa de verdade, com cara de Google Maps: ruas, parques, rios e nomes
 // (OpenStreetMap, servido pelo nosso servidor com cache; no tema escuro, o escuro
@@ -252,11 +253,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 2,
-    shadowColor: '#0B1020',
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
+    ...SOMBRA_BAIXA,
   },
   credito: { position: 'absolute', right: 0, bottom: 0, paddingHorizontal: 6, paddingVertical: 1, borderTopLeftRadius: 6, opacity: 0.85 },
 });
