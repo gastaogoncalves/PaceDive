@@ -1,0 +1,185 @@
+<title>Água com Física</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: 4 celulares lado a lado, um por jeito de mexer a água; um botão abre a gaveta do Perfil em todos ao mesmo tempo. */
+:root {
+  --bg: #F9F9FB; --surface: #FFFFFF; --fg: #2B2D42; --muted: #6B7086; --line: #E3E5EC;
+  --brand: #FC5200; --brand-3: #FFC4A3; --frame: #23252F; --veu: rgba(20,22,35,.35);
+  --head: 'Sora', system-ui, sans-serif; --body: 'Manrope', system-ui, sans-serif;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 48px; padding-inline: 16px; display: grid; gap: 20px; }
+h1 { font-family: var(--head); font-size: 26px; margin: 0; text-wrap: balance; }
+.intro { color: var(--muted); margin: 6px 0 0; max-width: 66ch; line-height: 1.5; }
+.ctrl { display: flex; gap: 10px; flex-wrap: wrap; }
+.ctrl button { font: inherit; font-weight: 700; color: #fff; background: var(--brand); border: 0; border-radius: 12px; padding: 10px 18px; cursor: pointer; }
+.ctrl button.sec { color: var(--brand); background: var(--surface); border: 1.5px solid var(--line); }
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px; }
+.col { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.col h2 { font-family: var(--head); font-size: 15px; margin: 0; display: flex; gap: 8px; }
+.col h2 span { color: var(--brand); }
+.col p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; min-height: 3.2em; }
+.cel { position: relative; width: 100%; max-width: 270px; aspect-ratio: 9 / 16; border: 7px solid var(--frame); border-radius: 30px; background: #EEF0F4; overflow: hidden; }
+.atras { position: absolute; inset: 0; padding: 16px 12px; display: grid; align-content: start; gap: 8px; }
+.atras b { font-family: var(--head); color: var(--brand); font-size: 17px; }
+.atras i { display: block; height: 34px; border-radius: 12px; background: #fff; }
+.veu { position: absolute; inset: 0; background: var(--veu); opacity: 0; }
+.gaveta { position: absolute; top: 0; bottom: 0; right: 0; width: 88%; background: var(--bg); padding: 14px 10px; display: grid; align-content: start; gap: 8px; transform: translateX(100%); }
+.gaveta .t { font-family: var(--head); color: var(--brand); font-size: 17px; }
+.sec { font-size: 10px; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.conq { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.cq { background: var(--surface); border-radius: 14px; padding: 10px 6px; display: grid; justify-items: center; gap: 4px; box-shadow: 0 2px 8px rgba(30,35,60,.06); }
+.cq svg { width: 74px; height: 74px; cursor: pointer; }
+.tit { font-weight: 600; font-size: 12px; white-space: nowrap; }
+.cap { font-size: 10.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.onda { animation: anda 2.6s linear infinite; }
+.onda.tras { animation-duration: 3.8s; animation-direction: reverse; }
+@keyframes anda { from { transform: translateX(0); } to { transform: translateX(-100px); } }
+.bolha { animation: sobe var(--d, 3s) ease-in infinite; animation-delay: var(--a, 0s); }
+@keyframes sobe { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(var(--h)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .onda, .bolha { animation: none; } }
+.notas { background: var(--surface); border-radius: 18px; padding: 16px 18px; line-height: 1.55; font-size: 14px; max-width: 780px; }
+.notas h2 { font-family: var(--head); font-size: 16px; margin: 0 0 6px; }
+.notas ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Água com física</h1>
+    <p class="intro">Quatro jeitos da água reagir quando a gaveta do Perfil abre (ela entra pela direita, como no app). Toque em "Abrir o Perfil" pra ver os quatro juntos. Na versão 4, toque numa medalha pra chacoalhar.</p>
+  </div>
+  <div class="ctrl">
+    <button type="button" id="abrir">Abrir o Perfil</button>
+    <button type="button" class="sec" id="lento">Ver em câmera lenta</button>
+  </div>
+  <div class="grade" id="grade"></div>
+  <div class="notas">
+    <h2>O que acontece em cada uma</h2>
+    <ul>
+      <li><b>Empuxo:</b> a água sobe rápido, passa um pouco do ponto e volta, como um copo enchendo de uma vez.</li>
+      <li><b>Balanço:</b> a gaveta vem da direita e para; a água "fica pra trás", sobe do lado direito e balança de um lado pro outro até parar, cada vez menos.</li>
+      <li><b>Os dois juntos</b> é a mais natural (minha sugestão).</li>
+      <li><b>Toque:</b> igual à 3, e tocar numa medalha dá uma chacoalhada nela.</li>
+      <li>No app, o movimento é calculado uma vez e tocado no motor nativo (como a gota do +1): roda liso e sai só com atualização automática. Dá pra ir além e a água ficar sempre reta quando você inclina o celular, mas isso precisa de uma peça nova no APK.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function () {
+  var ICONES = {
+    treino: 'M20.57,14.86L22,13.43L20.57,12L17,15.57L8.43,7L12,3.43L10.57,2L9.14,3.43L7.71,2L5.57,4.14L4.14,2.71L2.71,4.14L4.14,5.57L2,7.71L3.43,9.14L2,10.57L3.43,12L7,8.43L15.57,17L12,20.57L13.43,22L14.86,20.57L16.29,22L18.43,19.86L19.86,21.29L21.29,19.86L19.86,18.43L22,16.29L20.57,14.86Z',
+    tarefa: 'M0.41,13.41L6,19L7.41,17.58L1.83,12M22.24,5.58L11.66,16.17L7.5,12L6.07,13.41L11.66,19L23.66,7M18,7L16.59,5.58L10.24,11.93L11.66,13.34L18,7Z',
+    medicao: 'M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M19.03,7.39L20.45,5.97C20,5.46 19.55,5 19.04,4.56L17.62,6C16.07,4.74 14.12,4 12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22C17,22 21,17.97 21,13C21,10.88 20.26,8.93 19.03,7.39M11,14H13V8H11M15,1H9V3H15V1Z',
+    semana: 'M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2Z',
+  };
+  var trilhas = [
+    { tit: '10 treinos', atual: 8, alvo: 10, ic: 'treino' },
+    { tit: '25 tarefas', atual: 6, alvo: 25, ic: 'tarefa' },
+    { tit: '10 medições', atual: 6, alvo: 10, ic: 'medicao' },
+    { tit: '3 meses sem falhar', atual: 4, alvo: 13, ic: 'semana' },
+  ];
+  var JEITOS = [
+    { nome: 'Empuxo', desc: 'Sobe, passa do ponto e assenta.', empuxo: true, balanco: false },
+    { nome: 'Balanço', desc: 'A água pende pro lado de onde a gaveta veio e balança até parar.', empuxo: false, balanco: true },
+    { nome: 'Os dois juntos', desc: 'Empuxo e balanço ao mesmo tempo. A mais natural.', empuxo: true, balanco: true },
+    { nome: 'Os dois + toque', desc: 'Igual à 3, e tocar na medalha chacoalha a água.', empuxo: true, balanco: true, toque: true },
+  ];
+  var R = 40; // raio do círculo da água (aro com folga)
+  function onda(a) { return 'M0 0 Q25 ' + -a + ' 50 0 T100 0 T150 0 T200 0 V160 H0 Z'; }
+  var uid = 0, medalhas = [];
+
+  function medalha(t, jeito) {
+    var id = 'q' + (uid++), p = t.atual / t.alvo;
+    var prof = (0.06 + 0.94 * p) * 2 * R; // profundidade da água
+    var bolhas = '';
+    for (var b = 0; b < 5; b++) {
+      var bx = 26 + b * 12, br = 1.3 + (b % 3) * 0.7;
+      bolhas += '<circle class="bolha" cx="' + bx + '" cy="' + (prof - 3) + '" r="' + br + '" fill="#fff" fill-opacity=".75" style="--d:' + (2.3 + (b % 3) * 0.6) + 's;--a:' + (b * 0.5) + 's;--h:' + (-(prof - 7)) + 'px"/>';
+    }
+    var aguaG = function (comBolhas, cor, cor2) {
+      return '<g class="agua">' + (cor2 ? '<path class="onda tras" d="' + onda(5.5) + '" fill="' + cor2 + '"/>' : '') +
+        '<path class="onda" d="' + onda(4.5) + '" fill="' + cor + '"/>' + (comBolhas ? bolhas : '') + '</g>';
+    };
+    var ic = '<path transform="translate(33 33) scale(1.42)" d="' + ICONES[t.ic] + '"/>';
+    var svg = '<svg viewBox="0 0 100 100" data-m="' + id + '" role="img" aria-label="' + Math.round(p * 100) + '% feito">' +
+      '<defs><clipPath id="c' + id + '"><circle cx="50" cy="50" r="' + R + '"/></clipPath>' +
+      '<mask id="k' + id + '"><g clip-path="url(#c' + id + ')">' + aguaG(false, '#fff') + '</g></mask></defs>' +
+      '<circle cx="50" cy="50" r="48" fill="#fff" stroke="var(--brand)" stroke-width="2.5"/>' +
+      '<g fill="var(--muted)" opacity=".8">' + ic + '</g>' +
+      '<g clip-path="url(#c' + id + ')">' + aguaG(true, 'var(--brand)', 'var(--brand-3)') + '</g>' +
+      '<g fill="#fff" mask="url(#k' + id + ')">' + ic + '</g></svg>';
+    var fundo = 50 + R;
+    medalhas.push({ id: id, jeito: jeito, alvoY: fundo - prof, y: fundo + 6, vy: 0, th: 0, w: 0 });
+    return '<div class="cq">' + svg + '<div class="tit">' + t.tit + '</div><div class="cap">' + t.atual + ' de ' + t.alvo + ' · faltam ' + (t.alvo - t.atual) + '</div></div>';
+  }
+
+  var html = '';
+  JEITOS.forEach(function (j, ji) {
+    html += '<div class="col"><h2><span>' + (ji + 1) + '</span>' + j.nome + '</h2><p>' + j.desc + '</p><div class="cel" id="cel' + ji + '">' +
+      '<div class="atras"><b>Tarefas</b><i></i><i></i><i></i><i></i></div><div class="veu"></div>' +
+      '<div class="gaveta"><div class="t">Perfil</div><div class="sec">CONQUISTAS</div><div class="conq">' +
+      trilhas.map(function (t) { return medalha(t, j); }).join('') + '</div></div></div></div>';
+  });
+  document.getElementById('grade').innerHTML = html;
+  medalhas.forEach(function (m) { m.grupos = document.querySelectorAll('[data-m="' + m.id + '"] .agua'); });
+
+  // ---------------- física
+  var DUR = 560, inicio = null, escala = 1, anterior = null, xAnt = null, vAnt = 0;
+  function saida(t) { return 1 - Math.pow(1 - t, 3.2); } // a curva SAIDA, aproximada
+  function abrir(lento) {
+    escala = lento ? 4 : 1; inicio = performance.now(); anterior = null; xAnt = null; vAnt = 0;
+    // a gaveta arranca de uma vez: a água fica pra trás (sobe do lado direito) antes de ir pra frente
+    medalhas.forEach(function (m) { m.y = 50 + R + 6; m.vy = 0; m.th = 0; m.w = m.jeito.balanco ? -2.6 : 0; });
+  }
+  function quadro(agora) {
+    var dt = anterior ? Math.min(0.033, (agora - anterior) / 1000) / escala : 0;
+    anterior = agora;
+    var e = inicio === null ? 0 : Math.min(1, (agora - inicio) / (DUR * escala));
+    var x = 1 - saida(e); // 1 = fora (à direita), 0 = aberta
+    // aceleração da gaveta (em larguras/s²), pra empurrar a água
+    var acel = 0;
+    if (xAnt !== null && dt > 0) { var v = (x - xAnt) / dt; acel = (v - vAnt) / dt; vAnt = v; }
+    xAnt = x;
+    document.querySelectorAll('.gaveta').forEach(function (g) { g.style.transform = 'translateX(' + (x * 100) + '%)'; });
+    document.querySelectorAll('.veu').forEach(function (v) { v.style.opacity = String(1 - x); });
+    var vivo = inicio !== null && (agora - inicio) > 80 * escala;
+    medalhas.forEach(function (m) {
+      if (!vivo || dt === 0) { pintar(m); return; }
+      // nível: com empuxo é uma mola (passa do ponto); sem, segue a curva lisa
+      if (m.jeito.empuxo) {
+        var k = 90, c = 9;
+        m.vy += (-k * (m.y - m.alvoY) - c * m.vy) * dt; m.y += m.vy * dt;
+      } else {
+        m.y += (m.alvoY - m.y) * Math.min(1, dt * 6);
+      }
+      // inclinação: pêndulo amortecido empurrado pela aceleração da gaveta.
+      // A gaveta anda pra ESQUERDA e freia: a água fica pra trás (sobe do lado direito).
+      if (m.jeito.balanco) {
+        var w0 = 9, z = 0.16;
+        m.w += (-w0 * w0 * m.th - 2 * z * w0 * m.w + acel * 0.7) * dt; m.th += m.w * dt;
+        m.th = Math.max(-0.42, Math.min(0.42, m.th));
+      }
+      pintar(m);
+    });
+    requestAnimationFrame(quadro);
+  }
+  function pintar(m) {
+    var graus = (m.th * 180 / Math.PI).toFixed(2);
+    m.grupos.forEach(function (g) { g.setAttribute('transform', 'translate(0 ' + m.y.toFixed(2) + ') rotate(' + graus + ' 50 0)'); });
+  }
+  // toque (versão 4): uma chacoalhada
+  document.addEventListener('click', function (ev) {
+    var s = ev.target.closest && ev.target.closest('svg[data-m]');
+    if (!s) return;
+    var m = medalhas.find(function (x) { return x.id === s.dataset.m; });
+    if (m && m.jeito.toque) { m.w += (Math.random() < 0.5 ? -1 : 1) * 4.5; m.vy -= 25; }
+  });
+  document.getElementById('abrir').onclick = function () { abrir(false); };
+  document.getElementById('lento').onclick = function () { abrir(true); };
+  requestAnimationFrame(quadro);
+  setTimeout(function () { abrir(false); }, 500);
+})();
+</script>
