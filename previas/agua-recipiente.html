@@ -41,7 +41,7 @@ code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radi
 <div class="wrap">
   <div>
     <h1>Recipiente com água</h1>
-    <p class="intro">Arraste o recipiente com o dedo ou o mouse e solte, ou use os empurrões. No celular, toque em "Usar o sensor" pra mexer o próprio aparelho. A água é feita de centenas de gotinhas que se empurram e se puxam: ela fica pra trás quando você acelera, espirra, escorre pelas paredes e volta ao repouso aos poucos.</p>
+    <p class="intro">Arraste o recipiente com o dedo ou o mouse e solte, ou use os empurrões. No celular, toque em "Usar o sensor" pra mexer o próprio aparelho. Com o visual da medalha escolhida. A água é feita de centenas de gotinhas que se empurram e se puxam: ela fica pra trás quando você acelera, espirra, escorre pelas paredes e volta ao repouso aos poucos.</p>
   </div>
 
   <div class="topo">
@@ -87,7 +87,7 @@ code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radi
       <li><b>Viscosidade.</b> Gotinhas vizinhas que se movem em velocidades diferentes trocam um pouco de velocidade. É isso que faz a água parar de chacoalhar aos poucos em vez de oscilar pra sempre.</li>
       <li><b>Gravidade aparente.</b> Dentro do recipiente, as gotinhas sentem a gravidade menos a aceleração do recipiente: <code>G = g − a</code>. Acelerar pra direita empurra a água pra esquerda (inércia); parar de repente joga a água pra frente, e ela volta oscilando. Vale pra qualquer direção, inclusive com o recipiente girando 360°.</li>
       <li><b>Parede.</b> Gotinha que tenta sair do círculo é devolvida pra borda e perde um pouco de velocidade (atrito). Por isso nada vaza.</li>
-      <li><b>Desenho separado da física.</b> A física roda em passos fixos; o desenho junta as gotinhas num campo contínuo (como gotas de mercúrio se juntando), pinta mais escuro no fundo, mais claro na superfície, com brilho e espuma onde a água se mexe rápido.</li>
+      <li><b>Desenho separado da física.</b> A física roda em passos fixos; o desenho junta as gotinhas numa forma só, com borda nítida, e pinta no estilo da medalha: cor chapada, uma camada de trás mais clara, bolhas subindo e o ícone que fica branco dentro da água.</li>
     </ol>
   </div>
 </div>
@@ -218,7 +218,7 @@ code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radi
   }
 
   var cv = document.getElementById('cv');
-  var ESCALA_TELA = 0.32; // o raio do recipiente é 32% do canvas
+  var ESCALA_TELA = 0.27; // o raio do recipiente é 32% do canvas
   function noCanvas(ev) {
     var r = cv.getBoundingClientRect();
     var px = (ev.clientX - r.left) / r.width * cv.width - cv.width / 2, py = (ev.clientY - r.top) / r.height * cv.height - cv.height / 2;
@@ -264,124 +264,128 @@ code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radi
   document.getElementById('btnReset').onclick = function () { F.pts.forEach(function (p) { p.vx *= 0.1; p.vy *= 0.1; }); E.velPos.x = E.velPos.y = 0; };
 
   /* ===================== DESENHO (só lê o estado) =====================
-     As gotinhas viram um campo contínuo (cada uma soma um "morrinho" suave);
-     onde o campo passa do limite é água. A cor vem da profundidade (ao longo da
-     gravidade), a borda clara é a superfície, o brilho vem da inclinação do
-     campo e a espuma, da velocidade. */
+     Visual da medalha escolhida (versão "bolhas + ícone + aro com folga"):
+     cor chapada, uma camada de trás mais clara um pouco acima (como a onda de
+     trás), bolhas brancas subindo, o ícone cinza fora da água e branco dentro,
+     e o aro laranja com um espaço branco. A forma vem das gotinhas: elas viram
+     um campo contínuo e onde o campo passa do limite é água (borda nítida). */
   var ctx = cv.getContext('2d');
-  var RES = 150;                                   // resolução do campo (RES × RES)
-  var campo = new Float32Array(RES * RES), espuma = new Float32Array(RES * RES);
-  var buf = document.createElement('canvas'); buf.width = buf.height = RES;
-  var bctx = buf.getContext('2d'), img = bctx.createImageData(RES, RES);
-  var molhado = document.createElement('canvas'); molhado.width = molhado.height = RES; var mctx = molhado.getContext('2d');
+  var RES = 180;
+  var campo = new Float32Array(RES * RES), tmp = new Float32Array(RES * RES);
+  function canvasPequeno() { var c = document.createElement('canvas'); c.width = c.height = RES; return c; }
+  var mascara = canvasPequeno(), mctx = mascara.getContext('2d'), img = mctx.createImageData(RES, RES);
+  var frente = canvasPequeno(), fctx = frente.getContext('2d');
+  var tras = canvasPequeno(), tctx = tras.getContext('2d');
+  var molhado = canvasPequeno(), wctx = molhado.getContext('2d');
   var PALETAS = {
-    laranja: { fundo: [214, 62, 0], meio: [252, 92, 10], raso: [255, 140, 70], borda: [255, 200, 165], brilho: [255, 240, 228] },
-    azul:    { fundo: [16, 70, 170], meio: [38, 120, 230], raso: [96, 170, 255], borda: [190, 225, 255], brilho: [240, 250, 255] },
+    laranja: { agua: '#FC5200', tras: '#FFC4A3', aro: '#FC5200' },
+    azul:    { agua: '#2F7BF6', tras: '#A9CBFF', aro: '#2F7BF6' },
   };
   var cor = 'laranja', comIcone = true;
   var HALTER = new Path2D('M20.57,14.86L22,13.43L20.57,12L17,15.57L8.43,7L12,3.43L10.57,2L9.14,3.43L7.71,2L5.57,4.14L4.14,2.71L2.71,4.14L4.14,5.57L2,7.71L3.43,9.14L2,10.57L3.43,12L7,8.43L15.57,17L12,20.57L13.43,22L14.86,20.57L16.29,22L18.43,19.86L19.86,21.29L21.29,19.86L19.86,18.43L22,16.29L20.57,14.86Z');
   var gVisivel = { x: 0, y: 1 };
 
+  // bolhas: sobem contra a gravidade dentro da água e renascem no fundo
+  var bolhas = [];
+  for (var bi2 = 0; bi2 < 9; bi2++) bolhas.push({ x: 0, y: 0, r: 2.2 + (bi2 % 3) * 1.4, vel: 0.5 + (bi2 % 4) * 0.18, fase: bi2 * 1.7, viva: false });
+  function campoEm(x, y) { var gx = Math.floor((x + R) / (2 * R) * RES), gy = Math.floor((y + R) / (2 * R) * RES); return gx < 0 || gy < 0 || gx >= RES || gy >= RES ? 0 : campo[gy * RES + gx]; }
+  function moverBolhas(t) {
+    var gx = gVisivel.x, gy = gVisivel.y;
+    bolhas.forEach(function (b) {
+      if (!b.viva || campoEm(b.x, b.y) < 1.25) {
+        // renasce perto do fundo (no sentido da gravidade), numa gotinha qualquer
+        var melhor = null, prof = -1e9;
+        for (var tent = 0; tent < 6; tent++) { var p = F.pts[(Math.random() * F.pts.length) | 0]; var pr = p.x * gx + p.y * gy; if (pr > prof) { prof = pr; melhor = p; } }
+        if (melhor) { b.x = melhor.x; b.y = melhor.y; b.viva = true; }
+        return;
+      }
+      b.x += -gx * b.vel + Math.sin(t * 3 + b.fase) * 0.35 * gy;
+      b.y += -gy * b.vel - Math.sin(t * 3 + b.fase) * 0.35 * gx;
+    });
+  }
+
   function montarCampo() {
-    campo.fill(0); espuma.fill(0);
-    var cel = (2 * R) / RES, raio = P.gotas * 1.7 / cel, raio2 = raio * raio, ri = Math.ceil(raio);
-    var pts = F.pts;
+    campo.fill(0);
+    var cel = (2 * R) / RES, raio = P.gotas * 1.7 / cel, raio2 = raio * raio, ri = Math.ceil(raio), pts = F.pts;
     for (var i = 0; i < pts.length; i++) {
-      var p = pts[i], gx = (p.x + R) / cel, gy = (p.y + R) / cel, x0 = Math.floor(gx), y0 = Math.floor(gy);
-      var esp = Math.min(1, Math.max(0, (p.rapidez - 1.2) / 3));
+      var gx = (pts[i].x + R) / cel, gy = (pts[i].y + R) / cel, x0 = Math.floor(gx), y0 = Math.floor(gy);
       for (var y = y0 - ri; y <= y0 + ri; y++) {
         if (y < 0 || y >= RES) continue;
         var dy = y + 0.5 - gy;
         for (var x = x0 - ri; x <= x0 + ri; x++) {
           if (x < 0 || x >= RES) continue;
           var dx = x + 0.5 - gx, d2 = (dx * dx + dy * dy) / raio2;
-          if (d2 >= 1) continue;
-          var w = (1 - d2) * (1 - d2);
-          campo[y * RES + x] += w; espuma[y * RES + x] += w * esp;
+          if (d2 < 1) campo[y * RES + x] += (1 - d2) * (1 - d2);
         }
       }
     }
+    alisar(); alisar();
   }
-
-  // alisa o campo (média 3×3): a borda da água fica lisa, sem "pelinhos"
-  var tmp = new Float32Array(RES * RES);
-  function alisar(arr) {
+  function alisar() {
     for (var y = 1; y < RES - 1; y++) for (var x = 1; x < RES - 1; x++) {
       var k = y * RES + x;
-      tmp[k] = (arr[k] * 4 + arr[k - 1] + arr[k + 1] + arr[k - RES] + arr[k + RES]) / 8;
+      tmp[k] = (campo[k] * 4 + campo[k - 1] + campo[k + 1] + campo[k - RES] + campo[k + RES]) / 8;
     }
-    arr.set(tmp);
+    campo.set(tmp);
   }
-  function pintarAgua() {
-    alisar(campo); alisar(campo);
-    var c = PALETAS[cor], d = img.data, LIM = 1.25;
-    var gx = gVisivel.x, gy = gVisivel.y;              // direção da gravidade (no recipiente)
-    var lx = -0.55, ly = -0.83;                        // luz vindo de cima-esquerda
-    for (var y = 0; y < RES; y++) {
-      for (var x = 0; x < RES; x++) {
-        var k = y * RES + x, f = campo[k], o = k * 4;
-        if (f < LIM) { d[o + 3] = 0; continue; }
-        // profundidade: posição ao longo da gravidade (−1 em cima, +1 no fundo)
-        var px = (x + 0.5) / RES * 2 - 1, py = (y + 0.5) / RES * 2 - 1;
-        var prof = Math.max(0, Math.min(1, (px * gx + py * gy + 1) / 2));
-        var cr = mistura(c.raso, c.meio, Math.min(1, prof * 1.6)); cr = mistura(cr, c.fundo, Math.max(0, prof * 1.6 - 0.6));
-        // borda (superfície e gotas): onde o campo acaba de passar do limite
-        var borda = Math.max(0, 1 - (f - LIM) / 0.9);
-        cr = mistura(cr, c.borda, borda * 0.75);
-        // brilho: inclinação do campo vs. a luz
-        var ex = x > 0 ? campo[k - 1] : f, dxr = x < RES - 1 ? campo[k + 1] : f, ey = y > 0 ? campo[k - RES] : f, dyr = y < RES - 1 ? campo[k + RES] : f;
-        var nx = ex - dxr, ny = ey - dyr, nl = Math.hypot(nx, ny) || 1;
-        var luz = Math.max(0, (nx * lx + ny * ly) / nl) * Math.min(1, nl * 0.6);
-        cr = mistura(cr, c.brilho, Math.pow(luz, 3) * 0.85);
-        // espuma onde a água corre
-        var es = Math.min(1, espuma[k] / Math.max(f, 0.001));
-        cr = mistura(cr, c.brilho, es * 0.55);
-        d[o] = cr[0]; d[o + 1] = cr[1]; d[o + 2] = cr[2];
-        d[o + 3] = Math.round(255 * Math.min(1, 0.55 + (f - LIM) * 1.5));
-      }
+  // máscara branca com borda nítida (uma faixa estreita de suavização)
+  function montarMascara() {
+    var d = img.data, LIM = 1.25, LARG = 0.12;
+    for (var k = 0; k < RES * RES; k++) {
+      var a = (campo[k] - LIM + LARG) / (2 * LARG);
+      a = a <= 0 ? 0 : a >= 1 ? 1 : a * a * (3 - 2 * a);
+      var o = k * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = a * 255;
     }
-    bctx.putImageData(img, 0, 0);
+    mctx.putImageData(img, 0, 0);
   }
-  function mistura(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function tingir(c2, cor2) {
+    c2.globalCompositeOperation = 'source-over'; c2.clearRect(0, 0, RES, RES); c2.drawImage(mascara, 0, 0);
+    c2.globalCompositeOperation = 'source-in'; c2.fillStyle = cor2; c2.fillRect(0, 0, RES, RES);
+    c2.globalCompositeOperation = 'source-over';
+  }
 
-  function desenhar() {
-    var W = cv.width, raio = W * ESCALA_TELA, esc = raio / R;
-    var cx = W / 2 + E.pos.x * esc, cy = W / 2 + E.pos.y * esc;
+  function desenhar(agora) {
+    var W = cv.width, raio = W * ESCALA_TELA, esc = raio / R, c = PALETAS[cor];
+    var cx = W / 2 + E.pos.x * esc, cy = W / 2 + E.pos.y * esc, t = agora / 1000;
+    var aro = raio * 1.19;                                   // o aro fica fora, com folga
     ctx.clearRect(0, 0, W, W);
-    ctx.fillStyle = 'rgba(43,45,66,.08)';
-    ctx.beginPath(); ctx.ellipse(W / 2, W * 0.88, raio * 0.8, raio * 0.09, 0, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(43,45,66,.07)';
+    ctx.beginPath(); ctx.ellipse(W / 2, W * 0.9, aro * 0.75, aro * 0.08, 0, 0, 6.29); ctx.fill();
+
+    // aro com folga branca
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(cx, cy, aro, 0, 6.29); ctx.fill();
+    ctx.lineWidth = raio * 0.05; ctx.strokeStyle = c.aro; ctx.beginPath(); ctx.arc(cx, cy, aro - raio * 0.025, 0, 6.29); ctx.stroke();
+
+    montarCampo(); montarMascara(); moverBolhas(t);
+    tingir(tctx, c.tras);
+    tingir(fctx, c.agua);
+    // bolhas: só aparecem dentro da água
+    fctx.globalCompositeOperation = 'source-atop'; fctx.fillStyle = 'rgba(255,255,255,.7)';
+    bolhas.forEach(function (b) { if (!b.viva) return; fctx.beginPath(); fctx.arc((b.x + R) / (2 * R) * RES, (b.y + R) / (2 * R) * RES, b.r * RES / (2 * R), 0, 6.29); fctx.fill(); });
+    fctx.globalCompositeOperation = 'source-over';
 
     ctx.save();
     ctx.translate(cx, cy); ctx.rotate(E.giro);
-    ctx.fillStyle = 'rgba(255,255,255,.92)';
-    ctx.beginPath(); ctx.arc(0, 0, raio, 0, 6.29); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, raio - 1, 0, 6.29); ctx.clip();
-    if (comIcone) icone('rgba(107,112,134,.7)');
-    montarCampo(); pintarAgua();
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(buf, -raio, -raio, raio * 2, raio * 2);
+    ctx.beginPath(); ctx.arc(0, 0, raio, 0, 6.29); ctx.clip();
+    if (comIcone) icone(ctx, '#9AA0B2', raio * 0.5 / 24, 0);
+    // camada de trás: a mesma água, um pouco "acima" (contra a gravidade) e balançando de lado
+    var lado = Math.sin(t * 2.2) * 5, up = 9;
+    var cheio = raio * (R / (R - P.gotas * 0.9));   // encosta a água na parede
+    var ox = (-gVisivel.x * up + gVisivel.y * lado) * esc, oy = (-gVisivel.y * up - gVisivel.x * lado) * esc;
+    ctx.drawImage(tras, -cheio + ox, -cheio + oy, cheio * 2, cheio * 2);
+    ctx.drawImage(frente, -cheio, -cheio, cheio * 2, cheio * 2);
     if (comIcone) {
-      // ícone "molhado": branco só onde há água (a própria água serve de máscara)
-      mctx.clearRect(0, 0, RES, RES); mctx.globalCompositeOperation = 'source-over'; mctx.drawImage(buf, 0, 0);
-      mctx.globalCompositeOperation = 'source-in';
-      mctx.save(); var e = RES * 0.25 / 24; mctx.translate(RES / 2, RES / 2); mctx.rotate(-E.giro); mctx.translate(-12 * e, -12 * e); mctx.scale(e, e);
-      mctx.fillStyle = '#FFFFFF'; mctx.fill(HALTER); mctx.restore();
-      ctx.drawImage(molhado, -raio, -raio, raio * 2, raio * 2);
+      // ícone "molhado": branco só onde há água (a máscara da frente)
+      wctx.clearRect(0, 0, RES, RES); wctx.drawImage(mascara, 0, 0);
+      wctx.globalCompositeOperation = 'source-in';
+      icone(wctx, '#FFFFFF', RES * 0.25 / 24 * (raio / cheio), RES / 2);
+      wctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(molhado, -cheio, -cheio, cheio * 2, cheio * 2);
     }
     ctx.restore();
-    ctx.restore();
 
-    // vidro: borda e reflexos (fixos em relação à luz)
-    ctx.lineWidth = raio * 0.035; ctx.strokeStyle = 'rgba(43,45,66,.18)';
-    ctx.beginPath(); ctx.arc(cx, cy, raio, 0, 6.29); ctx.stroke();
-    ctx.lineCap = 'round';
-    ctx.lineWidth = raio * 0.05; ctx.strokeStyle = 'rgba(255,255,255,.8)';
-    ctx.beginPath(); ctx.arc(cx, cy, raio * 0.86, Math.PI * 1.08, Math.PI * 1.36); ctx.stroke();
-    ctx.lineWidth = raio * 0.025; ctx.strokeStyle = 'rgba(255,255,255,.55)';
-    ctx.beginPath(); ctx.arc(cx, cy, raio * 0.86, Math.PI * 1.42, Math.PI * 1.48); ctx.stroke();
-
-    function icone(fill) {
-      ctx.save(); var e = raio * 0.5 / 24; ctx.rotate(-E.giro); ctx.translate(-12 * e, -12 * e); ctx.scale(e, e); ctx.fillStyle = fill; ctx.fill(HALTER); ctx.restore();
+    function icone(c3, fill, e, centro) {
+      c3.save(); c3.translate(centro, centro); c3.rotate(-E.giro); c3.translate(-12 * e, -12 * e); c3.scale(e, e); c3.fillStyle = fill; c3.fill(HALTER); c3.restore();
     }
   }
 
@@ -420,7 +424,7 @@ code { font-size: 12.5px; background: var(--high); padding: 1px 5px; border-radi
       am += Math.hypot(ax, ay); passos++; sobra -= PASSO;
     }
     if (sobra > PASSO) sobra = 0; // aparelho lento: não acumula atraso
-    desenhar();
+    desenhar(agora);
     if (passos) leitura.textContent = F.pts.length + ' gotinhas · aceleração ' + Math.round(am / passos / 100) / 10 + '';
     requestAnimationFrame(quadro);
   }
