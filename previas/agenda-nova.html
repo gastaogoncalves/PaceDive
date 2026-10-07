@@ -1,0 +1,174 @@
+<title>Agenda e Treino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: um celular com a aba nova (mini calendário que expande + tarefas e notas) e a barra de baixo com Treino; à direita, as escolhas. */
+:root {
+  --bg: #F9F9FB; --surface: #FFFFFF; --high: #F0F1F5; --fg: #2B2D42; --muted: #6B7086; --line: #E3E5EC; --outline: #B4B8C7;
+  --brand: #FC5200; --frame: #23252F;
+  --c-blue: #3A86FF; --c-green: #2DC653; --c-teal: #2A9D8F; --c-violet: #7C5CFC; --c-pink: #E5487A;
+  --head: 'Sora', system-ui, sans-serif; --body: 'Manrope', system-ui, sans-serif;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); }
+.wrap { max-width: 1000px; margin: 0 auto; padding-block: 24px 48px; padding-inline: 16px; display: grid; gap: 20px; }
+h1 { font-family: var(--head); font-size: 26px; margin: 0; text-wrap: balance; }
+.intro { color: var(--muted); margin: 6px 0 0; max-width: 64ch; line-height: 1.5; }
+.palco { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; justify-content: center; }
+.lado { display: grid; gap: 12px; max-width: 380px; min-width: 0; }
+.lado h2 { font-family: var(--head); font-size: 15px; margin: 0; }
+.lado p, .lado li { color: var(--muted); font-size: 13.5px; line-height: 1.5; margin: 0; }
+.lado ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.escolha { display: flex; gap: 8px; flex-wrap: wrap; }
+.escolha button { font: inherit; font-weight: 700; font-size: 13px; color: var(--brand); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 12px; cursor: pointer; }
+.escolha button[aria-pressed="true"] { border-color: var(--brand); background: #FFF1EA; }
+
+.cel { width: 360px; max-width: 100%; height: 760px; border: 8px solid var(--frame); border-radius: 38px; background: var(--bg); position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.rola { flex: 1; overflow-y: auto; padding: 16px 14px 90px; display: grid; gap: 12px; align-content: start; }
+.topo { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+.topo b { font-family: var(--head); color: var(--brand); font-size: 22px; }
+.av { width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.card { background: var(--surface); border-radius: 20px; padding: 14px; box-shadow: 0 2px 10px rgba(11,16,32,.07); }
+.cab { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.cab .mes { flex: 1; font-family: var(--head); font-weight: 600; font-size: 15px; }
+.cab .seta { color: var(--muted); font-size: 18px; width: 22px; text-align: center; cursor: pointer; visibility: hidden; }
+.aberto .cab .seta { visibility: visible; }
+.sem, .grade { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.sem div { font-size: 11px; color: var(--muted); padding-bottom: 2px; }
+.gradeJanela { overflow: hidden; transition: height 380ms cubic-bezier(.22,1,.36,1); }
+.dia { display: grid; justify-items: center; padding: 3px 0; cursor: pointer; }
+.q { width: 34px; height: 34px; border-radius: 10px; border: 1.5px solid transparent; display: grid; place-items: center; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.q.hoje { border-color: var(--brand); }
+.q.fer { border: 1.5px dashed var(--brand); }
+.q.esc { background: var(--brand); border-color: var(--brand); color: #fff; }
+.q.fora { visibility: hidden; }
+.sub { display: flex; gap: 2px; width: 30px; height: 3px; margin-top: 2px; }
+.sub i { flex: 1; border-radius: 2px; }
+.expandir { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 4px; padding: 8px 0 2px; border: 0; background: none; font: inherit; font-weight: 700; font-size: 13px; color: var(--muted); cursor: pointer; border-top: 1px solid var(--line); }
+.expandir span.ch { display: inline-block; transition: transform 380ms cubic-bezier(.22,1,.36,1); }
+.aberto .expandir span.ch { transform: rotate(180deg); }
+.dia-card h3 { margin: 0 0 6px; font-family: var(--head); font-size: 14px; display: flex; justify-content: space-between; }
+.dia-card h3 small { font-family: var(--body); font-weight: 500; color: var(--muted); font-size: 12px; }
+.ev { display: flex; gap: 10px; padding: 6px 0; }
+.ev .barra { width: 3px; border-radius: 2px; }
+.ev b { display: block; font-weight: 600; font-size: 14px; }
+.ev span { font-size: 12px; color: var(--muted); }
+.ev.passou b { color: var(--muted); }
+.secao { font-size: 12px; letter-spacing: .08em; color: var(--muted); font-weight: 700; padding: 4px 4px 0; display: flex; justify-content: space-between; align-items: center; }
+.secao a { color: var(--brand); letter-spacing: 0; font-size: 13px; text-decoration: none; font-weight: 700; }
+.tarefa { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.tarefa:first-child { border-top: 0; }
+.cx { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--outline); flex: none; }
+.tarefa small { margin-left: auto; color: var(--muted); font-size: 12px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--high); border-radius: 12px; padding: 3px; }
+.seg button { font: inherit; font-weight: 600; font-size: 13px; border: 0; border-radius: 9px; padding: 8px; background: none; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(11,16,32,.12); }
+.notas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nota { background: var(--surface); border-radius: 16px; padding: 12px; box-shadow: 0 2px 10px rgba(11,16,32,.07); display: grid; gap: 4px; }
+.nota b { font-size: 13.5px; }
+.nota span { font-size: 12px; color: var(--muted); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.barraAbas { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 0 12px; }
+.aba { display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--muted); position: relative; padding-top: 6px; }
+.aba svg { width: 22px; height: 22px; }
+.aba.on { color: var(--brand); }
+.aba.on::before { content: ''; position: absolute; top: -9px; width: 24px; height: 3px; border-radius: 2px; background: var(--brand); }
+.aba.nova::after { content: 'nova'; position: absolute; top: -2px; right: 8px; font-size: 9px; font-weight: 700; color: #fff; background: var(--c-green); border-radius: 6px; padding: 0 4px; }
+button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Agenda nova e Treino na barra</h1>
+    <p class="intro">Prévia pra aprovar. Tarefas, calendário e notas numa aba só, sem partes lado a lado: um mini calendário de 2 semanas que abre pro mês inteiro. O Treino sai da Rotina e ganha a 5ª posição. Toque em "Ver o mês" e nos dias pra testar.</p>
+  </div>
+
+  <div class="palco">
+    <div class="cel">
+      <div class="rola" id="rola"></div>
+      <nav class="barraAbas" aria-label="Barra de abas">
+        <div class="aba on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2.5 2.5L16 12"/></svg>Agenda</div>
+        <div class="aba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/></svg>Rotina</div>
+        <div class="aba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</div>
+        <div class="aba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="M2 10h20M16 15h2"/></svg>Financeiro</div>
+        <div class="aba nova"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>Treino</div>
+      </nav>
+    </div>
+
+    <div class="lado">
+      <h2>Embaixo do calendário</h2>
+      <div class="escolha" role="group" aria-label="Como ficam tarefas e notas">
+        <button type="button" id="vA" aria-pressed="true">A · Tudo em sequência</button>
+        <button type="button" id="vB" aria-pressed="false">B · Tarefas | Notas</button>
+      </div>
+      <ul>
+        <li><b>A:</b> rolando a tela: o dia escolhido, as tarefas e as notas recentes (com "Ver todas").</li>
+        <li><b>B:</b> embaixo do dia, um seletor Tarefas | Notas troca a lista (só uma de cada vez, menos rolagem).</li>
+      </ul>
+      <h2>O que muda</h2>
+      <ul>
+        <li><b>Mini calendário:</b> mostra esta semana e a próxima, com o contorno de hoje, o sublinhado dos compromissos e o feriado pontilhado. "Ver o mês" abre o mês atual inteiro, com ‹ › pra trocar de mês; "Recolher" volta pras 2 semanas.</li>
+        <li><b>Tocar num dia</b> mostra os compromissos dele logo abaixo.</li>
+        <li>A <b>legenda</b> (Compromisso · Feriado · Ponto facultativo) aparece só com o mês aberto, pra não pesar no mini.</li>
+        <li><b>Barra de baixo:</b> Agenda · Rotina · Home · Financeiro · Treino. A Rotina fica com Hábitos e Contador.</li>
+        <li><b>Nome da aba:</b> sugeri "Agenda", porque junta tarefas, calendário e notas. Se preferir, fica "Tarefas".</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var hoje = 7, aberto = false, escolhido = 7, variante = 'A';
+  // outubro/2026 começa na quinta (índice 4)
+  var marcas = { 7: ['--c-violet', '--c-teal'], 9: ['--c-blue'], 14: ['--c-blue'], 17: ['--c-pink'], 22: ['--c-violet'], 28: ['--c-green'] };
+  var eventos = {
+    7: [['08:45', 'Reunião com o Dr. Conor', '--c-violet', true], ['18:00', 'Academia', '--c-teal', false]],
+    9: [['19:00', 'Aula de Banco de Dados', '--c-blue', false]],
+    12: [['Dia todo', 'Nossa Senhora Aparecida (feriado)', '--brand', false]],
+    14: [['19:00', 'Prova Disp. Móveis', '--c-blue', false]],
+    17: [['Dia todo', 'Aniversário da mãe', '--c-pink', false]],
+  };
+  var NOMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  function celulasDoMes() { var c = []; for (var i = 0; i < 4; i++) c.push(null); for (var d = 1; d <= 31; d++) c.push(d); while (c.length % 7) c.push(null); return c; }
+  function dia(d) {
+    if (d === null) return '<div class="dia"><div class="q fora">0</div><div class="sub"></div></div>';
+    var cls = d === escolhido && d !== hoje ? 'esc' : d === hoje ? (escolhido === hoje ? 'hoje' : 'hoje') : d === 12 ? 'fer' : '';
+    if (d === escolhido && d === hoje) cls = 'hoje';
+    var sub = (marcas[d] || []).map(function (c) { return '<i style="background:var(' + c + ')"></i>'; }).join('');
+    return '<div class="dia" data-d="' + d + '"><div class="q ' + cls + '">' + d + '</div><div class="sub">' + sub + '</div></div>';
+  }
+  function render() {
+    var cel = celulasDoMes();
+    // semana de hoje = linha que contém o dia 7 → começa no domingo 4
+    var linhaHoje = Math.floor((hoje + 3) / 7);
+    var mini = cel.slice(linhaHoje * 7, linhaHoje * 7 + 14);
+    var mes = cel;
+    var linhas = aberto ? mes.length / 7 : 2;
+    var ev = eventos[escolhido] || [];
+    var dd = new Date(2026, 9, escolhido);
+    var h = '<div class="topo"><b>Agenda</b><div class="av">G</div></div>' +
+      '<div class="card ' + (aberto ? 'aberto' : '') + '" id="cal"><div class="cab"><span class="seta">‹</span><span class="mes">' + (aberto ? 'Outubro de 2026' : 'Esta semana e a próxima') + '</span><span class="seta">›</span></div>' +
+      '<div class="sem"><div>D</div><div>S</div><div>T</div><div>Q</div><div>Q</div><div>S</div><div>S</div></div>' +
+      '<div class="gradeJanela" style="height:' + (linhas * 45) + 'px"><div class="grade">' + (aberto ? mes : mini).map(dia).join('') + '</div></div>' +
+      (aberto ? '<div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding:8px 2px 4px;border-top:1px solid var(--line);margin-top:6px"><span>▬ Compromisso</span><span>⬚ Feriado</span><span>⬚ Ponto facultativo</span></div>' : '') +
+      '<button type="button" class="expandir" id="exp"><span>' + (aberto ? 'Recolher' : 'Ver o mês') + '</span><span class="ch">⌄</span></button></div>' +
+      '<div class="card dia-card"><h3>' + NOMES[dd.getDay()].charAt(0).toUpperCase() + NOMES[dd.getDay()].slice(1) + ', ' + escolhido + ' de outubro<small>' + (ev.length ? ev.length + (ev.length === 1 ? ' compromisso' : ' compromissos') : 'Nada marcado') + '</small></h3>' +
+      ev.map(function (e) { return '<div class="ev ' + (e[3] ? 'passou' : '') + '"><div class="barra" style="background:' + (e[3] ? 'var(--line)' : 'var(' + e[2] + ')') + '"></div><div><b>' + e[1] + '</b><span>🕒 ' + e[0] + '</span></div></div>'; }).join('') + '</div>';
+    var tarefas = '<div class="card"><div class="tarefa"><span class="cx"></span>Pagar o boleto da faculdade<small>hoje</small></div><div class="tarefa"><span class="cx"></span>Comprar presente da mãe<small>sex</small></div><div class="tarefa"><span class="cx"></span>Estudar pra prova<small>13/10</small></div></div>';
+    var notas = '<div class="notas"><div class="nota"><b>Ideias pro TCC</b><span>Usar o leitor de notas fiscais como estudo de caso…</span></div><div class="nota"><b>Lista de livros</b><span>Hábitos atômicos, O poder do hábito…</span></div><div class="nota"><b>Senha do wifi da facul</b><span>Pedir pra coordenação na sexta</span></div><div class="nota"><b>Treino de perna</b><span>Agachamento 4x10, leg press 3x12…</span></div></div>';
+    if (variante === 'A') {
+      h += '<div class="secao">TAREFAS<a href="#">+ Nova</a></div>' + tarefas + '<div class="secao">NOTAS<a href="#">Ver todas</a></div>' + notas;
+    } else {
+      h += '<div class="seg" role="group"><button type="button" id="sT" aria-pressed="' + (aba === 'T') + '">Tarefas</button><button type="button" id="sN" aria-pressed="' + (aba === 'N') + '">Notas</button></div>' + (aba === 'T' ? tarefas : notas);
+    }
+    document.getElementById('rola').innerHTML = h;
+    document.getElementById('exp').onclick = function () { aberto = !aberto; render(); };
+    document.querySelectorAll('.dia[data-d]').forEach(function (el) { el.onclick = function () { escolhido = Number(el.dataset.d); render(); }; });
+    var sT = document.getElementById('sT'), sN = document.getElementById('sN');
+    if (sT) { sT.onclick = function () { aba = 'T'; render(); }; sN.onclick = function () { aba = 'N'; render(); }; }
+  }
+  var aba = 'T';
+  document.getElementById('vA').onclick = function () { variante = 'A'; this.setAttribute('aria-pressed', 'true'); document.getElementById('vB').setAttribute('aria-pressed', 'false'); render(); };
+  document.getElementById('vB').onclick = function () { variante = 'B'; this.setAttribute('aria-pressed', 'true'); document.getElementById('vA').setAttribute('aria-pressed', 'false'); render(); };
+  render();
+})();
+</script>
