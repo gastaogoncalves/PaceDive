@@ -2,8 +2,8 @@ import React, { useEffect } from 'react';
 import { NavigationContainer, DarkTheme, DefaultTheme, Theme } from '@react-navigation/native';
 import { BottomTabBar, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { PlatformPressable } from '@react-navigation/elements';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AvatarPerfil, GotaNaBarra, OlhoDosValores } from '../components';
@@ -191,7 +191,7 @@ const ICONS: Record<keyof RootTabParamList, [keyof typeof Ionicons.glyphMap, key
 
 // Tab bar em vez de stack puro: antes, ir de Tarefas a Financeiro exigia voltar
 // pra Home. HIG e Material recomendam tab bar pra 3–5 destinos de topo.
-function Abas() {
+function Abas({ navigation }: NativeStackScreenProps<RootStackParamList, 'Tabs'>) {
   // O Android desenha a barra de sistema (gestos ou 3 botões) por cima do app.
   // Sem somar esse inset, o tab bar fica embaixo dela e os toques se perdem.
   const insets = useSafeAreaInsets();
@@ -212,6 +212,16 @@ function Abas() {
       }),
     [],
   );
+
+  // Tocar no widget da tela inicial abre a Agenda (pacedive://agenda).
+  useEffect(() => {
+    const abrir = (url: string | null) => {
+      if (url?.startsWith('pacedive://agenda')) navigation.navigate('Tabs', { screen: 'Tarefas', params: { screen: 'TarefasHome' } });
+    };
+    Linking.getInitialURL().then(abrir).catch(() => {});
+    const ouvinte = Linking.addEventListener('url', (e) => abrir(e.url));
+    return () => ouvinte.remove();
+  }, [navigation]);
 
   // Contador com chegada automática: o que o GPS viu (mesmo com o app
   // fechado) é aplicado aqui, em qualquer tela — chegou, salva e avisa.

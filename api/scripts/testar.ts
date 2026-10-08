@@ -55,6 +55,7 @@ const TESTES = [
   path.join(MOBILE, 'src/lib/__tests__/simulacao.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/compras.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/aguaFisica.test.ts'),
+  path.join(MOBILE, 'src/lib/__tests__/widgetAgenda.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/sombraCinza.test.ts'),
   // a bateria de frases do dono (voz e treino)
   path.join(MOBILE, 'src/lib/__tests__/bateria.test.ts'),

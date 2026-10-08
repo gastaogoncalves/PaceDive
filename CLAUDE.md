@@ -906,7 +906,7 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    **Próximo APK** (`npm run apk`, no PC) — leva o **leitor do Nubank**, a
    **revelação do tema** (view-shot), o **GPS do Contador** (expo-location,
    expo-task-manager; escolher "Permitir o tempo todo")
-   (versionCode 14), o fundo #F9F9FB da abertura, o
+   (versionCode 15, com o **widget da Agenda**), o fundo #F9F9FB da abertura, o
    `userInterfaceStyle: light` e a permissão `POST_NOTIFICATIONS` (sem ela o
    Samsung deixa "Permitir notificações" cinza e o aviso "PaceDive medindo o
    trajeto" não aparece; o app pede ao ligar o GPS em segundo plano). Não
@@ -936,10 +936,21 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    tarefas?" com Não | Sim por item (começa em Sim). Com data e hora =
    compromisso. Precisa de prints reais das notificações e de APK novo
    (lista de pacotes no Kotlin).
-10. **Widget da tela inicial** (pedido do dono, 08/10; prévia
-   `previas/proximos-passos.html`, parte 2): 4×1 e 4×2, o PRÓXIMO dia com
-   compromisso (hoje se ainda falta algo), os 2 PRÓXIMOS pela hora (hoje,
-   o que já passou sai), barrinha na cor do compromisso, tocar abre a
-   Agenda. 3+ no dia: "+N" cinza; no 4×2 o título diz o total e a linha de
-   baixo diz quais ("+2 mais tarde · 19:00 Aula, 21:00 Academia"). Visual
-   aprovado pelo dono em 08/10. Nativo → APK novo.
+10. **Widget da tela inicial — FEITO no código (2.62.0), chega no APK
+   versionCode 15** (pedido do dono, 08/10; prévia
+   `previas/proximos-passos.html`, parte 2; fundo TRANSLÚCIDO a pedido
+   dele): `react-native-android-widget` (plugin no app.json: `AgendaCurta`
+   4×1 e `AgendaGrande` 4×2, fontes Sora/Manrope copiadas, redesenho a cada
+   30 min). Regra pura em `lib/widgetAgenda.ts` (`diaDoWidget`,
+   `widgetAgenda.test`): o PRÓXIMO dia com compromisso (hoje se ainda falta
+   algo; o que já passou sai), os 2 próximos pela hora (dia todo antes),
+   3+ = "+N" cinza; no 4×2 o título diz o total e a linha de baixo diz
+   quais ("+2 mais tarde · 19:00 Aula, 21:00 Academia"). Desenho em
+   `widget/WidgetAgenda.tsx` (branco 78% opaco, número do dia laranja,
+   barrinha na cor do compromisso). O widget NÃO busca na internet: a
+   Agenda grava os próximos 60 dias em `widget-agenda.json`
+   (`widget/atualizarWidget.tsx`, chamado no CalendarioScreen) e pede o
+   redesenho; `registrarWidget()` no index.ts responde ao Android. Tocar
+   abre `pacedive://agenda` (tratado nas Abas). **Tudo do widget só carrega
+   se a peça nativa existir** (`widget/temWidget.ts`) — o APK antigo recebe
+   o mesmo JS por OTA e importar a lib sem a peça derrubaria o app.

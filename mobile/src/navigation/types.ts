@@ -60,7 +60,7 @@ export type FinanceiroStackParamList = {
 // reabria o Perfil e o menu sumia. Uma tela que se alcança de toda parte não
 // pertence a aba nenhuma.
 export type RootStackParamList = {
-  Tabs: undefined;
+  Tabs: NavigatorScreenParams<RootTabParamList> | undefined;
   Perfil: undefined;
   // Subtelas do Perfil (pedido do dono: tudo separado, não numa tela só).
   Personalizacao: undefined;

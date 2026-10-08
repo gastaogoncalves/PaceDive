@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, UIManager, View } from 'react-native';
 import { animarLayout } from '../lib/movimento';
+import { atualizarWidget } from '../widget/atualizarWidget';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { TarefasStackParamList } from '../navigation/types';
@@ -80,6 +81,11 @@ export function CalendarioScreen({ embaixo }: Props = {}) {
     getEvents,
     [] as AppEvent[],
   );
+  // O widget da tela inicial lê o que a Agenda viu por último.
+  useEffect(() => {
+    if (!loading) atualizarWidget(events);
+  }, [events, loading]);
+
   // Voltar pra esta tela recarrega: o que mudou no Calendário aparece na Agenda.
   const primeiroFoco = React.useRef(true);
   const recarregar = React.useRef(reload);
