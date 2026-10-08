@@ -1,4 +1,4 @@
-import React, { PropsWithChildren, useMemo } from 'react';
+import React, { createContext, PropsWithChildren, useContext, useMemo } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -20,6 +20,13 @@ interface Props {
   refreshing?: boolean;
 }
 
+/**
+ * Dentro de outra tela (a Agenda mostra Tarefas e Notas embaixo do
+ * calendário): a tela de dentro não abre outra rolagem — vira um bloco que
+ * rola junto com a de fora.
+ */
+export const TelaEmbutida = createContext(false);
+
 // O inset de cima já vem do header do navigator e o de baixo do tab bar;
 // aplicar SafeAreaView em todos os edges (como estava antes) dobrava o padding.
 export function Screen({
@@ -31,6 +38,8 @@ export function Screen({
 }: PropsWithChildren<Props>) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const embutida = useContext(TelaEmbutida);
+  if (embutida) return <View style={[styles.embutida, style]}>{children}</View>;
   const body = scroll ? (
     <ScrollView
       contentContainerStyle={[styles.content, style]}
@@ -74,5 +83,6 @@ const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   flex: { flex: 1 },
+  embutida: { gap: spacing.md },
   content: { padding: spacing.lg, paddingBottom: spacing.xxxl * 2, gap: spacing.md },
 });

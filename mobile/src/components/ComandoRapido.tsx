@@ -81,7 +81,7 @@ export function ComandoRapido({ onCriado }: Props) {
       },
       nota: async () => {
         const e = acharParaRemover((await getNotes()).map((x) => ({ ...x, nome: x.title, recencia: x.updatedAt })), i.busca, null);
-        return e && { rotulo: `a nota "${e.title}"`, apagar: () => deleteNote(e.id), aba: 'Notas' };
+        return e && { rotulo: `a nota "${e.title}"`, apagar: () => deleteNote(e.id), aba: 'Tarefas' };
       },
       compromisso: async () => {
         const e = acharParaRemover((await getEvents()).map((x) => ({ ...x, nome: x.title, recencia: x.date })), i.busca, null);

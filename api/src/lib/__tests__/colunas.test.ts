@@ -10,7 +10,8 @@
 // declarada no esquema.
 
 import { getTableColumns } from 'drizzle-orm';
-import { events, expenses, workoutLogs } from '@/db/schema';
+import { events, expenses, vales, workoutLogs } from '@/db/schema';
+import { BENEFICIOS, TIPOS_DE_VALE } from '@/lib/vale';
 import { EVENT_REPEATS, EXPENSE_TYPES } from '@/lib/http';
 
 let falhas = 0;
@@ -35,6 +36,8 @@ function cabe(nome: string, valores: readonly string[], coluna: unknown) {
 
 cabe('events.repeat', EVENT_REPEATS, getTableColumns(events).repeat);
 cabe('expenses.type', EXPENSE_TYPES, getTableColumns(expenses).type);
+cabe('vales.beneficio', BENEFICIOS, getTableColumns(vales).beneficio);
+cabe('vales.tipo', TIPOS_DE_VALE, getTableColumns(vales).tipo);
 
 // Cor: "#RRGGBB" é o único formato que a rota aceita.
 {

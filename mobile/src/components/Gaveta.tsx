@@ -11,15 +11,15 @@ import { SAIDA, SEM_SOMBRA_CINZA } from '../lib/movimento';
 // A foto do cabeçalho abre o Perfil como GAVETA lateral (pedido do dono:
 // "o menu lateral é a própria foto, só que com animação"), aprovada na
 // prévia:
-//  - entra do lado da foto (direita), ocupa 88% da largura (460 ms, saída);
+//  - entra do lado da foto (direita), ocupa 88% da largura (820 ms, saída);
 //  - o resto da tela escurece (300 ms); tocar fora fecha;
 //  - os blocos entram um a um: fade + 18 px, 140 ms + 50 ms × posição.
 // A tela é um "transparentModal" do RootStack; fechar (toque fora, voltar do
 // Android, X) anima a saída antes de a rota sair.
 
 const LARGURA = 0.88;
-export const ABRIR_MS = 460;
-export const FECHAR_MS = 320;
+export const ABRIR_MS = 820; // 2.61.0: mais lenta (dono: "pra ver a água sofrendo o empuxo")
+export const FECHAR_MS = 640;
 
 /**
  * O que a gaveta conta pra quem está dentro dela: quando abriu, quanto anda
@@ -50,7 +50,7 @@ export function Gaveta({ titulo, children }: { titulo: string; children: React.R
   useEffect(() => {
     Animated.parallel([
       Animated.timing(painel, { toValue: 1, duration: ABRIR_MS, easing: SAIDA, useNativeDriver: true }),
-      Animated.timing(veu, { toValue: 1, duration: 300, useNativeDriver: true }),
+      Animated.timing(veu, { toValue: 1, duration: 520, useNativeDriver: true }),
     ]).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -79,7 +79,7 @@ export function Gaveta({ titulo, children }: { titulo: string; children: React.R
         ouvintes.current.forEach((f) => f());
         Animated.parallel([
           Animated.timing(painel, { toValue: 0, duration: FECHAR_MS, easing: SAIDA, useNativeDriver: true }),
-          Animated.timing(veu, { toValue: 0, duration: 260, useNativeDriver: true }),
+          Animated.timing(veu, { toValue: 0, duration: 480, useNativeDriver: true }),
         ]).start(() => navigation.dispatch(e.data.action));
       }),
     [navigation, painel, veu],

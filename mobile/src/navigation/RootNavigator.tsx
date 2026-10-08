@@ -29,7 +29,7 @@ import { SemCategoriaScreen } from '../screens/SemCategoriaScreen';
 import { ComprasFeitasScreen } from '../screens/ComprasFeitasScreen';
 import { CompraScreen } from '../screens/CompraScreen';
 import { WishlistScreen } from '../screens/WishlistScreen';
-import { NotasScreen } from '../screens/NotasScreen';
+import { TreinoScreen } from '../screens/TreinoScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
 import { PersonalizacaoScreen } from '../screens/PersonalizacaoScreen';
 import { ConfiguracoesScreen } from '../screens/ConfiguracoesScreen';
@@ -47,12 +47,14 @@ import type {
   RootStackParamList,
   RootTabParamList,
   RotinaStackParamList,
+  TreinoStackParamList,
 } from './types';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const TarefasStack = createNativeStackNavigator<TarefasStackParamList>();
 const RotinaStack = createNativeStackNavigator<RotinaStackParamList>();
+const TreinoStack = createNativeStackNavigator<TreinoStackParamList>();
 const FinanceiroStack = createNativeStackNavigator<FinanceiroStackParamList>();
 
 // Tema e cabeçalho derivam da paleta ATIVA, não de constantes de módulo:
@@ -92,7 +94,7 @@ function TarefasNavigator() {
   const headerOptions = criarHeaderOptions(colors);
   return (
     <TarefasStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
-      <TarefasStack.Screen name="TarefasHome" component={TarefasAbas} options={{ title: 'Tarefas' }} />
+      <TarefasStack.Screen name="TarefasHome" component={TarefasAbas} options={{ title: 'Agenda' }} />
     </TarefasStack.Navigator>
   );
 }
@@ -104,12 +106,22 @@ function RotinaNavigator() {
     <RotinaStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
       <RotinaStack.Screen name="RotinaHome" component={RotinaAbas} options={{ title: 'Rotina' }} />
       <RotinaStack.Screen name="Lugares" component={LugaresScreen} options={{ title: 'Seus lugares' }} />
-      <RotinaStack.Screen
+    </RotinaStack.Navigator>
+  );
+}
+
+function TreinoNavigator() {
+  const colors = useCores();
+  const headerOptions = criarHeaderOptions(colors);
+  return (
+    <TreinoStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
+      <TreinoStack.Screen name="TreinoHome" component={TreinoScreen} options={{ title: 'Treino' }} />
+      <TreinoStack.Screen
         name="BancoExercicios"
         component={BancoExerciciosScreen}
         options={{ title: 'Banco de exercícios' }}
       />
-    </RotinaStack.Navigator>
+    </TreinoStack.Navigator>
   );
 }
 
@@ -166,11 +178,13 @@ function FinanceiroNavigator() {
 
 const ICONS: Record<keyof RootTabParamList, [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]> = {
   Home: ['home', 'home-outline'],
-  Tarefas: ['checkbox', 'checkbox-outline'],
-  // Rotina não é só academia (hábitos, academia, contador): o halter saiu.
+  // Agenda: calendário, tarefas e notas.
+  Tarefas: ['calendar', 'calendar-outline'],
+  // Rotina não é só academia (hábitos, contador): o halter saiu.
   Rotina: ['repeat', 'repeat-outline'],
   Financeiro: ['wallet', 'wallet-outline'],
-  Notas: ['document-text', 'document-text-outline'],
+  // O treino ganhou aba própria (2.61.0): aqui o halter diz certo.
+  Treino: ['barbell', 'barbell-outline'],
 };
 
 // Tab bar em vez de stack puro: antes, ir de Tarefas a Financeiro exigia voltar
@@ -292,11 +306,11 @@ function Abas() {
         })}
       >
         {/* Hoje no CENTRO: é a tela mais usada e fica no alcance do polegar */}
-        <Tab.Screen name="Tarefas" component={TarefasNavigator} options={{ headerShown: false }} />
+        <Tab.Screen name="Tarefas" component={TarefasNavigator} options={{ headerShown: false, title: 'Agenda' }} />
         <Tab.Screen name="Rotina" component={RotinaNavigator} options={{ headerShown: false }} />
         <Tab.Screen name="Home" component={HojeScreen} options={{ headerShown: false }} />
         <Tab.Screen name="Financeiro" component={FinanceiroNavigator} options={{ headerShown: false }} />
-        <Tab.Screen name="Notas" component={NotasScreen} />
+        <Tab.Screen name="Treino" component={TreinoNavigator} options={{ headerShown: false }} />
     </Tab.Navigator>
   );
 }

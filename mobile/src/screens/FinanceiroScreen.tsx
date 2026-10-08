@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CartaoDoVale } from '../components/CartaoDoVale';
 import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
 import { animarLayout } from '../lib/movimento';
 import { Ionicons } from '@expo/vector-icons';
@@ -683,6 +684,9 @@ export function FinanceiroScreen({ secao = 'mes' }: { secao?: 'mes' | 'investime
             ))
           )}
         </Card>
+
+        {/* ------------------------------------------------- VA/VR (fora do saldo) */}
+        <CartaoDoVale mes={mes} />
 
         {/* ------------------------------------------------------- saídas */}
         {porGrupo.map((g) => (

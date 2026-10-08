@@ -241,7 +241,7 @@ export function HojeScreen({ navigation }: Props) {
             () => apagarTreino(id),
           )
         }
-        onAbrir={() => navigation.navigate('Rotina', { screen: 'RotinaHome', params: { aba: 'academia' } })}
+        onAbrir={() => navigation.navigate('Treino')}
       />
 
       <Button

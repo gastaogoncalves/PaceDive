@@ -11,17 +11,25 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 // Tarefas virou pilha: a lista e o calendário são a MESMA informação em duas
 // formas. Prazo é tarefa com data, e ter um calendário numa aba separada
 // obrigava a lembrar em qual das duas você tinha anotado.
+//
+// 2.61.0 (pedido do dono): a aba virou "Agenda" — calendário de 2 semanas que
+// abre pro mês, e embaixo Tarefas | Notas (a aba Notas saiu da barra).
 export type TarefasStackParamList = {
-  /** Subabas: Tarefas · Calendário. */
-  TarefasHome: { aba?: 'tarefas' | 'calendario' } | undefined;
+  /** `aba`: qual lista vem aberta embaixo do calendário. */
+  TarefasHome: { aba?: 'tarefas' | 'notas' | 'calendario' } | undefined;
 };
 
 // A aba Rotina virou stack: hábitos -> treino -> banco de exercícios.
 export type RotinaStackParamList = {
-  /** Subabas: Hábitos · Academia (treino) · Contador. */
-  RotinaHome: { aba?: 'habitos' | 'academia' | 'contador' } | undefined;
+  /** Subabas: Hábitos · Contador. */
+  RotinaHome: { aba?: 'habitos' | 'contador' } | undefined;
   /** Casa, Trabalho, Faculdade… (o Contador fecha a medição ao chegar). */
   Lugares: undefined;
+};
+
+// O Treino ganhou a 5ª aba (2.61.0, pedido do dono), no lugar das Notas.
+export type TreinoStackParamList = {
+  TreinoHome: undefined;
   BancoExercicios: { day: import('../data/types').WorkoutDay };
 };
 
@@ -76,5 +84,5 @@ export type RootTabParamList = {
   Tarefas: NavigatorScreenParams<TarefasStackParamList> | undefined;
   Rotina: NavigatorScreenParams<RotinaStackParamList> | undefined;
   Financeiro: NavigatorScreenParams<FinanceiroStackParamList> | undefined;
-  Notas: undefined;
+  Treino: NavigatorScreenParams<TreinoStackParamList> | undefined;
 };

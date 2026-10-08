@@ -32,7 +32,7 @@ import {
 } from '../data/types';
 import { radius, spacing, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
-import type { RotinaStackParamList } from '../navigation/types';
+import type { TreinoStackParamList } from '../navigation/types';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert, ComandoDeTreino } from '../components';
 import { interpretarExercicio } from '../lib/comandoTreino';
@@ -47,7 +47,7 @@ import { interpretarExercicio } from '../lib/comandoTreino';
 // agora é laranja cheio.
 
 export function TreinoScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RotinaStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<TreinoStackParamList>>();
   const [novaDivisao, setNovaDivisao] = useState('');
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);

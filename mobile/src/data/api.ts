@@ -559,6 +559,45 @@ export async function deleteIncome(id: number): Promise<void> {
   await request(`/api/incomes/${id}`, { method: 'DELETE' });
 }
 
+// ------------------------------------------------------------------- VA/VR
+// Vale-alimentação e vale-refeição: crédito e gastos do cartão do vale. Fora
+// do Saldo do mês (tabela própria no servidor).
+
+export type Beneficio = 'VA' | 'VR';
+export interface Vale {
+  id: number;
+  beneficio: Beneficio;
+  tipo: 'credito' | 'gasto';
+  desc: string;
+  amount: number;
+  date: string;
+  category: string | null;
+}
+export interface Vales {
+  saldo: Record<Beneficio, number>;
+  itens: Vale[];
+}
+
+const toVale = (row: Raw<Vale, 'amount'>): Vale => ({ ...row, amount: Number(row.amount) });
+
+export async function getVales(mes: string): Promise<Vales> {
+  if (!apiIsConfigured) return { saldo: { VA: 0, VR: 0 }, itens: [] };
+  const r = await request<{ saldo: Record<Beneficio, number>; itens: Raw<Vale, 'amount'>[] }>(`/api/vales?mes=${mes}`);
+  return { saldo: r.saldo, itens: r.itens.map(toVale) };
+}
+
+async function criarValeSemAviso(input: Omit<Vale, 'id' | 'category'>): Promise<Vale> {
+  return toVale(await request<Raw<Vale, 'amount'>>('/api/vales', { method: 'POST', body: JSON.stringify(input) }));
+}
+
+export async function editarVale(id: number, patch: Partial<Omit<Vale, 'id' | 'category'>>): Promise<Vale> {
+  return toVale(await request<Raw<Vale, 'amount'>>(`/api/vales/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }));
+}
+
+export async function apagarVale(id: number): Promise<void> {
+  await request(`/api/vales/${id}`, { method: 'DELETE' });
+}
+
 // ------------------------------------------------------------- foto de perfil
 //
 // Rota própria, fora das settings: elas são lidas em toda tela, e a imagem em
@@ -1205,12 +1244,13 @@ function comAviso<A extends unknown[], R>(fn: (...a: A) => Promise<R>, aba: AbaD
 
 export const createTask = comAviso(createTaskSemAviso, 'Tarefas');
 export const createEvent = comAviso(createEventSemAviso, 'Tarefas');
-export const createNote = comAviso(createNoteSemAviso, 'Notas');
+export const createNote = comAviso(createNoteSemAviso, 'Tarefas');
 export const createExpense = comAviso(createExpenseSemAviso, 'Financeiro');
 export const createIncome = comAviso(createIncomeSemAviso, 'Financeiro');
 export const createInvestment = comAviso(createInvestmentSemAviso, 'Financeiro');
 export const criarParcelado = comAviso(criarParceladoSemAviso, 'Financeiro');
-export const registrarTreino = comAviso(registrarTreinoSemAviso, 'Rotina');
+export const registrarTreino = comAviso(registrarTreinoSemAviso, 'Treino');
+export const criarVale = comAviso(criarValeSemAviso, 'Financeiro');
 
 // Notificações do banco (Nubank) que o leitor do celular repassou e o
 // servidor NÃO soube ler — aparecem no Financeiro pra classificar depois.

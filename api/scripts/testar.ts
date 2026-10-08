@@ -19,6 +19,7 @@ const TESTES = [
   'src/lib/__tests__/colunas.test.ts',
   'src/lib/__tests__/classificador.test.ts',
   'src/lib/__tests__/cdi.test.ts',
+  'src/lib/__tests__/vale.test.ts',
   'src/lib/__tests__/insights.test.ts',
   'src/lib/__tests__/parcelas.test.ts',
   'src/lib/__tests__/produto.test.ts',

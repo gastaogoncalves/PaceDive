@@ -24,10 +24,10 @@ import {
 import { WORKOUT_DAY_LABEL } from '../data/types';
 import { spacing, touch, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
-import type { RotinaStackParamList } from '../navigation/types';
+import type { TreinoStackParamList } from '../navigation/types';
 import { Alerta as Alert } from '../components';
 
-type Props = NativeStackScreenProps<RotinaStackParamList, 'BancoExercicios'>;
+type Props = NativeStackScreenProps<TreinoStackParamList, 'BancoExercicios'>;
 
 // 1.324 exercícios com animação. A busca roda em cima do índice embutido
 // (149 KB), então não depende de rede — só o GIF é que vem por URL.

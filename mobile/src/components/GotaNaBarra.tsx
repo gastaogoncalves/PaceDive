@@ -21,7 +21,7 @@ import type { Paleta } from '../theme/paletas';
 // Em repouso nada fica por cima da linha: ela é a borda normal da barra.
 
 const ACIMA = 72; // espaço acima da linha
-const ORDEM_DAS_ABAS: AbaDaBarra[] = ['Tarefas', 'Rotina', 'Home', 'Financeiro', 'Notas'];
+const ORDEM_DAS_ABAS: AbaDaBarra[] = ['Tarefas', 'Rotina', 'Home', 'Financeiro', 'Treino'];
 const ALCANCE = 64; // fatias de −64 a +64 px do centro da aba
 const RAIO_BASE = 8;
 // A folha do "Novo gasto" desliza por cima da barra enquanto fecha: a gota

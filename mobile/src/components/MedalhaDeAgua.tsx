@@ -37,8 +37,8 @@ const BOLHAS = [
 ];
 // fases da ondinha de sempre (9 amostras de uma volta: a interpolação fica lisa)
 const FASES = Array.from({ length: 9 }, (_, k) => k / 8);
-const AMPLITUDE_ABRIR = 0.11;
-const AMPLITUDE_FECHAR = 0.08;
+const AMPLITUDE_ABRIR = 0.13;
+const AMPLITUDE_FECHAR = 0.1;
 
 export function MedalhaDeAgua({ progresso, icone, tamanho = 88 }: Props) {
   const colors = useCores();

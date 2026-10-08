@@ -60,7 +60,17 @@ function nomeDoMes(mes: string, hoje: string): string {
   return mes.slice(0, 4) === hoje.slice(0, 4) ? titulo : `${titulo} de ${mes.slice(0, 4)}`;
 }
 
-export function CalendarioScreen() {
+interface Props {
+  /**
+   * A Agenda (pedido do dono, 07/10): o calendário começa nas 2 semanas
+   * (esta e a próxima) e "Ver o mês" abre o mês inteiro; embaixo do dia vem
+   * isto (Tarefas | Notas). O mês por mês e o "Já passou" ficam só com o mês
+   * aberto.
+   */
+  embaixo?: React.ReactNode;
+}
+
+export function CalendarioScreen({ embaixo }: Props = {}) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data: events, loading, refreshing, error, clearError, reload, mutate } = useResource(
@@ -72,6 +82,11 @@ export function CalendarioScreen() {
   // início), não a ocorrência tocada: editar muda a série inteira.
   const [editando, setEditando] = useState<AppEvent | null>(null);
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
+  const [mesInteiro, setMesInteiro] = useState(!embaixo);
+  const alternarMesInteiro = () => {
+    animarLayout();
+    setMesInteiro((m) => !m);
+  };
   const hoje = todayISO();
 
   // Feriados. A flag e a cidade moram no servidor (`/api/local`), então valem
@@ -292,6 +307,7 @@ export function CalendarioScreen() {
             hoje, sublinhado com as cores do que há no dia, feriado pontilhado. */}
         <Card>
           <Calendario
+            semanas={mesInteiro ? undefined : 2}
             marcados={coresPorDia}
             feriados={diasDeFeriado}
             selecionado={diaAberto}
@@ -342,6 +358,19 @@ export function CalendarioScreen() {
                   {local.cidade}, {local.uf}
                 </Txt>
               )}
+            </Pressable>
+          )}
+          {embaixo && (
+            <Pressable
+              onPress={alternarMesInteiro}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: mesInteiro }}
+              style={styles.verOMes}
+            >
+              <Txt variant="bodyMedium" color={colors.onSurfaceVariant}>
+                {mesInteiro ? 'Recolher' : 'Ver o mês'}
+              </Txt>
+              <Ionicons name={mesInteiro ? 'chevron-up' : 'chevron-down'} size={16} color={colors.onSurfaceVariant} />
             </Pressable>
           )}
         </Card>
@@ -410,7 +439,7 @@ export function CalendarioScreen() {
 
         <Button label="Novo compromisso" icon="add" full onPress={() => setCriando(true)} />
 
-        {futuros.length === 0 ? (
+        {mesInteiro && (futuros.length === 0 ? (
           <Card>
             <EmptyState
               icon="calendar-clear-outline"
@@ -590,9 +619,9 @@ export function CalendarioScreen() {
               </Pressable>
             )}
           </Card>
-        )}
+        ))}
 
-        {passados.length > 0 && (
+        {mesInteiro && passados.length > 0 && (
           <View style={styles.group}>
             <SectionLabel>Já passou</SectionLabel>
             <Card padded={false}>
@@ -615,6 +644,8 @@ export function CalendarioScreen() {
             </Card>
           </View>
         )}
+
+        {embaixo}
       </Screen>
 
       <EscolherLocal
@@ -1014,6 +1045,16 @@ const criarEstilos = (colors: Paleta) =>
   itemMes: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: touch.min + 8 },
   trilho: { width: 10, alignSelf: 'stretch', alignItems: 'center' },
   traco: { flex: 1, width: 2 },
+  verOMes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: touch.min,
+    marginTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.outlineVariant,
+  },
   flagFeriados: {
     flexDirection: 'row',
     alignItems: 'center',

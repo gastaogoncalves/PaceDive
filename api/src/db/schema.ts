@@ -464,3 +464,19 @@ export const places = pgTable('places', {
   category: varchar('category', { length: 24 }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+// VA/VR (vale-alimentação e vale-refeição, pedido do dono, 07/10): o crédito
+// que cai no cartão e os gastos pagos com ele. Mora numa tabela à parte de
+// propósito — entrada de vale NÃO é dinheiro na conta, e nada daqui pode
+// entrar no Saldo, no gráfico de entradas e saídas ou no resumo do mês.
+export const vales = pgTable('vales', {
+  id: serial('id').primaryKey(),
+  profileId: integer('profile_id').notNull(),
+  beneficio: varchar('beneficio', { length: 2 }).notNull(), // VA | VR
+  tipo: varchar('tipo', { length: 8 }).notNull(), // credito | gasto
+  desc: varchar('desc', { length: 80 }).notNull(),
+  amount: numeric('amount', { precision: 10, scale: 2 }).notNull(),
+  date: date('date').notNull().defaultNow(),
+  category: varchar('category', { length: 24 }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});

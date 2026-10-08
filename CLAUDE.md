@@ -66,20 +66,34 @@ e forma:
   perfil pelo Google** (2.50.0, preparo pra Play Store): o APK adotava perfil
   sem Google com o mesmo nome — com o app público, qualquer "Ana" tomaria o
   perfil "Ana". Quem tem perfil com senha entra com a senha.
-- **Bottom tabs**: Tarefas · Rotina · Home · Financeiro · Notas. O calendário
-  vive dentro de Tarefas; Mercado/Compras/nota fiscal dentro de Financeiro.
+- **Bottom tabs (2.61.0)**: Agenda · Rotina · Home · Financeiro · **Treino**.
+  A aba Notas saiu da barra; o Treino (TreinoScreen + Banco de exercícios,
+  `TreinoNavigator`) ganhou a 5ª posição. Mercado/Compras/nota fiscal dentro
+  de Financeiro.
+- **Agenda (2.61.0, escolhida pelo dono na prévia `previas/agenda-nova.html`,
+  variante B)**: a rota continua `Tarefas`/`TarefasHome` (rótulo "Agenda"),
+  SEM subabas. `TarefasAbas` = `CalendarioScreen embaixo={…}`: calendário de
+  **2 semanas** (`Calendario semanas={2}`) com "Ver o mês"/"Recolher"
+  (`animarLayout`) que abre o mês inteiro com ‹ ›; legenda e "Mostrar
+  feriados" sempre à vista; cartão do dia; "Novo compromisso"; a agenda mês a
+  mês e o "Já passou" só com o mês aberto; embaixo, `Segmentado` **Tarefas |
+  Notas** (uma lista de cada vez; montam na 1ª visita e ficam). As telas de
+  Tarefas e Notas rodam embutidas via `TelaEmbutida` (components/Screen.tsx:
+  o `Screen` de dentro vira um bloco que rola com o de fora). Atalho:
+  `navigate('Tarefas', { screen: 'TarefasHome', params: { aba: 'notas' } })`.
+  "+1" de nota cai na Agenda; de treino, no Treino.
 - **Subabas (2.46.0, pedido do dono: "tudo no seu devido lugar")**: coisa
   diferente não divide tela nem ícone. `components/SubAbas.tsx`: nomes no
   topo com larguras iguais, tracinho laranja que desliza (igual ao da barra)
   e a tela corre pro lado (só deslocamento, 360 ms, SAIDA, nativo — sem
   esmaecer, por causa das sombras cinza); cada subaba monta na 1ª visita e
   fica montada. Raízes em `screens/AbasInternas.tsx`: **Rotina** = Hábitos ·
-  Academia (TreinoScreen) · Contador (bolinha laranja se estiver rodando);
-  **Tarefas** = Tarefas · Calendário; **Financeiro** = Mês · Investimentos
+  Contador (bolinha laranja se estiver rodando; a Academia virou a aba
+  Treino em 2.61.0); **Financeiro** = Mês · Investimentos
   (+ Patrimônio) · Compras (MercadoScreen: lista, cupom, wishlist).
   `FinanceiroScreen secao`. Ícone da Rotina virou `repeat` (o halter dizia
   "só academia"). Atalho pra uma subaba: `navigate('Rotina', { screen:
-  'RotinaHome', params: { aba: 'academia' } })`.
+  'RotinaHome', params: { aba: 'contador' } })`.
   Cada aba volta pra raiz ao sair dela (`popToTopOnBlur` — `unmountOnBlur` não
   existe mais no v7).
 - **Cor do app é do código, não do usuário.** O usuário só escolhe claro/escuro
@@ -248,6 +262,17 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   fica por cima da linha. A linha entra no máximo ~1,7 px na barra (teste).
   Aprovada numa prévia HTML depois de 4 tentativas (bola cheia, bolha, "goo"
   do v0: rejeitados).
+- **VA/VR (2.61.0, pedido do dono)**: vale-alimentação e vale-refeição. É
+  entrada mas NÃO conta no Saldo: mora na tabela própria `vales`
+  (`beneficio` VA|VR, `tipo` credito|gasto, desc, amount, date, category) —
+  nada de gráfico, resumo ou saldo do mês lê ela. `GET /api/vales?mes=`
+  devolve `{ saldo: {VA, VR}, itens }` (saldo de sempre até o fim do mês;
+  `lib/vale.ts` + `vale.test`); POST/PATCH/DELETE `/api/vales[/id]`; gasto
+  ganha categoria pelo classificador. Tela: `components/CartaoDoVale.tsx` no
+  Financeiro → Mês, entre Entradas e os gastos: os dois saldos lado a lado,
+  "+" laranja (folha `EditarValor`: vale, Gasto/Crédito, descrição, valor,
+  data), linhas tocáveis pra editar, lixeira. Sem a tabela no banco, o
+  cartão mostra o recado do servidor. Excluir conta apaga `vales`.
 - Avatar fica no banco (`settings.avatarData`), sobrevive a reinstalar.
 - `api/src/lib/http.ts` — valida antes do banco; erro 22001 vira 400.
 - **Erros na tela = frase de gente** (2.41.0, pedido do dono, que viu "Erro
@@ -534,7 +559,9 @@ fora da água e branco dentro (janela que sobe com o nível + ícone
 contra-transladado) — tudo nativo. **Física da água (2.60.0, pedido do dono: "só com o movimento da aba de
 perfil", reação mínima; protótipo de partículas aprovado em
 `previas/agua-recipiente.html`)**: a água reage à GAVETA — abrir (460 ms)
-empurra pro lado, fechar (320 ms) empurra de novo; sem dedo, sem sensor.
+empurra pro lado, fechar (320 ms) empurra de novo
+(**2.61.0**: gaveta mais lenta, abrir 820 ms / fechar 640 ms, véu 520/480,
+amplitude 13%/10% — dono: "pra ver a água sofrendo o empuxo"); sem dedo, sem sensor.
 `lib/aguaFisica.ts` (`roteiroDaAgua`, `aguaFisica.test`): tanque raso em
 colunas (águas rasas lineares, inércia = −aceleração da gaveta pela curva
 SAIDA, viscosidade, volume constante), simulado UMA vez por movimento e
@@ -865,6 +892,11 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    integer NOT NULL, name varchar(40) NOT NULL, lat double precision NOT
    NULL, lng double precision NOT NULL, radius integer NOT NULL DEFAULT 150,
    created_at timestamp NOT NULL DEFAULT now());` e mais:
+   `CREATE TABLE IF NOT EXISTS vales (id serial PRIMARY KEY, profile_id
+   integer NOT NULL, beneficio varchar(2) NOT NULL, tipo varchar(8) NOT NULL,
+   "desc" varchar(80) NOT NULL, amount numeric(10,2) NOT NULL, date date NOT
+   NULL DEFAULT now(), category varchar(24), created_at timestamp NOT NULL
+   DEFAULT now());` (VA/VR, 2.61.0; conferido com drizzle-kit) e
    `ALTER TABLE places ADD COLUMN IF NOT EXISTS address varchar(200);
    ALTER TABLE places ADD COLUMN IF NOT EXISTS category varchar(24);
    ALTER TABLE timings ADD COLUMN IF NOT EXISTS path jsonb;`

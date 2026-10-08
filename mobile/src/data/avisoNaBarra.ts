@@ -6,7 +6,7 @@
 // Quem avisa na maioria dos casos é o próprio `data/api.ts`, ao salvar — assim
 // vale pra qualquer tela que crie, sem cada uma lembrar de chamar.
 
-export type AbaDaBarra = 'Tarefas' | 'Rotina' | 'Home' | 'Financeiro' | 'Notas';
+export type AbaDaBarra = 'Tarefas' | 'Rotina' | 'Home' | 'Financeiro' | 'Treino';
 
 export interface AvisoNaBarra {
   aba: AbaDaBarra;
