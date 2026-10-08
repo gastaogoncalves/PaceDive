@@ -938,5 +938,8 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    (lista de pacotes no Kotlin).
 10. **Widget da tela inicial** (pedido do dono, 08/10; prévia
    `previas/proximos-passos.html`, parte 2): 4×1 e 4×2, o PRÓXIMO dia com
-   compromisso (hoje se ainda falta algo), até 2 compromissos pela hora,
-   barrinha na cor do compromisso, tocar abre a Agenda. Nativo → APK novo.
+   compromisso (hoje se ainda falta algo), os 2 PRÓXIMOS pela hora (hoje,
+   o que já passou sai), barrinha na cor do compromisso, tocar abre a
+   Agenda. 3+ no dia: "+N" cinza; no 4×2 o título diz o total e a linha de
+   baixo diz quais ("+2 mais tarde · 19:00 Aula, 21:00 Academia"). Visual
+   aprovado pelo dono em 08/10. Nativo → APK novo.

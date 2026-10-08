@@ -75,6 +75,8 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .it b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .it span { font-size: 12px; color: var(--muted); }
 .it div { min-width: 0; }
+.mais { flex: none; align-self: center; font-size: 12px; font-weight: 700; color: var(--muted); background: var(--high); border-radius: 8px; padding: 2px 7px; }
+.w42 .rod { font-size: 12px; font-weight: 700; color: var(--muted); }
 </style>
 
 <div class="wrap">
@@ -137,7 +139,15 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
             <div class="ev"><i style="background:#3A86FF"></i><span class="h">19:00</span><span class="n">Prova Disp. Móveis</span></div>
           </div>
         </div>
-        <span class="rot">Em cima: dia com dois. Embaixo: dia com um só.</span>
+        <span class="rot">Dia com 4 compromissos:</span>
+        <div class="w w41">
+          <div class="data"><b>15</b><span>QUA</span></div>
+          <div class="lin">
+            <div class="ev"><i style="background:#7C5CFC"></i><span class="h">08:00</span><span class="n">Daily do time</span></div>
+            <div class="ev"><i style="background:#2A9D8F"></i><span class="h">12:30</span><span class="n">Dentista</span></div>
+          </div>
+          <span class="mais">+2</span>
+        </div>
       </div>
     </div>
     <div class="col"><b>4×2</b>
@@ -156,13 +166,24 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
             <div class="it"><i style="background:#3A86FF"></i><div><b>Entregar relatório 3</b><span>Dia todo · Faculdade</span></div></div>
           </div>
         </div>
+        <span class="rot">Dia com 4 compromissos:</span>
+        <div class="w w42" style="grid-template-rows: auto 1fr auto">
+          <div class="cab"><b>Quarta</b><span>15 de out · 4 compromissos</span></div>
+          <div class="itens">
+            <div class="it"><i style="background:#7C5CFC"></i><div><b>Daily do time</b><span>08:00 · Trabalho</span></div></div>
+            <div class="it"><i style="background:#2A9D8F"></i><div><b>Dentista</b><span>12:30 · Saúde</span></div></div>
+          </div>
+          <span class="rod">+2 mais tarde · 19:00 Aula, 21:00 Academia</span>
+        </div>
       </div>
     </div>
     <div class="lado">
       <h2>Como funciona</h2>
       <ul>
         <li>Mostra o <b>próximo dia que tem compromisso</b>: hoje, se ainda falta algo hoje; senão, o próximo dia marcado. O título diz quando ("Amanhã", "Terça").</li>
-        <li>Com um compromisso, mostra um; com dois ou mais, mostra <b>os dois primeiros</b> pela hora.</li>
+        <li>Com um compromisso, mostra um; com dois ou mais, mostra <b>os dois próximos</b> pela hora.</li>
+        <li><b>Com 3 ou mais</b>: os dois próximos e um "+2" discreto (cinza) dizendo quantos faltam. No 4×2, a linha de baixo diz quais ("+2 mais tarde · 19:00 Aula, 21:00 Academia"), e o título mostra o total do dia.</li>
+        <li>No dia de hoje, o que já passou sai do widget: às 13h, o "Daily das 08:00" some e entram os próximos. Quando acaba tudo de hoje, ele pula pro próximo dia marcado.</li>
         <li>A barrinha é a cor do compromisso, a mesma do calendário. Tocar abre a Agenda nesse dia.</li>
         <li>Fundo branco, número do dia em laranja, sem logo nem texto extra. Atualiza quando você mexe na agenda e a cada virada de dia.</li>
         <li>Você escolhe o tamanho ao colocar na tela inicial: 4×1 (compacto, sem o tipo) ou 4×2 (com o tipo).</li>
