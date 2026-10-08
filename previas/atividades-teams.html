@@ -1,0 +1,119 @@
+<title>Atividades do Teams</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Prévia: duas telas de celular lado a lado — o aviso na Agenda e a folha de confirmar atividades. */
+:root {
+  --bg: #F9F9FB; --surface: #FFFFFF; --high: #F0F1F5; --fg: #2B2D42; --muted: #6B7086; --line: #E3E5EC;
+  --brand: #FC5200; --green: #15803D; --frame: #23252F; --scrim: rgba(11,16,32,.45);
+  --c-blue: #3A86FF;
+  --head: 'Sora', system-ui, sans-serif; --body: 'Manrope', system-ui, sans-serif;
+}
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 20px; }
+h1 { font-family: var(--head); font-size: 26px; margin: 0; text-wrap: balance; }
+.intro { color: var(--muted); margin: 6px 0 0; max-width: 64ch; line-height: 1.5; }
+.palco { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+.col { display: grid; gap: 10px; justify-items: center; }
+.col > b { font-family: var(--head); font-size: 14px; }
+.cel { width: 340px; max-width: 100%; height: 700px; border: 8px solid var(--frame); border-radius: 36px; background: var(--bg); position: relative; overflow: hidden; }
+.rola { padding: 16px 14px; display: grid; gap: 12px; }
+.topo { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; }
+.topo b { font-family: var(--head); color: var(--brand); font-size: 22px; }
+.av { width: 30px; height: 30px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.card { background: var(--surface); border-radius: 20px; padding: 14px; box-shadow: 0 2px 10px rgba(11,16,32,.07); }
+.aviso { background: none; padding: 0; display: flex; align-items: center; gap: 12px; cursor: pointer; border: 0; width: 100%; font: inherit; text-align: left; color: inherit; }
+.ic { width: 36px; height: 36px; border-radius: 10px; background: var(--high); display: grid; place-items: center; color: var(--muted); flex: none; }
+.aviso .t { flex: 1; }
+.aviso .t b { display: block; font-size: 14.5px; }
+.aviso .t span { font-size: 12px; color: var(--muted); }
+.selo { background: var(--brand); color: #fff; font-weight: 700; font-size: 12px; border-radius: 10px; padding: 2px 8px; }
+.fantasma { height: 220px; border-radius: 20px; background: var(--surface); box-shadow: 0 2px 10px rgba(11,16,32,.07); display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+.veu { position: absolute; inset: 0; background: var(--scrim); }
+.folha { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 26px 26px 0 0; padding: 10px 16px 18px; display: grid; gap: 12px; }
+.alca { width: 40px; height: 4px; border-radius: 2px; background: var(--line); justify-self: center; }
+.folha h2 { font-family: var(--head); font-size: 18px; margin: 4px 0 0; }
+.item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.item:first-of-type { border-top: 0; }
+.item .t { flex: 1; min-width: 0; }
+.item .t b { display: block; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .t span { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn { display: grid; grid-template-columns: 1fr 1fr; background: var(--high); border-radius: 10px; padding: 3px; width: 104px; flex: none; }
+.sn button { font: inherit; font-weight: 700; font-size: 12.5px; border: 0; border-radius: 8px; padding: 7px 0; background: none; color: var(--muted); cursor: pointer; min-height: 32px; }
+.sn button[aria-pressed="true"].sim { background: var(--surface); color: var(--green); box-shadow: 0 1px 3px rgba(11,16,32,.12); }
+.sn button[aria-pressed="true"].nao { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(11,16,32,.12); }
+.botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.botoes button { font: inherit; font-weight: 700; font-size: 14.5px; border: 0; border-radius: 14px; min-height: 48px; cursor: pointer; }
+.sec { background: var(--high); color: var(--fg); }
+.pri { background: var(--brand); color: #fff; }
+button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.lado { max-width: 380px; display: grid; gap: 10px; }
+.lado h2 { font-family: var(--head); font-size: 15px; margin: 0; }
+.lado li, .lado p { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.lado ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+</style>
+
+<div class="wrap">
+  <div>
+    <h1>Atividades do Teams nas Tarefas</h1>
+    <p class="intro">Prévia pra aprovar. O app lê as notificações do Teams da conta escolhida, separa o que é atividade e pergunta antes de criar a tarefa. Toque em Sim/Não e no botão.</p>
+  </div>
+  <div class="palco">
+    <div class="col"><b>1 · Aviso no topo da Agenda</b>
+      <div class="cel"><div class="rola">
+        <div class="topo"><b>Agenda</b><div class="av">G</div></div>
+        <div class="card"><button class="aviso" type="button"><span class="ic">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+          <span class="t"><b>Atividades novas</b><span>Teams · faculdade</span></span><span class="selo" id="qtd">3</span></button></div>
+        <div class="fantasma">Próximos dias (calendário)</div>
+        <div class="fantasma" style="height:180px">Tarefas | Notas</div>
+      </div></div>
+    </div>
+    <div class="col"><b>2 · Ao tocar: confirmar</b>
+      <div class="cel"><div class="rola">
+        <div class="topo"><b>Agenda</b><div class="av">G</div></div>
+        <div class="fantasma">Próximos dias (calendário)</div>
+      </div>
+        <div class="veu"></div>
+        <div class="folha">
+          <div class="alca"></div>
+          <h2>Adicionar às tarefas?</h2>
+          <div id="lista"></div>
+          <div class="botoes"><button class="sec" type="button">Agora não</button><button class="pri" type="button" id="ok">Adicionar 3</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="lado">
+      <h2>Como funciona</h2>
+      <ul>
+        <li>Em Configurações → Lançamento automático (a mesma tela do banco) entra o <b>Teams</b>, com o <b>e-mail</b> da conta que vale. Notificação de outra conta é ignorada.</li>
+        <li>O servidor separa o que é atividade ("Nova tarefa: Exercício 2", com matéria e entrega) de conversa comum, que é descartada.</li>
+        <li>Nada vira tarefa sozinho: aparece o aviso, e você escolhe Sim ou Não em cada uma. O Sim cria na categoria Faculdade, com a data de entrega como prazo.</li>
+        <li>Começa tudo em "Sim"; o botão diz quantas vão entrar.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var itens = [
+    { t: 'Exercício 2', s: 'Banco de Dados · entrega 14/10', sim: true },
+    { t: 'Relatório da prática 3', s: 'Disp. Móveis · entrega 17/10', sim: true },
+    { t: 'Questionário semanal', s: 'Estatística · entrega 10/10', sim: true },
+  ];
+  function render() {
+    document.getElementById('lista').innerHTML = itens.map(function (it, i) {
+      return '<div class="item"><div class="t"><b>' + it.t + '</b><span>' + it.s + '</span></div>' +
+        '<div class="sn" role="group" aria-label="' + it.t + '"><button type="button" class="nao" data-i="' + i + '" data-v="0" aria-pressed="' + !it.sim + '">Não</button>' +
+        '<button type="button" class="sim" data-i="' + i + '" data-v="1" aria-pressed="' + it.sim + '">Sim</button></div></div>';
+    }).join('');
+    var n = itens.filter(function (x) { return x.sim; }).length;
+    var ok = document.getElementById('ok');
+    ok.textContent = n ? 'Adicionar ' + n : 'Pronto';
+    document.querySelectorAll('.sn button').forEach(function (b) {
+      b.onclick = function () { itens[+b.dataset.i].sim = b.dataset.v === '1'; render(); };
+    });
+  }
+  render();
+})();
+</script>
