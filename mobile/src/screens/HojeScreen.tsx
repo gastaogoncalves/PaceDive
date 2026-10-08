@@ -190,7 +190,7 @@ export function HojeScreen({ navigation }: Props) {
       {/* ----------------------------------------------------------- agenda */}
       <SectionLabel
         right={
-          <Pressable onPress={() => navigation.navigate('Tarefas', { screen: 'TarefasHome', params: { aba: 'calendario' } })} hitSlop={10}>
+          <Pressable onPress={() => navigation.navigate('Tarefas', { screen: 'Calendario', initial: false })} hitSlop={10}>
             <Txt variant="caption" color={colors.primaryText}>
               Calendário
             </Txt>

@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, UIManager, View } from 'react-native';
 import { animarLayout } from '../lib/movimento';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { TarefasStackParamList } from '../navigation/types';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Banner,
@@ -77,16 +80,28 @@ export function CalendarioScreen({ embaixo }: Props = {}) {
     getEvents,
     [] as AppEvent[],
   );
+  // Voltar pra esta tela recarrega: o que mudou no Calendário aparece na Agenda.
+  const primeiroFoco = React.useRef(true);
+  const recarregar = React.useRef(reload);
+  recarregar.current = reload;
+  useFocusEffect(
+    useCallback(() => {
+      if (primeiroFoco.current) {
+        primeiroFoco.current = false;
+        return;
+      }
+      recarregar.current();
+    }, []),
+  );
   const [criando, setCriando] = useState(false);
   // O compromisso aberto pra editar. Numa série, é o ORIGINAL (a data de
   // início), não a ocorrência tocada: editar muda a série inteira.
   const [editando, setEditando] = useState<AppEvent | null>(null);
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
-  const [mesInteiro, setMesInteiro] = useState(!embaixo);
-  const alternarMesInteiro = () => {
-    animarLayout();
-    setMesInteiro((m) => !m);
-  };
+  // Na Agenda, só os próximos dias; "Ver o mês" abre a tela Calendário
+  // (pedido do dono, 08/10: tela nova com voltar, e não expandir).
+  const mesInteiro = !embaixo;
+  const navigation = useNavigation<NativeStackNavigationProp<TarefasStackParamList>>();
   const hoje = todayISO();
 
   // Feriados. A flag e a cidade moram no servidor (`/api/local`), então valem
@@ -308,6 +323,7 @@ export function CalendarioScreen({ embaixo }: Props = {}) {
         <Card>
           <Calendario
             semanas={mesInteiro ? undefined : 2}
+            titulo={mesInteiro ? undefined : 'Próximos dias'}
             marcados={coresPorDia}
             feriados={diasDeFeriado}
             selecionado={diaAberto}
@@ -362,15 +378,14 @@ export function CalendarioScreen({ embaixo }: Props = {}) {
           )}
           {embaixo && (
             <Pressable
-              onPress={alternarMesInteiro}
+              onPress={() => navigation.navigate('Calendario')}
               accessibilityRole="button"
-              accessibilityState={{ expanded: mesInteiro }}
               style={styles.verOMes}
             >
               <Txt variant="bodyMedium" color={colors.onSurfaceVariant}>
-                {mesInteiro ? 'Recolher' : 'Ver o mês'}
+                Ver o mês
               </Txt>
-              <Ionicons name={mesInteiro ? 'chevron-up' : 'chevron-down'} size={16} color={colors.onSurfaceVariant} />
+              <Ionicons name="chevron-forward" size={16} color={colors.onSurfaceVariant} />
             </Pressable>
           )}
         </Card>

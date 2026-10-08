@@ -73,10 +73,13 @@ e forma:
 - **Agenda (2.61.0, escolhida pelo dono na prévia `previas/agenda-nova.html`,
   variante B)**: a rota continua `Tarefas`/`TarefasHome` (rótulo "Agenda"),
   SEM subabas. `TarefasAbas` = `CalendarioScreen embaixo={…}`: calendário de
-  **2 semanas** (`Calendario semanas={2}`) com "Ver o mês"/"Recolher"
-  (`animarLayout`) que abre o mês inteiro com ‹ ›; legenda e "Mostrar
-  feriados" sempre à vista; cartão do dia; "Novo compromisso"; a agenda mês a
-  mês e o "Já passou" só com o mês aberto; embaixo, `Segmentado` **Tarefas |
+  **2 semanas** (`Calendario semanas={2} titulo="Próximos dias"` — o dono
+  achou "Esta semana e a próxima" feio); legenda e "Mostrar feriados" sempre
+  à vista; **"Ver o mês" ABRE UMA TELA** (2.61.1, pedido do dono: tela nova
+  com voltar, não expandir) — `Calendario` no TarefasStack = o
+  `CalendarioScreen` sem `embaixo` (mês com ‹ ›, agenda mês a mês, "Já
+  passou"); voltar recarrega a Agenda. Na Agenda: cartão do dia, "Novo
+  compromisso" e, embaixo, `Segmentado` **Tarefas |
   Notas** (uma lista de cada vez; montam na 1ª visita e ficam). As telas de
   Tarefas e Notas rodam embutidas via `TelaEmbutida` (components/Screen.tsx:
   o `Screen` de dentro vira um bloco que rola com o de fora). Atalho:

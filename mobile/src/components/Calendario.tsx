@@ -39,6 +39,8 @@ interface Props {
    * inteiro com navegação — que é o modo de ESCOLHER uma data.
    */
   semanas?: number;
+  /** Título no lugar do nome do mês (a Agenda: "Próximos dias"). */
+  titulo?: string;
 }
 
 const DIAS_NA_SEMANA = 7;
@@ -65,7 +67,7 @@ const MESES = [
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
 
-export function Calendario({ marcados = {}, feriados = {}, selecionado, onSelecionar, semanas }: Props) {
+export function Calendario({ marcados = {}, feriados = {}, selecionado, onSelecionar, semanas, titulo: tituloFixo }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const hoje = todayISO();
@@ -94,7 +96,7 @@ export function Calendario({ marcados = {}, feriados = {}, selecionado, onSeleci
   const bruto = semanas
     ? MESES[fromISODate(inicio).getMonth()]
     : `${MESES[fromISODate(ancora).getMonth()]} de ${fromISODate(ancora).getFullYear()}`;
-  const titulo = bruto.charAt(0).toUpperCase() + bruto.slice(1);
+  const titulo = tituloFixo ?? bruto.charAt(0).toUpperCase() + bruto.slice(1);
 
   return (
     <View>

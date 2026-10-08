@@ -18,6 +18,7 @@ import { avisar } from '../components';
 import { formatarRelogio } from '../lib/contador';
 import { HojeScreen } from '../screens/HojeScreen';
 import { FinanceiroAbas, RotinaAbas, TarefasAbas } from '../screens/AbasInternas';
+import { CalendarioScreen } from '../screens/CalendarioScreen';
 import { LugaresScreen } from '../screens/LugaresScreen';
 import { RotaScreen } from '../screens/RotaScreen';
 import { BancoExerciciosScreen } from '../screens/BancoExerciciosScreen';
@@ -95,6 +96,7 @@ function TarefasNavigator() {
   return (
     <TarefasStack.Navigator screenOptions={{ ...headerOptions, animation: 'slide_from_right' }}>
       <TarefasStack.Screen name="TarefasHome" component={TarefasAbas} options={{ title: 'Agenda' }} />
+      <TarefasStack.Screen name="Calendario" component={CalendarioScreen} options={{ title: 'Calendário' }} />
     </TarefasStack.Navigator>
   );
 }
