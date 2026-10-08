@@ -1,4 +1,4 @@
-<title>Atividades do Teams</title>
+<title>Próximos passos</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
 <style>
 /* Prévia: duas telas de celular lado a lado — o aviso na Agenda e a folha de confirmar atividades. */
@@ -50,12 +50,38 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .lado h2 { font-family: var(--head); font-size: 15px; margin: 0; }
 .lado li, .lado p { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 .lado ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+
+.sec-t { font-family: var(--head); font-size: 18px; margin: 18px 0 0; }
+.wid-palco { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+.home { width: 340px; max-width: 100%; border: 8px solid var(--frame); border-radius: 36px; padding: 18px 12px 24px; display: grid; gap: 14px; background: linear-gradient(160deg, #3a4a6b, #1d2433); }
+.home .rot { color: #fff; font-size: 12px; font-weight: 700; opacity: .8; padding-left: 4px; }
+.w { background: var(--surface); border-radius: 22px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+.w41 { height: 64px; display: flex; align-items: center; gap: 12px; }
+.data { width: 46px; text-align: center; flex: none; }
+.data b { display: block; font-family: var(--head); font-size: 22px; line-height: 1; color: var(--brand); }
+.data span { font-size: 11px; font-weight: 700; color: var(--muted); }
+.lin { flex: 1; min-width: 0; display: grid; gap: 4px; border-left: 1px solid var(--line); padding-left: 12px; }
+.ev { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ev i { width: 3px; height: 14px; border-radius: 2px; flex: none; }
+.ev .h { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; width: 38px; flex: none; }
+.ev .n { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w42 { height: 150px; display: grid; grid-template-rows: auto 1fr; gap: 10px; }
+.w42 .cab { display: flex; justify-content: space-between; align-items: baseline; }
+.w42 .cab b { font-family: var(--head); font-size: 15px; }
+.w42 .cab span { font-size: 12px; color: var(--muted); }
+.w42 .itens { display: grid; gap: 8px; align-content: start; }
+.it { display: flex; gap: 10px; align-items: stretch; }
+.it i { width: 4px; border-radius: 2px; flex: none; }
+.it b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.it span { font-size: 12px; color: var(--muted); }
+.it div { min-width: 0; }
 </style>
 
 <div class="wrap">
   <div>
-    <h1>Atividades do Teams nas Tarefas</h1>
-    <p class="intro">Prévia pra aprovar. O app lê as notificações do Teams da conta escolhida, separa o que é atividade e pergunta antes de criar a tarefa. Toque em Sim/Não e no botão.</p>
+    <h1>Próximos passos</h1>
+    <p class="intro">Prévia pra aprovar, em duas partes: atividades que chegam pelas notificações de outros apps viram tarefas (com confirmação), e o widget da tela inicial com o próximo dia que tem compromisso.</p>
+    <h2 class="sec-t">1 · Atividades de outros apps</h2>
   </div>
   <div class="palco">
     <div class="col"><b>1 · Aviso no topo da Agenda</b>
@@ -63,7 +89,7 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
         <div class="topo"><b>Agenda</b><div class="av">G</div></div>
         <div class="card"><button class="aviso" type="button"><span class="ic">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
-          <span class="t"><b>Atividades novas</b><span>Teams · faculdade</span></span><span class="selo" id="qtd">3</span></button></div>
+          <span class="t"><b>Atividades novas</b><span>Lidas das notificações</span></span><span class="selo" id="qtd">3</span></button></div>
         <div class="fantasma">Próximos dias (calendário)</div>
         <div class="fantasma" style="height:180px">Tarefas | Notas</div>
       </div></div>
@@ -85,10 +111,61 @@ button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
     <div class="lado">
       <h2>Como funciona</h2>
       <ul>
-        <li>Em Configurações → Lançamento automático (a mesma tela do banco) entra o <b>Teams</b>, com o <b>e-mail</b> da conta que vale. Notificação de outra conta é ignorada.</li>
+        <li>Em Configurações → <b>Lançamento automático</b> (a mesma tela do banco) entra a seção <b>Apps de agenda</b>: você liga os apps de estudo, trabalho e agenda que usa, e informa o <b>e-mail</b> da conta que vale. Notificação de outra conta é ignorada.</li>
         <li>O servidor separa o que é atividade ("Nova tarefa: Exercício 2", com matéria e entrega) de conversa comum, que é descartada.</li>
-        <li>Nada vira tarefa sozinho: aparece o aviso, e você escolhe Sim ou Não em cada uma. O Sim cria na categoria Faculdade, com a data de entrega como prazo.</li>
+        <li>Atividade com data e hora marcada (reunião, aula) vira <b>compromisso</b> em vez de tarefa.</li>
+        <li>Nada vira tarefa sozinho: aparece o aviso, e você escolhe Sim ou Não em cada uma. O Sim cria a tarefa com a data de entrega como prazo; a categoria sai do e-mail da conta (o da faculdade vira Faculdade, o do trabalho vira Trabalho).</li>
         <li>Começa tudo em "Sim"; o botão diz quantas vão entrar.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="sec-t">2 · Widget da tela inicial</h2>
+  <div class="wid-palco">
+    <div class="col"><b>4×1</b>
+      <div class="home"><span class="rot">Tela inicial</span>
+        <div class="w w41">
+          <div class="data"><b>9</b><span>QUI</span></div>
+          <div class="lin">
+            <div class="ev"><i style="background:#7C5CFC"></i><span class="h">08:45</span><span class="n">Reunião com o Dr. Conor</span></div>
+            <div class="ev"><i style="background:#3A86FF"></i><span class="h">19:00</span><span class="n">Aula de Banco de Dados</span></div>
+          </div>
+        </div>
+        <div class="w w41">
+          <div class="data"><b>14</b><span>TER</span></div>
+          <div class="lin">
+            <div class="ev"><i style="background:#3A86FF"></i><span class="h">19:00</span><span class="n">Prova Disp. Móveis</span></div>
+          </div>
+        </div>
+        <span class="rot">Em cima: dia com dois. Embaixo: dia com um só.</span>
+      </div>
+    </div>
+    <div class="col"><b>4×2</b>
+      <div class="home"><span class="rot">Tela inicial</span>
+        <div class="w w42">
+          <div class="cab"><b>Amanhã</b><span>quinta, 9 de out</span></div>
+          <div class="itens">
+            <div class="it"><i style="background:#7C5CFC"></i><div><b>Reunião com o Dr. Conor</b><span>08:45 · Trabalho</span></div></div>
+            <div class="it"><i style="background:#3A86FF"></i><div><b>Aula de Banco de Dados</b><span>19:00 · Faculdade</span></div></div>
+          </div>
+        </div>
+        <div class="w w42">
+          <div class="cab"><b>Terça</b><span>14 de out</span></div>
+          <div class="itens">
+            <div class="it"><i style="background:#3A86FF"></i><div><b>Prova Disp. Móveis</b><span>19:00 · Faculdade</span></div></div>
+            <div class="it"><i style="background:#3A86FF"></i><div><b>Entregar relatório 3</b><span>Dia todo · Faculdade</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="lado">
+      <h2>Como funciona</h2>
+      <ul>
+        <li>Mostra o <b>próximo dia que tem compromisso</b>: hoje, se ainda falta algo hoje; senão, o próximo dia marcado. O título diz quando ("Amanhã", "Terça").</li>
+        <li>Com um compromisso, mostra um; com dois ou mais, mostra <b>os dois primeiros</b> pela hora.</li>
+        <li>A barrinha é a cor do compromisso, a mesma do calendário. Tocar abre a Agenda nesse dia.</li>
+        <li>Fundo branco, número do dia em laranja, sem logo nem texto extra. Atualiza quando você mexe na agenda e a cada virada de dia.</li>
+        <li>Você escolhe o tamanho ao colocar na tela inicial: 4×1 (compacto, sem o tipo) ou 4×2 (com o tipo).</li>
       </ul>
     </div>
   </div>

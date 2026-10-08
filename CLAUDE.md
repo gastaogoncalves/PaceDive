@@ -926,3 +926,17 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
 8. **Hub de amigos — próximas fases**: investimento compartilhável só como
    resumo em % por ativo ("Itaú: +10%"), nunca R$ (falta o dado de
    rendimento); aviso de mensagem nova (com as notificações, item 2).
+9. **Atividades de outros apps → tarefas** (pedido do dono, 08/10; prévia
+   `previas/proximos-passos.html`, parte 1, esperando aprovação): o leitor
+   de notificações passa a ler apps de agenda/estudo/trabalho escolhidos,
+   filtrando pelo e-mail da conta. **Na tela, NUNCA o nome de um app** (o
+   dono: "não escreva especificamente a palavra teams") — a função é
+   "Apps de agenda" dentro de Lançamento automático; o nome do app só como
+   dado. Aviso "Atividades novas" na Agenda → folha "Adicionar às
+   tarefas?" com Não | Sim por item (começa em Sim). Com data e hora =
+   compromisso. Precisa de prints reais das notificações e de APK novo
+   (lista de pacotes no Kotlin).
+10. **Widget da tela inicial** (pedido do dono, 08/10; prévia
+   `previas/proximos-passos.html`, parte 2): 4×1 e 4×2, o PRÓXIMO dia com
+   compromisso (hoje se ainda falta algo), até 2 compromissos pela hora,
+   barrinha na cor do compromisso, tocar abre a Agenda. Nativo → APK novo.
