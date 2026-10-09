@@ -1,8 +1,8 @@
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-index 0019485..892f142 100644
+index 0019485..56b821c 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-@@ -31,14 +31,33 @@ class LocationTaskService : Service() {
+@@ -31,14 +31,27 @@ class LocationTaskService : Service() {
      return mBinder
    }
  
@@ -25,13 +25,7 @@ index 0019485..892f142 100644
 +      mParentContext = applicationContext
 +    }
 +    val opcoes = extras?.getBundle("serviceOptions")
-+    try {
-+      startForeground(opcoes ?: Bundle())
-+    } catch (e: Exception) {
-+      android.util.Log.e("expo-location", "startForeground falhou", e)
-+      stopSelf()
-+      return START_NOT_STICKY
-+    }
++    startForeground(opcoes ?: Bundle())
 +    if (opcoes == null) {
 +      stop()
 +    }
@@ -39,15 +33,76 @@ index 0019485..892f142 100644
    }
  
    fun setParentContext(context: Context) {
+@@ -60,8 +73,14 @@ class LocationTaskService : Service() {
+   }
+ 
+   fun startForeground(serviceOptions: Bundle) {
+-    val notification = buildServiceNotification(serviceOptions)
+-    startForeground(mServiceId, notification)
++    // PaceDive: recusado pelo Android = sem aviso fixo, nunca app derrubado.
++    try {
++      val notification = buildServiceNotification(serviceOptions)
++      startForeground(mServiceId, notification)
++    } catch (e: Exception) {
++      android.util.Log.e("expo-location", "startForeground recusado", e)
++      stopSelf()
++    }
+   }
+ 
+   //region private
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index b4f6c06..c48a479 100644
+index b4f6c06..bf09252 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-@@ -210,6 +210,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -210,26 +210,33 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
        extras.putString("appId", task.appScopeKey)
        extras.putString("taskName", task.name)
        extras.putBoolean("killService", serviceOptions.getBoolean("killServiceOnDestroy", false))
 +      extras.putBundle("serviceOptions", serviceOptions)
        serviceIntent.putExtras(extras)
-       context.startForegroundService(serviceIntent)
-       context.bindService(
+-      context.startForegroundService(serviceIntent)
+-      context.bindService(
+-        serviceIntent,
+-        object : ServiceConnection {
+-          override fun onServiceConnected(name: ComponentName, service: IBinder) {
+-            mService = (service as? ServiceBinder)?.service
+-            mService?.let {
+-              it.setParentContext(context)
+-              it.startForeground(serviceOptions)
++      // PaceDive: o Android pode recusar o serviço (app no fundo, permissão
++      // só "durante o uso"). Recusado, fica sem o aviso fixo — não derruba o app.
++      try {
++        context.startForegroundService(serviceIntent)
++        context.bindService(
++          serviceIntent,
++          object : ServiceConnection {
++            override fun onServiceConnected(name: ComponentName, service: IBinder) {
++              mService = (service as? ServiceBinder)?.service
++              mService?.let {
++                it.setParentContext(context)
++                it.startForeground(serviceOptions)
++              }
++            }
++
++            override fun onServiceDisconnected(name: ComponentName) {
++              mService?.stop()
++              mService = null
+             }
+-          }
+-
+-          override fun onServiceDisconnected(name: ComponentName) {
+-            mService?.stop()
+-            mService = null
+-          }
+-        },
+-        Context.BIND_AUTO_CREATE
+-      )
++          },
++          Context.BIND_AUTO_CREATE
++        )
++      } catch (e: Exception) {
++        Log.e(TAG, "Não deu pra ligar o serviço de localização", e)
++      }
+     } else {
+       // Restart the service with new service options.
+       mService?.startForeground(options.getArguments(FOREGROUND_SERVICE_KEY).toBundle())
