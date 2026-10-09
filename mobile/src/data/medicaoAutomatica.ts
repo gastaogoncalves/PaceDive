@@ -1,6 +1,6 @@
 import { createTiming } from './api';
 import { guardarCronometro, lerCronometro } from './cronometroSalvo';
-import { lerEventos, lerTrajeto, limparEventos, limparTrajeto, pararVigia } from './localizacao';
+import { lerEventos, lerTrajeto, limparEventos, limparTrajeto, pararVigia, recuperarDoGps } from './localizacao';
 import { aplicarEventos, decorrido, meioPrincipal, pontasDoRotulo, trechosDe, type Cronometro, type Registro } from '../lib/contador';
 import { trajetoParaSalvar } from '../lib/trajeto';
 
@@ -35,6 +35,14 @@ export async function encerrarGps(): Promise<void> {
   await limparEventos().catch(() => {});
   await limparTrajeto().catch(() => {});
 }
+
+// Ao abrir o app (index.ts): se o último início do GPS derrubou o app, ele
+// já é desligado aqui; as Abas perguntam depois pra avisar.
+let quedaDoGps: Promise<boolean> = Promise.resolve(false);
+export function iniciarRecuperacaoDoGps(): void {
+  quedaDoGps = recuperarDoGps().catch(() => false);
+}
+export const houveQuedaDoGps = (): Promise<boolean> => quedaDoGps;
 
 const ouvintes = new Set<() => void>();
 /** A medição em andamento mudou por causa do GPS (ponto marcado ou chegada). */

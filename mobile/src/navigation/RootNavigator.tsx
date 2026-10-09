@@ -12,7 +12,7 @@ import { chegouDoBanco, ouvirLeitor } from '../data/leitorBanco';
 import { limparCache, quandoFicarSemInternet } from '../data/api';
 import { avisarNaBarra } from '../data/avisoNaBarra';
 import { tokenAtual } from '../data/session';
-import { processarGps } from '../data/medicaoAutomatica';
+import { houveQuedaDoGps, processarGps } from '../data/medicaoAutomatica';
 import { conferirAgora, quandoOGpsVir, vigiando } from '../data/localizacao';
 import { avisar } from '../components';
 import { formatarRelogio } from '../lib/contador';
@@ -239,6 +239,10 @@ function Abas({ navigation }: NativeStackScreenProps<RootStackParamList, 'Tabs'>
     // Lê a posição de agora e aplica (o registro também avisa `aplicar`).
     const verificar = () => conferirAgora().then(aplicar);
     verificar();
+    // O último início do GPS derrubou o app: já foi desligado; o tempo segue.
+    houveQuedaDoGps().then((caiu) => {
+      if (caiu) avisar('A chegada automática falhou · o tempo continua e paro ao chegar com o app aberto');
+    });
     // Sem internet, as telas mostram a última cópia guardada no aparelho
     // (data/guardado.ts) — e aqui avisa, pra ninguém achar que é o dado de agora.
     const tiraOffline = quandoFicarSemInternet((desde) => {

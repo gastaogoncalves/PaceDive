@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
-import { PermissionsAndroid, Platform } from 'react-native';
+import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import { apagar, chave, gravar, ler } from './cofre';
 import { dialogo } from '../components/Dialogo';
@@ -24,6 +24,11 @@ const CERCA = 'pacedive-cerca-de-chegada';
 const CHAVE_VIGIA = chave('vigia');
 const CHAVE_EVENTOS = chave('vigiaEventos');
 const CHAVE_QUASE = chave('vigiaQuase');
+// Marcado ANTES de ligar o GPS de segundo plano e apagado depois. Se o app
+// abrir com ele marcado, o último início derrubou o app (dono, 09/10: "inicio
+// a rota, ele sai do aplicativo e depois não consigo mais abrir").
+const CHAVE_LIGANDO = chave('gpsLigando');
+const CHAVE_SUSPENSO = chave('gpsSuspenso');
 
 const temLocalizacao = !!requireOptionalNativeModule('ExpoLocation');
 const temTarefas = !!requireOptionalNativeModule('ExpoTaskManager');
@@ -37,6 +42,35 @@ const T = (): ModTarefas => require('expo-task-manager');
 
 /** O aparelho tem GPS disponível pro app (APK novo)? */
 export const localizacaoExiste = temLocalizacao;
+
+// O serviço de segundo plano do expo-location (o aviso fixo "PaceDive medindo
+// o trajeto") tinha um defeito no Android: depois de qualquer queda, o
+// sistema o recriava sem o aviso e derrubava o app de novo a cada abertura.
+// O conserto (patches/expo-location+…) só existe a partir do APK 2.63.0;
+// antes dele esse serviço NÃO é usado — a chegada com o app fechado fica com
+// a cerca do Android (não usa serviço) e o caminho é gravado com o app aberto.
+const APK_COM_CONSERTO = '2.63.0';
+function versaoDoApk(): string | null {
+  const m = requireOptionalNativeModule<{ nativeApplicationVersion?: string | null }>('ExpoApplication');
+  return m?.nativeApplicationVersion ?? null;
+}
+function maiorOuIgual(a: string, b: string): boolean {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0);
+  }
+  return true;
+}
+const servicoSeguro = (() => {
+  const v = versaoDoApk();
+  return !!v && maiorOuIgual(v, APK_COM_CONSERTO);
+})();
+
+/** Nada nativo do GPS pode travar a tela: desiste depois de `ms`. */
+function comPrazo<T>(p: Promise<T>, ms: number, seFalhar: T): Promise<T> {
+  return Promise.race([p.catch(() => seFalhar), new Promise<T>((ok) => setTimeout(() => ok(seFalhar), ms))]);
+}
 
 // ------------------------------------------------------------ caminho gravado
 //
@@ -242,42 +276,58 @@ export async function ondeEstou(): Promise<Posicao | null> {
 let seguindo: { remove: () => void } | null = null;
 
 /**
- * Começa a vigiar a chegada. Com "o tempo todo", vigia mesmo com o app
- * fechado; senão, só enquanto o app está aberto.
+ * Começa a vigiar a chegada. A ordem importa (dono, 09/10: o app caía ao
+ * iniciar a rota e não abria mais): o cronômetro já está salvo antes daqui;
+ * primeiro liga o que é seguro (a leitura com o app aberto), e só depois o
+ * que pode tirar você do app (o pedido de "o tempo todo") ou depende do
+ * Android (a cerca e o serviço de segundo plano).
  */
 export async function comecarVigia(v: Vigia): Promise<Permissao> {
   if (!temLocalizacao) return 'indisponivel';
   await gravar(CHAVE_VIGIA, JSON.stringify({ ...v, desde: Date.now() }));
   await limparEventos();
   await limparTrajeto();
-  const permissao = await pedirPermissao(true);
-  if (permissao === 'negada' || permissao === 'indisponivel') return permissao;
   const loc = L();
 
-  if (permissao === 'ok') {
-    // Android 13+: sem a permissão de notificação, o aviso fixo "PaceDive
-    // medindo o trajeto" não aparece (o botão fica cinza nos Ajustes). O GPS
-    // roda do mesmo jeito; é só pra você ver que está medindo.
-    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
-      await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => null);
-    }
-    // Sem distância mínima: parado no destino o celular continua mandando
-    // posição (com 15 m, quem chegava e ficava parado nunca era confirmado).
-    await loc.startLocationUpdatesAsync(TAREFA, {
-      accuracy: loc.Accuracy.High,
-      distanceInterval: 0,
-      timeInterval: 8000,
-      pausesUpdatesAutomatically: false,
-      foregroundService: {
-        notificationTitle: 'PaceDive medindo o trajeto',
-        notificationBody: v.destino
-          ? `Paro sozinho quando você chegar em ${v.destino.nome}.`
-          : 'Gravando o caminho pro mapa da rota.',
-      },
-    });
+  // 1. Com o app aberto: pede a localização (diálogo do Android, sem sair do
+  //    app) e já começa a ler.
+  const frente = await comPrazo(loc.requestForegroundPermissionsAsync(), 60_000, { status: 'denied' } as Awaited<ReturnType<ModLocation['requestForegroundPermissionsAsync']>>);
+  if (frente.status !== 'granted') return 'negada';
+  seguindo?.remove();
+  seguindo = null;
+  try {
+    seguindo = await comPrazo(
+      loc.watchPositionAsync({ accuracy: loc.Accuracy.High, distanceInterval: 0, timeInterval: 8000 }, (l) => {
+        registrar([paraPosicao(l)]).then((chegou) => {
+          if (chegou) {
+            seguindo?.remove();
+            seguindo = null;
+          }
+        });
+      }),
+      10_000,
+      null,
+    );
+  } catch {
+    seguindo = null;
+  }
+
+  // 2. Com o app fechado: precisa do "o tempo todo".
+  if (!temTarefas) return 'so-com-app-aberto';
+  const suspenso = !!(await ler(CHAVE_SUSPENSO).catch(() => null));
+  const permissao = await pedirPermissao(true).catch(() => 'so-com-app-aberto' as const);
+  if (permissao !== 'ok') return 'so-com-app-aberto';
+
+  if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+    await comPrazo(PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS'), 30_000, null);
+  }
+
+  await gravar(CHAVE_LIGANDO, String(Date.now())).catch(() => {});
+  try {
+    // A cerca do Android: vê a chegada mesmo com o app dormindo, sem serviço.
     if (v.destino) {
-      await loc
-        .startGeofencingAsync(CERCA, [
+      await comPrazo(
+        loc.startGeofencingAsync(CERCA, [
           {
             identifier: 'destino',
             latitude: v.destino.lat,
@@ -286,22 +336,66 @@ export async function comecarVigia(v: Vigia): Promise<Permissao> {
             notifyOnEnter: true,
             notifyOnExit: false,
           },
-        ])
-        .catch(() => {});
+        ]),
+        10_000,
+        undefined,
+      );
     }
-    return 'ok';
+    // O serviço com o aviso fixo: só no APK consertado, só com o app na
+    // frente (o Android proíbe ligar esse serviço com o app no fundo — por
+    // exemplo, ainda na tela de Ajustes do pedido de permissão) e nunca
+    // depois de uma queda.
+    if (servicoSeguro && !suspenso && AppState.currentState === 'active') {
+      await comPrazo(
+        loc.startLocationUpdatesAsync(TAREFA, {
+          accuracy: loc.Accuracy.High,
+          distanceInterval: 0,
+          timeInterval: 8000,
+          pausesUpdatesAutomatically: false,
+          foregroundService: {
+            notificationTitle: 'PaceDive medindo o trajeto',
+            notificationBody: v.destino
+              ? `Paro sozinho quando você chegar em ${v.destino.nome}.`
+              : 'Gravando o caminho pro mapa da rota.',
+            killServiceOnDestroy: false,
+          },
+        }),
+        10_000,
+        undefined,
+      );
+    }
+  } finally {
+    await apagar(CHAVE_LIGANDO).catch(() => {});
   }
+  return 'ok';
+}
 
-  seguindo?.remove();
-  seguindo = await loc.watchPositionAsync(
-    { accuracy: loc.Accuracy.High, distanceInterval: 0, timeInterval: 8000 },
-    (l) => {
-      registrar([paraPosicao(l)]).then((chegou) => {
-        if (chegou) seguindo?.remove();
-      });
-    },
-  );
-  return 'so-com-app-aberto';
+/**
+ * Chamado logo ao abrir o app (index.ts), antes de qualquer tela. Se o último
+ * início do GPS derrubou o app, ou se o APK ainda é o do serviço com defeito,
+ * desliga o serviço de segundo plano — a medição continua (o tempo está no
+ * cronômetro) e a chegada segue pela leitura com o app aberto e pela cerca.
+ * Devolve true quando houve queda, pra tela avisar.
+ */
+export async function recuperarDoGps(): Promise<boolean> {
+  if (!temLocalizacao || !temTarefas) return false;
+  let caiu = false;
+  try {
+    caiu = !!(await ler(CHAVE_LIGANDO).catch(() => null));
+    if (caiu) {
+      await gravar(CHAVE_SUSPENSO, '1').catch(() => {});
+      await apagar(CHAVE_LIGANDO).catch(() => {});
+    }
+    if (caiu || !servicoSeguro) {
+      const loc = L();
+      if (await comPrazo(loc.hasStartedLocationUpdatesAsync(TAREFA), 3000, false)) {
+        await comPrazo(loc.stopLocationUpdatesAsync(TAREFA), 3000, undefined);
+      }
+    }
+  } catch {
+    // segue: o pior caso é o app sem chegada automática
+  }
+  return caiu;
 }
 
 /**

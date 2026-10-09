@@ -453,6 +453,25 @@ colunas novas no banco, GET/POST caem pro básico (não quebra o Contador).
   Parar na mão uma medição vigiada explica (`explicarPorQueNaoParou`): sem
   nenhum ponto de GPS → bateria "Sem restrições"; parou a ≤ 800 m fora do
   raio → "acerte o ponto em Seus lugares".
+- **App caindo ao iniciar a rota (2.63.0, dono, 09/10: "inicio a rota, ele
+  sai do aplicativo e depois não consigo mais abrir")**: defeito do
+  `LocationTaskService` do expo-location 57 — `startForeground()` só era
+  chamado depois do bind e o serviço pedia `START_REDELIVER_INTENT`; após
+  qualquer queda o Android o recriava sem o aviso e derrubava o app de novo
+  a CADA abertura. Conserto nativo em `mobile/patches/expo-location+57.0.20.patch`
+  (`patch-package` no `postinstall`): `startForeground` na hora em
+  `onStartCommand`, `START_NOT_STICKY`, intent nulo tratado. Como só vale no
+  APK ≥ 2.63.0 (`APK_COM_CONSERTO`, lido de `ExpoApplication.nativeApplicationVersion`),
+  no APK antigo o serviço NÃO é usado: chegada com app fechado pela cerca
+  (geofence, sem serviço), caminho gravado com o app aberto
+  (`watchPositionAsync`). `comecarVigia` reordenado: cronômetro já salvo →
+  permissão de frente + leitura com app aberto → só então o pedido "o tempo
+  todo" (que leva aos Ajustes) → cerca → serviço (só APK consertado, só com
+  o app na frente, nunca após queda). Toda chamada nativa tem prazo
+  (`comPrazo`). Trava contra queda: `gpsLigando` marcado antes de ligar e
+  apagado depois; se o app abrir com ele marcado, `recuperarDoGps()`
+  (index.ts, antes de tudo) desliga o serviço, marca `gpsSuspenso` e as Abas
+  avisam. Atualizar o expo-location = refazer o patch.
 - **Destinos (2.54.0, pedido do dono: "colocar destino… clicar e ver quanto
   tempo demora de cada lugar")**: "Suas rotas" (por par de setores) saiu do
   Contador. No lugar, **Destinos** (`destinos()` em `lib/lugares.ts`, teste

@@ -1,0 +1,53 @@
+diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
+index 0019485..892f142 100644
+--- a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
++++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
+@@ -31,14 +31,33 @@ class LocationTaskService : Service() {
+     return mBinder
+   }
+ 
++  // PaceDive: o Android exige startForeground() logo depois de
++  // startForegroundService(). O original só chamava ao terminar o bind e
++  // pedia pra ser recriado depois de um crash (START_REDELIVER_INTENT) — o
++  // serviço recriado nunca chamava startForeground e derrubava o app de novo,
++  // a cada abertura. Agora: chama na hora e nunca é recriado sozinho.
+   @TargetApi(26)
+-  override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
+-    val extras = intent.extras
++  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
++    val extras = intent?.extras
+     if (extras != null) {
+       mChannelId = extras.getString("appId") + ":" + extras.getString("taskName")
+       mKillService = extras.getBoolean("killService", false)
+     }
+-    return START_REDELIVER_INTENT
++    if (!::mParentContext.isInitialized) {
++      mParentContext = applicationContext
++    }
++    val opcoes = extras?.getBundle("serviceOptions")
++    try {
++      startForeground(opcoes ?: Bundle())
++    } catch (e: Exception) {
++      android.util.Log.e("expo-location", "startForeground falhou", e)
++      stopSelf()
++      return START_NOT_STICKY
++    }
++    if (opcoes == null) {
++      stop()
++    }
++    return START_NOT_STICKY
+   }
+ 
+   fun setParentContext(context: Context) {
+diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
+index b4f6c06..c48a479 100644
+--- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
++++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
+@@ -210,6 +210,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+       extras.putString("appId", task.appScopeKey)
+       extras.putString("taskName", task.name)
+       extras.putBoolean("killService", serviceOptions.getBoolean("killServiceOnDestroy", false))
++      extras.putBundle("serviceOptions", serviceOptions)
+       serviceIntent.putExtras(extras)
+       context.startForegroundService(serviceIntent)
+       context.bindService(

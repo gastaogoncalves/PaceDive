@@ -83,6 +83,11 @@ export async function comecarVigia(v: Vigia): Promise<Permissao> {
   return 'so-com-app-aberto';
 }
 
+/** No site não há serviço de segundo plano pra recuperar. */
+export async function recuperarDoGps(): Promise<boolean> {
+  return false;
+}
+
 export async function pararVigia(): Promise<void> {
   vigia = null;
   if (seguindo !== null) navigator.geolocation.clearWatch(seguindo);
