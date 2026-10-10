@@ -1,0 +1,87 @@
+<title>Home só com áudio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Prévia: duas versões da tela inicial lado a lado (A: só o microfone; B: microfone + o próximo compromisso). Tocar no microfone simula a escuta. */
+:root { --bg:#F9F9FB; --surface:#FFFFFF; --high:#F0F1F5; --fg:#2B2D42; --muted:#6B7086; --line:#E3E5EC; --brand:#FC5200; --frame:#23252F; --green:#15803D; --head:'Sora',system-ui,sans-serif; --body:'Manrope',system-ui,sans-serif; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); }
+.wrap { max-width:1000px; margin:0 auto; padding:24px 16px 48px; display:grid; gap:20px; }
+h1 { font-family:var(--head); font-size:26px; margin:0; }
+.intro { color:var(--muted); margin:6px 0 0; max-width:64ch; line-height:1.5; }
+.palco { display:flex; flex-wrap:wrap; gap:28px; justify-content:center; }
+.col { display:grid; gap:10px; justify-items:center; }
+.col > b { font-family:var(--head); font-size:14px; }
+.cel { width:340px; max-width:100%; height:700px; border:8px solid var(--frame); border-radius:36px; background:var(--bg); position:relative; overflow:hidden; display:flex; flex-direction:column; }
+.topo { display:flex; justify-content:space-between; align-items:center; padding:18px 18px 0; }
+.topo small { display:block; color:var(--muted); font-size:12px; }
+.topo b { font-family:var(--head); color:var(--brand); font-size:22px; }
+.av { width:40px; height:40px; border-radius:50%; background:var(--brand); color:#fff; display:grid; place-items:center; font-weight:700; }
+.centro { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:0 20px; }
+.mic { width:120px; height:120px; border-radius:50%; border:0; background:var(--brand); color:#fff; display:grid; place-items:center; cursor:pointer; position:relative; box-shadow:0 8px 24px rgba(252,82,0,.28); }
+.mic svg { width:46px; height:46px; }
+.mic::before, .mic::after { content:''; position:absolute; inset:0; border-radius:50%; border:2px solid var(--brand); opacity:0; }
+.ouvindo .mic::before { animation:onda 1.6s ease-out infinite; }
+.ouvindo .mic::after { animation:onda 1.6s ease-out .8s infinite; }
+@keyframes onda { from { transform:scale(1); opacity:.5 } to { transform:scale(1.7); opacity:0 } }
+.fala { min-height:52px; text-align:center; font-size:16px; color:var(--fg); max-width:260px; line-height:1.4; }
+.fala.vazia { color:transparent; }
+.res { background:var(--surface); border-radius:16px; padding:12px 14px; box-shadow:0 2px 10px rgba(11,16,32,.07); display:flex; gap:10px; align-items:center; width:100%; visibility:hidden; }
+.res.on { visibility:visible; }
+.res i { width:4px; height:34px; border-radius:2px; background:#7C5CFC; }
+.res b { display:block; font-size:14px; } .res span { font-size:12px; color:var(--muted); }
+.res em { margin-left:auto; font-style:normal; font-weight:700; color:var(--green); font-size:13px; }
+.prox { margin:0 20px 14px; background:var(--surface); border-radius:16px; padding:12px 14px; box-shadow:0 2px 10px rgba(11,16,32,.07); display:flex; gap:10px; align-items:center; }
+.prox i { width:4px; height:34px; border-radius:2px; background:#3A86FF; }
+.prox b { display:block; font-size:14px; } .prox span { font-size:12px; color:var(--muted); }
+.prox small { margin-left:auto; color:var(--muted); font-weight:700; font-size:12px; }
+.barra { height:62px; border-top:1px solid var(--line); background:var(--surface); display:grid; grid-template-columns:repeat(5,1fr); align-items:center; text-align:center; font-size:11px; color:var(--muted); }
+.barra .on { color:var(--brand); font-weight:700; }
+.lado { max-width:380px; display:grid; gap:10px; }
+.lado h2 { font-family:var(--head); font-size:15px; margin:0; }
+.lado li { color:var(--muted); font-size:13.5px; line-height:1.5; }
+.lado ul { margin:0; padding-left:18px; display:grid; gap:6px; }
+button:focus-visible { outline:2px solid var(--fg); outline-offset:3px; }
+</style>
+<div class="wrap">
+  <div>
+    <h1>Tela inicial só com o áudio</h1>
+    <p class="intro">Prévia pra aprovar. Toque no microfone pra ver o que acontece quando você fala.</p>
+  </div>
+  <div class="palco">
+    <div class="col"><b>A · Só o microfone</b><div class="cel" id="A"></div></div>
+    <div class="col"><b>B · Microfone + o próximo compromisso</b><div class="cel" id="B"></div></div>
+    <div class="lado">
+      <h2>O que muda</h2>
+      <ul>
+        <li>Saem da Home: o campo de escrever, os exemplos, Tarefas, Agenda e Academia. Cada um já tem a sua aba.</li>
+        <li>Fica a data no topo (laranja, como hoje) e a foto do perfil.</li>
+        <li>No meio, um microfone grande: um toque e fala. Enquanto ouve, ondas saem dele; o que você disse aparece embaixo e, logo depois, o que foi criado ("Compromisso · seg 13/10 15:30"), com a gota +1 na aba certa.</li>
+        <li>Se não entender, aparece "Não entendi" e um toque abre pra escrever.</li>
+        <li><b>B</b> mostra também, embaixo, o próximo compromisso (o mesmo do widget). Toque abre a Agenda.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  function montar(id, comProx) {
+    var el = document.getElementById(id);
+    el.innerHTML = '<div class="topo"><div><small>Boa tarde, Gat</small><b>Sexta, 10 de outubro</b></div><div class="av">G</div></div>' +
+      '<div class="centro"><button class="mic" type="button" aria-label="Falar">' + MIC + '</button>' +
+      '<div class="fala vazia">.</div>' +
+      '<div class="res"><i></i><div><b>Exame dentista</b><span>Compromisso · seg 13/10 · 15:30</span></div><em>+1</em></div></div>' +
+      (comProx ? '<div class="prox"><i></i><div><b>Prova Disp. Móveis</b><span>Ter 14/10 · 19:00 · Faculdade</span></div><small>Agenda ›</small></div>' : '') +
+      '<div class="barra"><div>Agenda</div><div>Rotina</div><div class="on">Home</div><div>Financeiro</div><div>Treino</div></div>';
+    var mic = el.querySelector('.mic'), fala = el.querySelector('.fala'), res = el.querySelector('.res'), centro = el.querySelector('.centro');
+    mic.onclick = function () {
+      res.classList.remove('on'); fala.className = 'fala'; fala.textContent = 'Ouvindo…'; centro.classList.add('ouvindo');
+      var frase = 'adicionar compromisso exame dentista 3:30 dia 13/10', i = 0;
+      setTimeout(function tick() {
+        i += 3; fala.textContent = '"' + frase.slice(0, i) + '"';
+        if (i < frase.length) setTimeout(tick, 60); else { centro.classList.remove('ouvindo'); setTimeout(function () { res.classList.add('on'); }, 400); }
+      }, 500);
+    };
+  }
+  montar('A', false); montar('B', true);
+})();
+</script>
