@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home viva</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+/* Prévia: a Home "O" com três fundos vivos e aleatórios (lava, bolhas, fios), desenhados quadro a quadro num canvas. */
+:root { --page:#F9F9FB; --pageFg:#2B2D42; --pageMuted:#6B7086;
+  --bg:#F9F9FB; --surface:#FFFFFF; --high:#F0F1F5; --fg:#2B2D42; --muted:#6B7086; --soft:#A3A8BA; --line:#E6E8EE; --brand:#FC5200; --frame:#1E2029;
+  --c-blue:#3A86FF; --c-violet:#7C5CFC; --c-teal:#2A9D8F; --sombra:0 1px 2px rgba(43,45,66,.04), 0 6px 18px rgba(43,45,66,.06);
+  --head:'Sora',system-ui,sans-serif; --body:'Manrope',system-ui,sans-serif; --saida:cubic-bezier(0.22,1,0.36,1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page:#14151B; --pageFg:#ECEDF2; --pageMuted:#A3A8BA; } }
+:root[data-theme="dark"] { --page:#14151B; --pageFg:#ECEDF2; --pageMuted:#A3A8BA; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--pageFg); font-family:var(--body); }
+.wrap { max-width:1200px; margin:0 auto; padding:24px 16px 48px; display:grid; gap:22px; }
+h1 { font-family:var(--head); font-size:26px; margin:0; }
+.intro { color:var(--pageMuted); margin:6px 0 0; max-width:72ch; line-height:1.5; }
+.palco { display:flex; flex-wrap:wrap; gap:28px; justify-content:center; align-items:flex-start; }
+.col { display:grid; gap:8px; justify-items:center; width:340px; max-width:100%; }
+.col > b { font-family:var(--head); font-size:14px; }
+.col > p { margin:0; font-size:12.5px; color:var(--pageMuted); text-align:center; line-height:1.45; min-height:36px; }
+.cel { width:340px; max-width:100%; height:730px; border:8px solid var(--frame); border-radius:40px; overflow:hidden; display:flex; flex-direction:column; background:var(--bg); color:var(--fg); position:relative; }
+.corpo { flex:1; display:flex; flex-direction:column; min-height:0; padding:0 18px; position:relative; z-index:1; }
+button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; }
+button:focus-visible { outline:2px solid var(--fg); outline-offset:3px; }
+.status { height:30px; flex:none; display:flex; justify-content:space-between; align-items:center; padding:0 22px; font-size:12px; font-weight:700; position:relative; z-index:1; }
+
+/* fundo que se mexe (atrás de tudo) */
+.fundo canvas { width:100%; height:100%; display:block; }
+.fundo { position:absolute; left:0; right:0; top:0; height:470px; overflow:hidden; pointer-events:none; z-index:0; }
+/* P · ondas: camadas chapadas translúcidas deslizando */
+.ondas svg { position:absolute; left:0; width:200%; height:100%; }
+.ondas .o1 { animation:desliza 14s linear infinite; opacity:.08; }
+.ondas .o2 { animation:desliza 20s linear infinite reverse; opacity:.06; }
+.ondas .o3 { animation:desliza 26s linear infinite; opacity:.05; }
+@keyframes desliza { from { transform:translateX(0) } to { transform:translateX(-50%) } }
+/* Q · manchas: formas macias que flutuam devagar */
+.manchas i { position:absolute; border-radius:50%; background:var(--brand); filter:blur(38px); }
+.manchas .m1 { width:220px; height:220px; left:-50px; top:120px; opacity:.13; animation:flutua1 12s ease-in-out infinite alternate; }
+.manchas .m2 { width:180px; height:180px; right:-40px; top:60px; opacity:.10; animation:flutua2 15s ease-in-out infinite alternate; }
+.manchas .m3 { width:160px; height:160px; left:90px; top:270px; opacity:.09; animation:flutua3 18s ease-in-out infinite alternate; }
+@keyframes flutua1 { to { transform:translate(70px,-40px) scale(1.15) } }
+@keyframes flutua2 { to { transform:translate(-80px,60px) scale(.9) } }
+@keyframes flutua3 { to { transform:translate(50px,-70px) scale(1.2) } }
+
+/* cabeçalho */
+.cab { padding:16px 0 0; display:flex; align-items:center; gap:12px; }
+.cab .txt { flex:1; }
+.oi { font-family:var(--head); font-weight:700; font-size:26px; letter-spacing:-.02em; line-height:1.15; }
+.pergunta { font-size:15px; color:var(--muted); font-weight:600; margin-top:2px; }
+.foto { width:52px; height:52px; border-radius:14px; overflow:hidden; flex:none; background:#ffd2b8; }
+.foto svg { width:100%; height:100%; display:block; }
+
+/* microfone */
+.voz { flex:1; display:grid; place-items:center; align-content:center; gap:10px; }
+.anelMic { width:184px; height:184px; position:relative; display:grid; place-items:center; }
+.anelMic > svg { position:absolute; inset:0; }
+.anelMic .arco { transition:stroke-dashoffset 1.6s var(--saida); }
+.ouvindo .anelMic .arco { stroke-dashoffset:0 !important; }
+.mic { width:92px; height:92px; border-radius:50%; background:var(--brand); color:#fff; display:grid; place-items:center; position:relative; box-shadow:0 8px 20px rgba(252,82,0,.25); transition:transform .2s var(--saida); }
+.mic:active { transform:scale(.95); }
+.mic svg { width:34px; height:34px; }
+.fala { min-height:18px; font-size:12.5px; color:var(--muted); text-align:center; max-width:280px; line-height:1.4; font-weight:600; }
+.fala .ok { color:#15803D; }
+
+/* quatro áreas */
+.areas { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:4px 0 14px; }
+.area { display:grid; justify-items:center; gap:6px; }
+.area .an { width:58px; height:58px; position:relative; display:grid; place-items:center; color:var(--muted); }
+.area .an > svg:first-child { position:absolute; inset:0; }
+.area .an .arco { transition:stroke-dashoffset 1.4s var(--saida); }
+.area .an svg.ico { width:20px; height:20px; position:relative; }
+.area b { font-family:var(--head); font-size:13px; font-weight:600; }
+
+/* calendário sem título */
+.cal { min-width:0; grid-template-columns:minmax(0,1fr); margin:0 0 14px; background:var(--surface); border-radius:18px; box-shadow:var(--sombra); padding:12px 12px 10px; display:grid; gap:8px; }
+.dias { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center; }
+.dias button { display:grid; justify-items:center; gap:3px; min-height:48px; }
+.dias small { font-size:10px; color:var(--soft); font-weight:800; }
+.dias b { width:32px; height:32px; border-radius:10px; display:grid; place-items:center; font-family:var(--head); font-size:13.5px; font-weight:600; border:1.5px solid transparent; transition:background .25s, color .25s; }
+.dias .hoje b { border-color:var(--brand); color:var(--brand); }
+.dias .fer b { border:1.5px dashed var(--brand); }
+.dias .esc b { background:var(--fg); color:#fff; border-color:var(--fg); }
+.dias i { width:5px; height:5px; border-radius:50%; }
+.linha { display:flex; align-items:center; gap:10px; min-height:40px; border-top:1px solid var(--line); padding-top:8px; }
+.linha i { width:3px; height:22px; border-radius:2px; flex:none; }
+.linha b { font-size:13.5px; white-space:nowrap; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.linha span { font-size:12px; color:var(--muted); font-weight:600; white-space:nowrap; }
+.linha .vazio { flex:1; color:var(--soft); font-weight:700; font-size:13px; }
+.qb { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; color:var(--muted); font-size:17px; position:relative; flex:none; }
+.qb::after { content:''; position:absolute; inset:-9px; }
+.qb.mais { background:var(--high); color:var(--fg); }
+
+.barraAbas { height:58px; border-top:1px solid var(--line); background:var(--surface); display:grid; grid-template-columns:repeat(5,1fr); align-items:center; text-align:center; font-size:10.5px; color:var(--muted); flex:none; font-weight:600; position:relative; z-index:1; }
+.barraAbas div { display:grid; justify-items:center; gap:3px; }
+.barraAbas svg { width:20px; height:20px; }
+.barraAbas .on { color:var(--brand); font-weight:800; }
+
+.lado { max-width:860px; display:grid; gap:10px; margin:0 auto; }
+.lado h2 { font-family:var(--head); font-size:15px; margin:0; }
+.lado li { color:var(--pageMuted); font-size:13.5px; line-height:1.5; }
+.lado ul { margin:0; padding-left:18px; display:grid; gap:6px; }
+@media (max-width:380px) { .col, .cel { width:100%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>Tela inicial — fundo vivo</h1>
+    <p class="intro">Três fundos que nunca se repetem: cada movimento é sorteado na hora. Toque no microfone: enquanto ele ouve, o fundo fica agitado e puxa pro centro.</p>
+  </div>
+  <div class="palco" id="palco"></div>
+  <div class="lado">
+    <h2>Os três fundos</h2>
+    <ul>
+      <li><b>R · Lava:</b> bolhas grandes de laranja clarinho que vagam sem rumo, se juntam e se separam como lâmpada de lava. Cada uma muda de tamanho sozinha.</li>
+      <li><b>S · Bolhas:</b> bolhas de tamanhos sorteados subindo em velocidades diferentes, balançando de lado (parente das bolhas da medalha das conquistas).</li>
+      <li><b>T · Fios:</b> fitas finas laranja que ondulam como seda ao vento, cada uma num ritmo.</li>
+    </ul>
+  </div>
+</div>
+<script>
+(function () {
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  var ROSTO = '<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#ffd2b8"/><circle cx="32" cy="26" r="12" fill="#7a4a32"/><circle cx="32" cy="28" r="10" fill="#f1b48c"/><path d="M12 64c2-14 10-20 20-20s18 6 20 20z" fill="#2B2D42"/></svg>';
+  function ic(d, cls) { return '<svg class="'+(cls||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>'; }
+  var D = {
+    chk:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    din:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/>',
+    hal:'<path d="M6 8v8M3.5 10v4M18 8v8M20.5 10v4M6 12h12"/>',
+    rot:'<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+    casa:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
+    cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>'
+  };
+  var barra = '<div class="barraAbas"><div>'+ic(D.cal)+'Agenda</div><div>'+ic(D.rot)+'Rotina</div><div class="on">'+ic(D.casa)+'Home</div><div>'+ic(D.din)+'Financeiro</div><div>'+ic(D.hal)+'Treino</div></div>';
+  var status = '<div class="status"><span>15:58</span><span>●●● ▮</span></div>';
+  var L = ['D','S','T','Q','Q','S','S'], NOMES = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  var EV = { 10:['18:00','Academia','--c-teal'], 13:['15:30','Exame dentista','--c-violet'], 14:['19:00','Prova','--c-blue'] };
+  function arco(t, esp, frac, cor, trilho) {
+    var r = (t - esp) / 2, c = 2 * Math.PI * r;
+    return '<svg width="'+t+'" height="'+t+'" viewBox="0 0 '+t+' '+t+'" style="transform:rotate(-90deg)"><circle cx="'+t/2+'" cy="'+t/2+'" r="'+r+'" fill="none" stroke="'+trilho+'" stroke-width="'+esp+'"/>'+
+      '<circle class="arco" data-frac="'+frac+'" cx="'+t/2+'" cy="'+t/2+'" r="'+r+'" fill="none" stroke="'+cor+'" stroke-width="'+esp+'" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+c+'"/></svg>';
+  }
+  function quando(d) { var w = new Date(2026, 9, d).getDay(); return d === 10 ? 'Hoje' : d === 11 ? 'Amanhã' : NOMES[w].slice(0, 3) + ' ' + d; }
+  // anel: progresso laranja; cheio = verde; gasto = vermelho
+  var AREAS = [
+    [D.chk, 'Tarefas', 1/4, '1/4', '#FC5200', '#FFE6D9'],
+    [D.hal, 'Treino', 2/3, '2/3', '#FC5200', '#FFE6D9'],
+    [D.rot, 'Hábitos', 1, '3/3', '#2DC653', '#DDF6E4'],
+    [D.din, 'Financeiro', .62, '62%', '#E63946', '#FBE1E3']
+  ];
+  var areas = '<div class="areas">'+AREAS.map(function (a) {
+    return '<button class="area" type="button" aria-label="'+a[1]+' '+a[3]+'"><span class="an">'+arco(58, 5, a[2], a[4], a[5])+ic(a[0], 'ico')+'</span><b>'+a[3]+'</b></button>';
+  }).join('')+'</div>';
+  var FUNDOS = { R:1, S:1, T:1 };
+  var V = [
+    { id:'R', nome:'R · Lava', ideia:'Bolhas grandes que vagam, se juntam e se separam.' },
+    { id:'S', nome:'S · Bolhas', ideia:'Bolhas sorteadas subindo e balançando.' },
+    { id:'T', nome:'T · Fios', ideia:'Fitas finas ondulando como seda.' }
+  ];
+  var ALEA = function (a, b) { return a + Math.random() * (b - a); };
+  // cada fundo: criar(w, h) devolve passo(ctx, dt, energia)
+  var MOTORES = {
+    R: function (w, h) {
+      var cx = w / 2, cy = 245;
+      var bolas = []; for (var i = 0; i < 7; i++) bolas.push({ x:ALEA(20, w-20), y:ALEA(90, h-60), vx:ALEA(-20,20), vy:ALEA(-20,20), r:ALEA(38, 70), fase:ALEA(0, 6.3), ritmo:ALEA(.4, 1.1) });
+      var E = 3, gw = Math.ceil(w / E), gh = Math.ceil(h / E), img = null, t = 0;
+      return function (ctx, dt, en) {
+        t += dt;
+        bolas.forEach(function (b) {
+          b.vx += ALEA(-1, 1) * 60 * dt * (1 + en * 2); b.vy += ALEA(-1, 1) * 60 * dt * (1 + en * 2);
+          b.vx += (cx - b.x) * en * 1.4 * dt; b.vy += (cy - b.y) * en * 1.4 * dt;
+          var vmax = 28 + en * 70, v = Math.hypot(b.vx, b.vy); if (v > vmax) { b.vx *= vmax / v; b.vy *= vmax / v; }
+          b.x += b.vx * dt; b.y += b.vy * dt;
+          if (b.x < 0 || b.x > w) b.vx *= -1; if (b.y < 60 || b.y > h - 30) b.vy *= -1;
+          b.rr = b.r * (1 + .22 * Math.sin(t * b.ritmo + b.fase));
+        });
+        if (!img) img = ctx.createImageData(gw, gh);
+        var d = img.data;
+        for (var y = 0; y < gh; y++) for (var x = 0; x < gw; x++) {
+          var px = x * E, py = y * E, s = 0;
+          for (var k = 0; k < bolas.length; k++) { var b = bolas[k], dx = px - b.x, dy = py - b.y; s += b.rr * b.rr / (dx * dx + dy * dy + 1); }
+          var fade = py > h - 110 ? Math.max(0, (h - py) / 110) : 1;
+          var u = Math.max(0, Math.min(1, (s - .8) / .5)), u2 = Math.max(0, Math.min(1, (s - 1.9) / .6)), a = .10 * u * u * (3 - 2 * u) + .10 * u2 * u2 * (3 - 2 * u2), o = (y * gw + x) * 4;
+          d[o] = 252; d[o+1] = 82; d[o+2] = 0; d[o+3] = a * fade * 255;
+        }
+        ctx.putImageData(img, 0, 0);
+      };
+    },
+    S: function (w, h) {
+      var cx = w / 2, cy = 245, bolhas = [];
+      function nova(baixo) { return { x:ALEA(0, w), y:baixo ? h + ALEA(0, 60) : ALEA(40, h), r:ALEA(3, 26), v:ALEA(14, 46), bal:ALEA(6, 22), f:ALEA(0, 6.3), fr:ALEA(.6, 1.6), a:ALEA(.07, .2), cheia:Math.random() < .55 }; }
+      for (var i = 0; i < 34; i++) bolhas.push(nova(false));
+      var t = 0;
+      return function (ctx, dt, en) {
+        t += dt; ctx.clearRect(0, 0, w, h);
+        bolhas.forEach(function (b, i) {
+          b.y -= b.v * dt * (1 + en * 2.5);
+          b.x += (cx - b.x) * en * .9 * dt;
+          var x = b.x + Math.sin(t * b.fr + b.f) * b.bal;
+          var topo = Math.min(1, (b.y - 40) / 80), base = Math.min(1, (h - b.y) / 80), al = b.a * Math.max(0, Math.min(topo, base));
+          ctx.beginPath(); ctx.arc(x, b.y, b.r, 0, 6.2832);
+          if (b.cheia) { ctx.fillStyle = 'rgba(252,82,0,' + al + ')'; ctx.fill(); }
+          else { ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(252,82,0,' + (al * 1.6) + ')'; ctx.stroke(); }
+          if (b.y < 30) bolhas[i] = nova(true);
+        });
+      };
+    },
+    T: function (w, h) {
+      var fios = []; for (var i = 0; i < 6; i++) fios.push({ y:ALEA(150, 340), amp:ALEA(18, 60), k1:ALEA(.008, .02), k2:ALEA(.015, .04), s1:ALEA(.3, 1.1) * (Math.random() < .5 ? -1 : 1), s2:ALEA(.5, 1.6), larg:ALEA(1.5, 9), a:ALEA(.08, .22), f:ALEA(0, 6.3), deriva:ALEA(.1, .35) });
+      var t = 0;
+      return function (ctx, dt, en) {
+        t += dt * (1 + en * 2.2); ctx.clearRect(0, 0, w, h);
+        fios.forEach(function (f) {
+          var y0 = f.y + Math.sin(t * f.deriva + f.f) * 40, amp = f.amp * (1 + en * .8);
+          ctx.beginPath();
+          for (var x = -10; x <= w + 10; x += 6) {
+            var y = y0 + Math.sin(x * f.k1 + t * f.s1 + f.f) * amp + Math.sin(x * f.k2 - t * f.s2) * amp * .35;
+            x === -10 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.lineWidth = f.larg * (1 + .4 * Math.sin(t * .7 + f.f)); ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(252,82,0,' + f.a + ')'; ctx.stroke();
+        });
+      };
+    }
+  };
+  document.getElementById('palco').innerHTML = V.map(function (v) {
+    return '<div class="col"><b>'+v.nome+'</b><p>'+v.ideia+'</p><div class="cel" id="cel'+v.id+'"></div></div>';
+  }).join('');
+
+  V.forEach(function (v) {
+    var el = document.getElementById('cel' + v.id), esc = 10;
+    el.innerHTML = '<div class="fundo"><canvas></canvas></div>' + status + '<div class="corpo">'+
+      '<div class="cab"><div class="txt"><div class="oi">boa tarde, gat</div><div class="pergunta">o que temos hoje?</div></div><div class="foto">'+ROSTO+'</div></div>'+
+      '<div class="voz"><div class="anelMic">'+arco(184, 10, 0, '#FC5200', 'rgba(43,45,66,.07)')+'<button class="mic" type="button" aria-label="Falar">'+MIC+'</button></div><div class="fala"></div></div>'+
+      areas + '<div class="calbox"></div></div>' + barra;
+    var box = el.querySelector('.calbox');
+    var cv = el.querySelector('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = cv.parentNode.clientWidth, H = cv.parentNode.clientHeight;
+    var lava = v.id === 'R';
+    cv.width = lava ? Math.ceil(W / 3) : W * dpr; cv.height = lava ? Math.ceil(H / 3) : H * dpr;
+    if (lava) cv.style.imageRendering = 'auto';
+    var ctx = cv.getContext('2d'); if (!lava) ctx.scale(dpr, dpr);
+    var passo = MOTORES[v.id](W, H), energia = 0, alvo = 0, antes = performance.now();
+    el.ouvir = function (sim) { alvo = sim ? 1 : 0; };
+    (function quadro(agora) {
+      var dt = Math.min(.05, (agora - antes) / 1000); antes = agora;
+      energia += (alvo - energia) * Math.min(1, dt * 2.5);
+      passo(ctx, dt, energia); requestAnimationFrame(quadro);
+    })(antes);
+    function desenhar() {
+      var d = ''; for (var i = 10; i < 17; i++) { var w = new Date(2026, 9, i).getDay();
+        var k = i === 10 ? 'hoje' : i === esc ? 'esc' : i === 12 ? 'fer' : '';
+        d += '<button type="button" data-d="'+i+'" class="'+k+'"><small>'+L[w]+'</small><b>'+i+'</b><i style="background:'+(EV[i] ? 'var('+EV[i][2]+')' : 'transparent')+'"></i></button>'; }
+      var e = EV[esc];
+      box.innerHTML = '<div class="cal"><div class="dias">'+d+'</div><div class="linha">'+
+        (e ? '<i style="background:var('+e[2]+')"></i><b>'+e[1]+'</b><span>'+e[0]+'</span>' : '<span class="vazio">'+quando(esc)+' · nada marcado</span>')+
+        '<button class="qb mais" type="button" aria-label="Novo compromisso">+</button><button class="qb" type="button" aria-label="Ver o mês">›</button></div></div>';
+      box.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { esc = +b.dataset.d; desenhar(); }; });
+    }
+    desenhar();
+    setTimeout(function () { el.querySelectorAll('.areas .arco').forEach(function (a) { var c = +a.getAttribute('stroke-dasharray'); a.style.strokeDashoffset = c * (1 - +a.dataset.frac); }); }, 250);
+    var fala = el.querySelector('.fala'), voz = el.querySelector('.voz');
+    el.querySelector('.mic').onclick = function () {
+      var f = 'adicionar compromisso exame dentista 3:30 dia 13/10', i = 0;
+      voz.classList.add('ouvindo'); el.ouvir(true); fala.textContent = 'ouvindo…';
+      setTimeout(function t() {
+        i += 3; fala.textContent = '"' + f.slice(0, i) + '"';
+        if (i < f.length) return setTimeout(t, 55);
+        voz.classList.remove('ouvindo'); el.ouvir(false);
+        setTimeout(function () {
+          fala.innerHTML = '<span class="ok">✓</span> Exame dentista · ter 13/10 · 15:30';
+          esc = 13; desenhar();
+          setTimeout(function () { fala.innerHTML = ''; }, 3500);
+        }, 450);
+      }, 500);
+    };
+  });
+})();
+</script>
+</body>
+</html>
