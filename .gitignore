@@ -36,3 +36,6 @@ npm-debug.log*
 *.apk
 *.aab
 *.keystore
+
+# rascunho do Gradle ao montar o APK no PC
+.gradle/
