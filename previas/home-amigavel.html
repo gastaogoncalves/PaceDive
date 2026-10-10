@@ -1,0 +1,112 @@
+<title>Home amigável</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Prévia: quatro jeitos de deixar a tela inicial mais acolhedora (saudação + foto em destaque), todos com o microfone e a faixa de próximos dias. */
+:root { --bg:#F9F9FB; --surface:#FFFFFF; --high:#F0F1F5; --fg:#2B2D42; --muted:#6B7086; --soft:#9AA0B4; --line:#E3E5EC; --brand:#FC5200; --frame:#23252F;
+  --c-blue:#3A86FF; --c-violet:#7C5CFC; --c-teal:#2A9D8F; --c-pink:#E5487A; --head:'Sora',system-ui,sans-serif; --body:'Manrope',system-ui,sans-serif; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); }
+.wrap { max-width:1500px; margin:0 auto; padding:24px 16px 48px; display:grid; gap:20px; }
+h1 { font-family:var(--head); font-size:26px; margin:0; }
+.intro { color:var(--muted); margin:6px 0 0; max-width:70ch; line-height:1.5; }
+.palco { display:flex; flex-wrap:wrap; gap:24px; justify-content:center; align-items:flex-start; }
+.col { display:grid; gap:8px; justify-items:center; width:320px; max-width:100%; }
+.col > b { font-family:var(--head); font-size:14px; }
+.col > p { margin:0; font-size:12.5px; color:var(--muted); text-align:center; line-height:1.45; min-height:54px; }
+.cel { width:320px; max-width:100%; height:680px; border:8px solid var(--frame); border-radius:36px; position:relative; overflow:hidden; display:flex; flex-direction:column; background:var(--bg); }
+.corpo { flex:1; display:flex; flex-direction:column; position:relative; }
+.foto { border-radius:50%; background:linear-gradient(135deg,#ffb48a,#fc5200); color:#fff; display:grid; place-items:center; font-family:var(--head); font-weight:700; overflow:hidden; flex:none; }
+.foto svg { width:100%; height:100%; }
+.oi small { display:block; font-size:13px; color:var(--muted); }
+.oi b { font-family:var(--head); font-size:22px; }
+.data { font-size:12.5px; color:var(--muted); }
+.mic { width:96px; height:96px; border-radius:50%; border:0; background:var(--brand); color:#fff; display:grid; place-items:center; box-shadow:0 10px 30px rgba(252,82,0,.25); cursor:pointer; }
+.mic svg { width:38px; height:38px; }
+.voz { flex:1; display:grid; place-items:center; }
+.cal { padding:0 18px 16px; display:grid; gap:8px; }
+.calcab { display:flex; align-items:center; gap:6px; }
+.calcab span { flex:1; font-size:12.5px; font-weight:700; color:var(--muted); }
+.ic { width:30px; height:30px; border-radius:10px; display:grid; place-items:center; color:var(--muted); font-size:17px; }
+.ic.mais { background:var(--high); color:var(--fg); }
+.faixa { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; }
+.d { display:grid; justify-items:center; gap:3px; }
+.d small { font-size:10px; color:var(--soft); font-weight:600; }
+.d .n { width:30px; height:30px; border-radius:10px; display:grid; place-items:center; font-size:13.5px; font-weight:600; border:1.5px solid transparent; }
+.d .n.hoje { border-color:var(--brand); } .d .n.fer { border:1.5px dashed var(--brand); }
+.d .p { width:5px; height:5px; border-radius:50%; }
+.dodia { display:flex; align-items:center; gap:10px; min-height:36px; }
+.dodia i { width:3px; height:26px; border-radius:2px; background:var(--c-teal); }
+.dodia b { font-size:13.5px; } .dodia span { display:block; font-size:11.5px; color:var(--muted); }
+.barraAbas { height:58px; border-top:1px solid var(--line); background:var(--surface); display:grid; grid-template-columns:repeat(5,1fr); align-items:center; text-align:center; font-size:10.5px; color:var(--muted); flex:none; }
+.barraAbas .on { color:var(--brand); font-weight:700; }
+/* A — capa laranja */
+.vA .capa { background:linear-gradient(160deg,#FF7A33 0%, #FC5200 60%); color:#fff; padding:22px 18px 46px; border-radius:0 0 28px 28px; display:flex; align-items:center; gap:14px; }
+.vA .capa .oi small, .vA .capa .data { color:rgba(255,255,255,.85); }
+.vA .capa .foto { border:3px solid rgba(255,255,255,.9); background:#fff; color:var(--brand); }
+.vA .voz { margin-top:-40px; }
+.vA .mic { background:#fff; color:var(--brand); box-shadow:0 10px 30px rgba(11,16,32,.15); }
+/* B — céu do horário */
+.vB .corpo { background:linear-gradient(180deg,#FFE3CF 0%, #FFF4EC 45%, #F9F9FB 75%); }
+.vB .topo { padding:26px 18px 0; display:grid; justify-items:center; gap:10px; text-align:center; }
+.vB .anel { padding:4px; border-radius:50%; background:conic-gradient(var(--brand) 0 65%, rgba(252,82,0,.18) 65% 100%); }
+.vB .anel .foto { border:3px solid #FFF4EC; }
+/* C — cartão de boas-vindas */
+.vC .corpo { background:#FFF8F4; }
+.vC .boas { margin:18px 16px 0; background:var(--surface); border-radius:22px; padding:16px; box-shadow:0 2px 12px rgba(11,16,32,.06); display:flex; gap:14px; align-items:center; }
+.vC .resumo { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+.vC .resumo span { font-size:11.5px; font-weight:700; background:var(--high); color:var(--fg); border-radius:999px; padding:3px 9px; }
+/* D — foto como capa */
+.vD .capa { height:200px; position:relative; overflow:hidden; flex:none; }
+.vD .oi small { color:var(--fg); } .vD .data { color:var(--fg); white-space:nowrap; }
+.vD .capa .fundo { position:absolute; inset:0; background:radial-gradient(circle at 25% 35%, #ffb48a 0, transparent 60%), radial-gradient(circle at 80% 55%, #c9b8ff 0, transparent 55%), linear-gradient(135deg,#ffd9c4,#ffa36e); }
+.vD .capa .vidro { position:absolute; left:0; right:0; bottom:0; height:90px; background:linear-gradient(180deg, transparent, var(--bg)); }
+.vD .capa .conteudo { position:absolute; left:18px; right:18px; bottom:14px; display:flex; align-items:flex-end; gap:12px; }
+.vD .capa .foto { border:3px solid #fff; box-shadow:0 6px 18px rgba(11,16,32,.18); }
+.lado { max-width:1100px; display:grid; gap:10px; margin:0 auto; }
+.lado h2 { font-family:var(--head); font-size:15px; margin:0; }
+.lado li { color:var(--muted); font-size:13.5px; line-height:1.5; }
+.lado ul { margin:0; padding-left:18px; display:grid; gap:6px; }
+</style>
+<div class="wrap">
+  <div>
+    <h1>Tela inicial mais acolhedora</h1>
+    <p class="intro">Inspirações pra escolher (pode misturar). Todas com "Boa tarde, Gat", a sua foto em destaque, o microfone e a faixa dos próximos dias. A foto aqui é um desenho; no app entra a sua.</p>
+  </div>
+  <div class="palco" id="palco"></div>
+  <div class="lado">
+    <h2>De onde vem cada ideia</h2>
+    <ul>
+      <li><b>A · Capa laranja:</b> como o topo do Nubank e do Inter — um bloco da cor da marca com a saudação e a foto; o microfone branco "encaixa" na curva. É o que mais tira o branco, mas usa bastante laranja.</li>
+      <li><b>B · Céu do horário:</b> o fundo muda com a hora — pêssego de manhã, laranja suave à tarde, azul-noite à noite (como o app de Clima e o Headspace). A foto vem dentro do <b>anel da semana</b> (o mesmo do Perfil: treinos ÷ meta).</li>
+      <li><b>C · Cartão de boas-vindas:</b> fundo off-white quentinho e um cartão com a foto, a saudação e um resumo em chips ("2 compromissos hoje · 3 tarefas"). Mais sóbrio, estilo Google/Apple Fitness.</li>
+      <li><b>D · Foto como capa:</b> as cores da sua foto viram um fundo desfocado no topo (como o Spotify faz com a capa do disco). Cada foto deixa a tela de um jeito.</li>
+    </ul>
+  </div>
+</div>
+<script>
+(function () {
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  var ROSTO = '<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#ffd2b8"/><circle cx="32" cy="26" r="12" fill="#7a4a32"/><circle cx="32" cy="28" r="10" fill="#f1b48c"/><path d="M12 64c2-14 10-20 20-20s18 6 20 20z" fill="#2B2D42"/></svg>';
+  var L = ['D','S','T','Q','Q','S','S'], cor = { 10:'--c-teal', 13:'--c-violet', 14:'--c-blue' };
+  function cal() {
+    var d = ''; for (var i = 10; i < 17; i++) { var w = new Date(2026, 9, i).getDay();
+      d += '<div class="d"><small>'+L[w]+'</small><div class="n '+(i===10?'hoje':i===12?'fer':'')+'">'+i+'</div><div class="p" style="background:'+(cor[i]?'var('+cor[i]+')':'transparent')+'"></div></div>'; }
+    return '<div class="cal"><div class="calcab"><span>Próximos dias</span><div class="ic mais">+</div><div class="ic">›</div></div><div class="faixa">'+d+'</div>'+
+      '<div class="dodia"><i></i><div><b>Academia</b><span>Hoje · 18:00</span></div></div></div>';
+  }
+  var barra = '<div class="barraAbas"><div>Tarefas</div><div>Rotina</div><div class="on">Home</div><div>Financeiro</div><div>Treino</div></div>';
+  var foto = function (t) { return '<div class="foto" style="width:'+t+'px;height:'+t+'px">'+ROSTO+'</div>'; };
+  var versoes = [
+    ['A', 'A · Capa laranja', 'Bloco laranja com a saudação e a foto; o resto da tela continua clara.',
+      '<div class="capa">'+foto(64)+'<div class="oi"><small>Boa tarde,</small><b>Gat</b><div class="data">Sábado, 10 de outubro</div></div></div><div class="voz"><button class="mic">'+MIC+'</button></div>'+cal()],
+    ['B', 'B · Céu do horário', 'O fundo acompanha o horário; foto grande no anel da semana.',
+      '<div class="topo"><div class="anel">'+foto(84)+'</div><div class="oi"><small>Boa tarde,</small><b>Gat</b></div><div class="data">Sábado, 10 de outubro</div></div><div class="voz"><button class="mic">'+MIC+'</button></div>'+cal()],
+    ['C', 'C · Cartão de boas-vindas', 'Fundo quente e um cartão com foto, saudação e o resumo do dia.',
+      '<div class="boas">'+foto(58)+'<div class="oi"><small>Boa tarde,</small><b>Gat</b><div class="resumo"><span>1 compromisso hoje</span><span>3 tarefas</span></div></div></div><div class="voz"><button class="mic">'+MIC+'</button></div>'+cal()],
+    ['D', 'D · Foto como capa', 'As cores da sua foto viram o fundo do topo, desfocadas.',
+      '<div class="capa"><div class="fundo"></div><div class="vidro"></div><div class="conteudo">'+foto(72)+'<div class="oi"><small>Boa tarde,</small><b>Gat</b><div class="data">Sábado, 10 de outubro</div></div></div></div><div class="voz"><button class="mic">'+MIC+'</button></div>'+cal()],
+  ];
+  document.getElementById('palco').innerHTML = versoes.map(function (v) {
+    return '<div class="col"><b>'+v[1]+'</b><p>'+v[2]+'</p><div class="cel v'+v[0]+'"><div class="corpo">'+v[3]+'</div>'+barra+'</div></div>';
+  }).join('');
+})();
+</script>
