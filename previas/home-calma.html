@@ -1,0 +1,111 @@
+<title>Home calma</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Prévia: a tela inicial calma, em duas versões do calendário (A: uma faixa de 7 dias; B: duas semanas). Microfone no centro, "+" pequeno no próprio calendário. */
+:root { --bg:#F9F9FB; --surface:#FFFFFF; --high:#F0F1F5; --fg:#2B2D42; --muted:#6B7086; --soft:#9AA0B4; --line:#E3E5EC; --brand:#FC5200; --frame:#23252F; --green:#15803D;
+  --c-blue:#3A86FF; --c-violet:#7C5CFC; --c-teal:#2A9D8F; --c-pink:#E5487A; --head:'Sora',system-ui,sans-serif; --body:'Manrope',system-ui,sans-serif; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); }
+.wrap { max-width:1060px; margin:0 auto; padding:24px 16px 48px; display:grid; gap:20px; }
+h1 { font-family:var(--head); font-size:26px; margin:0; }
+.intro { color:var(--muted); margin:6px 0 0; max-width:66ch; line-height:1.5; }
+.palco { display:flex; flex-wrap:wrap; gap:28px; justify-content:center; align-items:flex-start; }
+.col { display:grid; gap:10px; justify-items:center; }
+.col > b { font-family:var(--head); font-size:14px; }
+.cel { width:340px; max-width:100%; height:720px; border:8px solid var(--frame); border-radius:36px; background:var(--bg); position:relative; overflow:hidden; display:flex; flex-direction:column; }
+.corpo { flex:1; display:flex; flex-direction:column; padding:20px 20px 18px; }
+.topo { display:flex; justify-content:space-between; align-items:center; }
+.topo b { font-family:var(--head); color:var(--brand); font-size:18px; white-space:nowrap; }
+.av { width:36px; height:36px; border-radius:50%; background:var(--brand); color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
+.voz { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; }
+.mic { width:112px; height:112px; border-radius:50%; border:0; background:var(--brand); color:#fff; display:grid; place-items:center; cursor:pointer; position:relative; box-shadow:0 10px 30px rgba(252,82,0,.25); }
+.mic svg { width:42px; height:42px; }
+.mic::before, .mic::after { content:''; position:absolute; inset:0; border-radius:50%; border:2px solid var(--brand); opacity:0; }
+.ouvindo .mic::before { animation:onda 1.6s ease-out infinite; } .ouvindo .mic::after { animation:onda 1.6s ease-out .8s infinite; }
+@keyframes onda { from { transform:scale(1); opacity:.45 } to { transform:scale(1.8); opacity:0 } }
+.fala { height:40px; text-align:center; font-size:14px; color:var(--muted); max-width:260px; line-height:1.4; overflow:hidden; }
+/* calendário minimalista: sem cartão, sem bordas, sem legenda */
+.cal { display:grid; gap:10px; }
+.calcab { display:flex; align-items:center; gap:6px; }
+.calcab span { flex:1; font-size:13px; font-weight:700; color:var(--muted); letter-spacing:.02em; }
+.ic { width:32px; height:32px; border-radius:10px; border:0; background:none; color:var(--muted); display:grid; place-items:center; cursor:pointer; font-size:18px; }
+.ic.mais { background:var(--high); color:var(--fg); }
+.faixa { display:grid; grid-template-columns:repeat(7,1fr); row-gap:6px; text-align:center; }
+.d { display:grid; justify-items:center; gap:3px; cursor:pointer; padding:2px 0; }
+.d small { font-size:10.5px; color:var(--soft); font-weight:600; }
+.d .n { width:32px; height:32px; border-radius:10px; display:grid; place-items:center; font-size:14px; font-weight:600; border:1.5px solid transparent; }
+.d .n.hoje { border-color:var(--brand); }
+.d .n.esc { background:var(--brand); border-color:var(--brand); color:#fff; }
+.d .n.fer { border:1.5px dashed var(--brand); }
+.d .p { width:5px; height:5px; border-radius:50%; }
+.dodia { display:flex; align-items:center; gap:10px; min-height:40px; padding:0 4px; }
+.dodia i { width:3px; height:28px; border-radius:2px; }
+.dodia b { font-size:14px; font-weight:600; } .dodia span { font-size:12px; color:var(--muted); display:block; }
+.dodia .vazio { color:var(--soft); font-size:13px; }
+.barraAbas { height:62px; border-top:1px solid var(--line); background:var(--surface); display:grid; grid-template-columns:repeat(5,1fr); align-items:center; text-align:center; font-size:11px; color:var(--muted); flex:none; }
+.barraAbas .on { color:var(--brand); font-weight:700; }
+.lado { max-width:360px; display:grid; gap:10px; }
+.lado h2 { font-family:var(--head); font-size:15px; margin:0; }
+.lado li { color:var(--muted); font-size:13.5px; line-height:1.5; }
+.lado ul { margin:0; padding-left:18px; display:grid; gap:6px; }
+button:focus-visible { outline:2px solid var(--fg); outline-offset:3px; }
+</style>
+<div class="wrap">
+  <div>
+    <h1>Home calma</h1>
+    <p class="intro">Prévia pra aprovar. Bem menos coisa: a data, o microfone no centro e um calendário enxuto embaixo. Toque no microfone, nos dias, no + e no ›.</p>
+  </div>
+  <div class="palco">
+    <div class="col"><b>A · Faixa de 7 dias</b><div class="cel" id="A"></div></div>
+    <div class="col"><b>B · Duas semanas</b><div class="cel" id="B"></div></div>
+    <div class="lado">
+      <h2>O que mudou da anterior</h2>
+      <ul>
+        <li>Sem cartões, sem bordas, sem legenda: o calendário fica solto no fundo, só números. Um <b>pontinho</b> na cor do compromisso embaixo do dia que tem algo (o feriado continua pontilhado).</li>
+        <li><b>Novo compromisso</b> virou um <b>+</b> pequeno no canto do calendário; o <b>›</b> ao lado abre o mês inteiro (a tela de hoje, com a legenda e o resto).</li>
+        <li>O cartão do dia virou <b>uma linha</b>: o próximo compromisso do dia tocado (ou "Nada marcado").</li>
+        <li>Saudação saiu; a data ficou menor. O microfone ocupa o meio com espaço em volta.</li>
+        <li>Pontinho em vez do sublinhado só aqui na Home (no mês inteiro, o sublinhado de sempre). Se preferir o sublinhado também aqui, troco.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  var L = ['D','S','T','Q','Q','S','S'];
+  var cor = { 10:'--c-teal', 13:'--c-violet', 14:'--c-blue', 17:'--c-pink', 22:'--c-violet' };
+  var ev = { 10:['18:00','Academia','--c-teal'], 13:['15:30','Exame dentista','--c-violet'], 14:['19:00','Prova Disp. Móveis','--c-blue'], 17:['Dia todo','Aniversário da mãe','--c-pink'], 12:['Dia todo','Nossa Senhora Aparecida','--brand'] };
+  var NOMES = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  function montar(id, dias, inicio) {
+    var el = document.getElementById(id), esc = 10;
+    function dia(d) {
+      var w = new Date(2026, 9, d).getDay();
+      var k = d === esc && d !== 10 ? 'esc' : d === 10 ? 'hoje' : d === 12 ? 'fer' : '';
+      return '<div class="d" data-d="'+d+'">'+(dias === 7 ? '<small>'+L[w]+'</small>' : '')+'<div class="n '+k+'">'+d+'</div><div class="p" style="background:'+(cor[d] ? 'var('+cor[d]+')' : 'transparent')+'"></div></div>';
+    }
+    function linha() {
+      var e = ev[esc], w = new Date(2026, 9, esc).getDay();
+      var quando = esc === 10 ? 'Hoje' : esc === 11 ? 'Amanhã' : NOMES[w] + ' ' + esc;
+      return e ? '<i style="background:var('+e[2]+')"></i><div><b>'+e[1]+'</b><span>'+quando+' · '+e[0]+'</span></div>' : '<span class="vazio">'+quando+' · Nada marcado</span>';
+    }
+    function render(msg) {
+      var nums = []; for (var i = 0; i < dias; i++) nums.push(inicio + i);
+      el.innerHTML = '<div class="corpo"><div class="topo"><b>Sábado, 10 de outubro</b><div class="av">G</div></div>'+
+        '<div class="voz"><button class="mic" type="button" aria-label="Falar">'+MIC+'</button><div class="fala">'+(msg||'')+'</div></div>'+
+        '<div class="cal"><div class="calcab"><span>Próximos dias</span><button class="ic mais" type="button" aria-label="Novo compromisso">+</button><button class="ic" type="button" aria-label="Ver o mês">›</button></div>'+
+        (dias === 14 ? '<div class="faixa">'+L.map(function(l){return '<small style="font-size:10.5px;color:var(--soft);font-weight:600">'+l+'</small>';}).join('')+'</div>' : '')+
+        '<div class="faixa">'+nums.map(dia).join('')+'</div><div class="dodia">'+linha()+'</div></div></div>'+
+        '<div class="barraAbas"><div>Tarefas</div><div>Rotina</div><div class="on">Home</div><div>Financeiro</div><div>Treino</div></div>';
+      el.querySelectorAll('.d').forEach(function(d){ d.onclick = function(){ esc = +d.dataset.d; render(); }; });
+      el.querySelector('.mic').onclick = function () {
+        var voz = el.querySelector('.voz'), fala = el.querySelector('.fala'), f = 'adicionar compromisso exame dentista 3:30 dia 13/10', i = 0;
+        voz.classList.add('ouvindo'); fala.textContent = 'Ouvindo…';
+        setTimeout(function t(){ i += 3; fala.textContent = '"'+f.slice(0,i)+'"'; if (i < f.length) setTimeout(t, 55); else { voz.classList.remove('ouvindo'); setTimeout(function(){ esc = 13; render('<b style="color:var(--green)">✓</b> Exame dentista · ter 13/10 · 15:30'); }, 500); } }, 500);
+      };
+    }
+    render();
+  }
+  montar('A', 7, 10);
+  montar('B', 14, 4);
+})();
+</script>
