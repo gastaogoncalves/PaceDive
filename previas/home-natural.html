@@ -1,0 +1,119 @@
+<title>Home natural</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Prévia: cinco telas iniciais sem degradê e sem cartão flutuante — só cores chapadas do app, saudação e foto em destaque. */
+:root { --bg:#F9F9FB; --surface:#FFFFFF; --high:#F0F1F5; --fg:#2B2D42; --muted:#6B7086; --soft:#9AA0B4; --line:#E3E5EC; --brand:#FC5200; --peach:#FFF1EA; --frame:#23252F;
+  --c-blue:#3A86FF; --c-violet:#7C5CFC; --c-teal:#2A9D8F; --head:'Sora',system-ui,sans-serif; --body:'Manrope',system-ui,sans-serif; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); }
+.wrap { max-width:1800px; margin:0 auto; padding:24px 16px 48px; display:grid; gap:20px; }
+h1 { font-family:var(--head); font-size:26px; margin:0; }
+.intro { color:var(--muted); margin:6px 0 0; max-width:70ch; line-height:1.5; }
+.palco { display:flex; flex-wrap:wrap; gap:22px; justify-content:center; align-items:flex-start; }
+.col { display:grid; gap:8px; justify-items:center; width:310px; max-width:100%; }
+.col > b { font-family:var(--head); font-size:14px; }
+.col > p { margin:0; font-size:12.5px; color:var(--muted); text-align:center; line-height:1.45; min-height:36px; }
+.cel { width:310px; max-width:100%; height:670px; border:8px solid var(--frame); border-radius:36px; position:relative; overflow:hidden; display:flex; flex-direction:column; background:var(--bg); }
+.corpo { flex:1; display:flex; flex-direction:column; }
+.foto { border-radius:50%; overflow:hidden; flex:none; background:#ffd2b8; }
+.foto svg { width:100%; height:100%; display:block; }
+.oi small { display:block; font-size:14px; color:var(--muted); }
+.oi b { font-family:var(--head); font-size:24px; display:block; }
+.data { font-size:12.5px; color:var(--muted); }
+.mic { width:92px; height:92px; border-radius:50%; border:0; background:var(--brand); color:#fff; display:grid; place-items:center; box-shadow:0 8px 22px rgba(252,82,0,.22); }
+.mic svg { width:36px; height:36px; }
+.voz { flex:1; display:grid; place-items:center; }
+.cal { padding:0 18px 14px; display:grid; gap:8px; }
+.calcab { display:flex; align-items:center; gap:6px; }
+.calcab span { flex:1; font-size:12.5px; font-weight:700; color:var(--muted); }
+.ic { width:30px; height:30px; border-radius:10px; display:grid; place-items:center; color:var(--muted); font-size:17px; }
+.ic.mais { background:var(--high); color:var(--fg); }
+.faixa { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; }
+.dd { display:grid; justify-items:center; gap:3px; }
+.dd small { font-size:10px; color:var(--soft); font-weight:600; }
+.dd .n { width:30px; height:30px; border-radius:10px; display:grid; place-items:center; font-size:13.5px; font-weight:600; border:1.5px solid transparent; }
+.dd .n.hoje { border-color:var(--brand); } .dd .n.fer { border:1.5px dashed var(--brand); }
+.dd .p { width:5px; height:5px; border-radius:50%; }
+.dodia { display:flex; align-items:center; gap:10px; min-height:36px; }
+.dodia i { width:3px; height:26px; border-radius:2px; background:var(--c-teal); }
+.dodia b { font-size:13.5px; } .dodia span { display:block; font-size:11.5px; color:var(--muted); }
+.barraAbas { height:56px; border-top:1px solid var(--line); background:var(--surface); display:grid; grid-template-columns:repeat(5,1fr); align-items:center; text-align:center; font-size:10.5px; color:var(--muted); flex:none; }
+.barraAbas .on { color:var(--brand); font-weight:700; }
+.anel { padding:4px; border-radius:50%; position:relative; }
+.anel svg.arco { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+/* E — editorial */
+.vE .topo { padding:30px 20px 0; display:flex; align-items:center; gap:16px; }
+.vE .oi b { font-size:30px; line-height:1.1; }
+.vE .linha { margin:22px 20px 0; height:1px; background:var(--line); }
+/* F — faixa pêssego chapada */
+.vF .topo { background:var(--peach); padding:26px 20px 22px; display:flex; align-items:center; gap:14px; }
+/* G — centro com anel */
+.vG .topo { padding:30px 20px 0; display:grid; justify-items:center; gap:10px; text-align:center; }
+.vG .nums { display:grid; grid-template-columns:repeat(3,84px); text-align:center; font-size:12px; color:var(--muted); }
+.vG .nums b { color:var(--fg); font-size:15px; font-family:var(--head); display:block; }
+/* H — frase do dia */
+.vH .topo { padding:30px 20px 0; display:grid; gap:14px; }
+.vH .frase { font-family:var(--head); font-size:24px; line-height:1.3; }
+.vH .frase em { font-style:normal; color:var(--brand); }
+/* I — capa laranja reta, foto saindo da borda */
+.vI .capa { background:var(--brand); height:104px; flex:none; }
+.vI .topo { padding:0 20px; margin-top:-44px; display:grid; gap:10px; }
+.vI .foto { border:4px solid var(--bg); }
+.lado { max-width:1100px; display:grid; gap:10px; margin:0 auto; }
+.lado h2 { font-family:var(--head); font-size:15px; margin:0; }
+.lado li { color:var(--muted); font-size:13.5px; line-height:1.5; }
+.lado ul { margin:0; padding-left:18px; display:grid; gap:6px; }
+</style>
+<div class="wrap">
+  <div>
+    <h1>Tela inicial — versões naturais</h1>
+    <p class="intro">Sem degradê e sem cartão flutuando: só as cores chapadas que o app já usa. Todas têm "Boa tarde, Gat", a sua foto em destaque, o microfone e os próximos dias. A foto é um desenho; no app entra a sua.</p>
+  </div>
+  <div class="palco" id="palco"></div>
+  <div class="lado">
+    <h2>O que cada uma faz pra tirar o "tudo branco"</h2>
+    <ul>
+      <li><b>E · Editorial:</b> nada de cor nova — foto grande e o nome em letra bem grande, como capa de revista. O peso do texto é que dá vida.</li>
+      <li><b>F · Faixa pêssego:</b> uma faixa chapada de laranja bem clarinho (o mesmo tom do fundo dos botões selecionados), de ponta a ponta, sem curva.</li>
+      <li><b>G · Centro com o anel:</b> a foto no meio dentro do anel da semana (o do Perfil: laranja = quanto da meta de treino já foi), e embaixo três números do dia.</li>
+      <li><b>H · Frase do dia:</b> em vez de rótulos, uma frase de gente montada com os seus dados: "Boa tarde, Gat. Hoje tem academia às 18h." O destaque laranja é só o que importa.</li>
+      <li><b>I · Capa reta:</b> um bloco laranja chapado no topo (sem degradê, borda reta) e a foto "saindo" dele, como a capa de perfil do Twitter/LinkedIn.</li>
+    </ul>
+  </div>
+</div>
+<script>
+(function () {
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  var ROSTO = '<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#ffd2b8"/><circle cx="32" cy="26" r="12" fill="#7a4a32"/><circle cx="32" cy="28" r="10" fill="#f1b48c"/><path d="M12 64c2-14 10-20 20-20s18 6 20 20z" fill="#2B2D42"/></svg>';
+  var L = ['D','S','T','Q','Q','S','S'], cor = { 10:'--c-teal', 13:'--c-violet', 14:'--c-blue' };
+  function cal() {
+    var d = ''; for (var i = 10; i < 17; i++) { var w = new Date(2026, 9, i).getDay();
+      d += '<div class="dd"><small>'+L[w]+'</small><div class="n '+(i===10?'hoje':i===12?'fer':'')+'">'+i+'</div><div class="p" style="background:'+(cor[i]?'var('+cor[i]+')':'transparent')+'"></div></div>'; }
+    return '<div class="cal"><div class="calcab"><span>Próximos dias</span><div class="ic mais">+</div><div class="ic">›</div></div><div class="faixa">'+d+'</div>'+
+      '<div class="dodia"><i></i><div><b>Academia</b><span>Hoje · 18:00</span></div></div></div>';
+  }
+  var barra = '<div class="barraAbas"><div>Tarefas</div><div>Rotina</div><div class="on">Home</div><div>Financeiro</div><div>Treino</div></div>';
+  var foto = function (t) { return '<div class="foto" style="width:'+t+'px;height:'+t+'px">'+ROSTO+'</div>'; };
+  function anel(t, frac) {
+    var r = (t + 8) / 2 - 2, c = 2 * Math.PI * r;
+    return '<div class="anel" style="width:'+(t+8)+'px;height:'+(t+8)+'px">'+
+      '<svg class="arco" viewBox="0 0 '+(t+8)+' '+(t+8)+'"><circle cx="'+(t+8)/2+'" cy="'+(t+8)/2+'" r="'+r+'" fill="none" stroke="#FFE1D2" stroke-width="3"/>'+
+      '<circle cx="'+(t+8)/2+'" cy="'+(t+8)/2+'" r="'+r+'" fill="none" stroke="#FC5200" stroke-width="3" stroke-linecap="round" stroke-dasharray="'+(c*frac)+' '+c+'"/></svg>'+foto(t)+'</div>';
+  }
+  var oi = '<div class="oi"><small>Boa tarde,</small><b>Gat</b><div class="data">Sábado, 10 de outubro</div></div>';
+  var V = [
+    ['E', 'E · Editorial', 'Só tipografia: foto grande e o nome bem grande.',
+      '<div class="topo">'+foto(78)+oi+'</div><div class="linha"></div><div class="voz"><button class="mic">'+MIC+'</button></div>'+cal()],
+    ['F', 'F · Faixa pêssego', 'Faixa chapada de laranja clarinho, de ponta a ponta.',
+      '<div class="topo">'+foto(70)+oi+'</div><div class="voz"><button class="mic">'+MIC+'</button></div>'+cal()],
+    ['G', 'G · Centro com o anel', 'Foto no anel da semana e três números do dia.',
+      '<div class="topo">'+anel(88, .65)+'<div class="oi"><small>Boa tarde,</small><b>Gat</b></div><div class="nums"><div><b>1</b>compromisso</div><div><b>3</b>tarefas</div><div><b>2/3</b>treinos</div></div></div><div class="voz"><button class="mic">'+MIC+'</button></div>'+cal()],
+    ['H', 'H · Frase do dia', 'Uma frase de gente com o que importa hoje.',
+      '<div class="topo">'+foto(64)+'<div class="frase">Boa tarde, Gat.<br>Hoje tem <em>academia às 18h</em>.</div><div class="data">Sábado, 10 de outubro</div></div><div class="voz"><button class="mic">'+MIC+'</button></div>'+cal()],
+    ['I', 'I · Capa reta', 'Bloco laranja chapado e a foto saindo dele.',
+      '<div class="capa"></div><div class="topo">'+foto(84)+oi+'</div><div class="voz"><button class="mic">'+MIC+'</button></div>'+cal()],
+  ];
+  document.getElementById('palco').innerHTML = V.map(function (v) {
+    return '<div class="col"><b>'+v[1]+'</b><p>'+v[2]+'</p><div class="cel v'+v[0]+'"><div class="corpo">'+v[3]+'</div>'+barra+'</div></div>';
+  }).join('');
+})();
+</script>
