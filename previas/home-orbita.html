@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home com anel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Prévia: três telas iniciais inspiradas no anel de progresso (Dribbble) e na órbita de atalhos (outra IA), sem degradê e sem cartão flutuando. */
+:root { --page:#F9F9FB; --pageFg:#2B2D42; --pageMuted:#6B7086;
+  --bg:#F9F9FB; --surface:#FFFFFF; --high:#F0F1F5; --fg:#2B2D42; --muted:#6B7086; --soft:#9AA0B4; --line:#E3E5EC; --brand:#FC5200; --peach:#FFF1EA; --ok:#15803D; --frame:#23252F;
+  --c-blue:#3A86FF; --c-violet:#7C5CFC; --c-teal:#2A9D8F; --head:'Sora',system-ui,sans-serif; --body:'Manrope',system-ui,sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page:#14151B; --pageFg:#ECEDF2; --pageMuted:#A3A8BA; } }
+:root[data-theme="dark"] { --page:#14151B; --pageFg:#ECEDF2; --pageMuted:#A3A8BA; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--pageFg); font-family:var(--body); }
+.wrap { max-width:1200px; margin:0 auto; padding:24px 16px 48px; display:grid; gap:22px; }
+h1 { font-family:var(--head); font-size:26px; margin:0; }
+.intro { color:var(--pageMuted); margin:6px 0 0; max-width:72ch; line-height:1.5; }
+.palco { display:flex; flex-wrap:wrap; gap:26px; justify-content:center; align-items:flex-start; }
+.col { display:grid; gap:8px; justify-items:center; width:330px; max-width:100%; }
+.col > b { font-family:var(--head); font-size:14px; }
+.col > p { margin:0; font-size:12.5px; color:var(--pageMuted); text-align:center; line-height:1.45; min-height:36px; }
+.cel { width:330px; max-width:100%; height:700px; border:8px solid var(--frame); border-radius:38px; overflow:hidden; display:flex; flex-direction:column; background:var(--bg); color:var(--fg); }
+.corpo { flex:1; display:flex; flex-direction:column; min-height:0; }
+button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; }
+button:focus-visible { outline:2px solid var(--fg); outline-offset:3px; }
+
+/* topo */
+.topo { padding:22px 20px 0; display:flex; align-items:center; gap:14px; }
+.topo .txt { flex:1; min-width:0; }
+.quando { font-size:11.5px; font-weight:700; letter-spacing:.08em; color:var(--brand); text-transform:uppercase; }
+.oi { font-family:var(--head); font-size:23px; font-weight:700; line-height:1.15; white-space:nowrap; }
+.foto { border-radius:50%; overflow:hidden; flex:none; background:#ffd2b8; }
+.foto svg { width:100%; height:100%; display:block; }
+
+/* microfone */
+.voz { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; position:relative; }
+.mic { width:96px; height:96px; border-radius:50%; background:var(--brand); color:#fff; display:grid; place-items:center; position:relative; box-shadow:0 6px 18px rgba(252,82,0,.22); z-index:2; }
+.mic svg { width:36px; height:36px; }
+.mic::before, .mic::after { content:''; position:absolute; inset:0; border-radius:50%; border:2px solid var(--brand); opacity:0; }
+.ouvindo .mic::before { animation:onda 1.6s ease-out infinite; } .ouvindo .mic::after { animation:onda 1.6s ease-out .8s infinite; }
+@keyframes onda { from { transform:scale(1); opacity:.45 } to { transform:scale(1.9); opacity:0 } }
+.fala { min-height:20px; font-size:13px; color:var(--muted); text-align:center; max-width:270px; line-height:1.4; }
+.fala .ok { color:var(--ok); font-weight:700; }
+
+/* anel de progresso em volta do microfone */
+.anel { position:relative; display:grid; place-items:center; }
+.anel > svg { position:absolute; inset:0; transform:rotate(-90deg); }
+.anel .arco { transition:stroke-dashoffset 1.4s cubic-bezier(0.22,1,0.36,1); }
+.estado { font-size:12.5px; color:var(--muted); font-weight:600; }
+.estado b { color:var(--fg); font-family:var(--head); }
+
+/* faixa de dias */
+.cal { padding:0 18px 14px; display:grid; gap:8px; }
+.calcab { display:flex; align-items:center; gap:4px; }
+.calcab span { flex:1; font-size:12.5px; font-weight:700; color:var(--muted); }
+.ic { width:32px; height:32px; border-radius:10px; display:grid; place-items:center; color:var(--muted); font-size:18px; }
+.ic.mais { background:var(--high); color:var(--fg); }
+.faixa { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; gap:4px; }
+.d { display:grid; justify-items:center; gap:3px; padding:2px 0; }
+.d small { font-size:10px; color:var(--soft); font-weight:700; }
+.d .n { width:32px; height:32px; border-radius:10px; display:grid; place-items:center; font-size:13.5px; font-weight:700; border:1.5px solid transparent; transition:background .25s, color .25s; }
+.d .n.hoje { border-color:var(--brand); } .d .n.fer { border:1.5px dashed var(--brand); }
+.d .n.esc { background:var(--fg); color:#fff; border-color:var(--fg); }
+.d .p { width:5px; height:5px; border-radius:50%; }
+/* dias em caixinhas (K) */
+.caixas .d { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:7px 0 6px; }
+.caixas .d .n { width:auto; height:auto; border:0; font-size:15px; }
+.caixas .d.hoje { border:1.5px solid var(--brand); }
+.caixas .d.fer { border:1.5px dashed var(--brand); }
+.caixas .d.esc { background:var(--fg); border-color:var(--fg); }
+.caixas .d.esc small, .caixas .d.esc .n { color:#fff; background:none; }
+.dodia { display:flex; align-items:center; gap:10px; min-height:36px; padding:0 2px; }
+.dodia i { width:3px; height:26px; border-radius:2px; flex:none; }
+.dodia b { font-size:13.5px; white-space:nowrap; } .dodia span { display:block; font-size:11.5px; color:var(--muted); white-space:nowrap; }
+.dodia .vazio { color:var(--soft); font-size:13px; }
+
+.barraAbas { height:56px; border-top:1px solid var(--line); background:var(--surface); display:grid; grid-template-columns:repeat(5,1fr); align-items:center; text-align:center; font-size:10.5px; color:var(--muted); flex:none; }
+.barraAbas .on { color:var(--brand); font-weight:700; }
+
+/* J — números do dia em dois blocos iguais */
+.blocos { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 18px 14px; }
+.bloco { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 14px; display:grid; gap:2px; text-align:left; }
+.bloco .r { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--muted); }
+.bloco .r svg { width:15px; height:15px; }
+.bloco strong { font-family:var(--head); font-size:24px; line-height:1.2; }
+.bloco em { font-style:normal; font-size:11.5px; color:var(--muted); white-space:nowrap; }
+
+/* K — órbita de atalhos */
+.orbita { position:relative; width:294px; height:250px; display:grid; place-items:center; }
+.orbita .trilho { position:absolute; width:206px; height:206px; left:44px; top:22px; border-radius:50%; border:1.5px dashed var(--line); }
+.atalho { position:absolute; display:flex; align-items:center; gap:5px; height:30px; padding:0 10px; border-radius:10px; background:var(--surface); border:1px solid var(--line); font-size:11.5px; font-weight:700; color:var(--fg); transition:opacity .3s, transform .3s cubic-bezier(0.22,1,0.36,1); }
+.atalho svg { width:14px; height:14px; color:var(--muted); }
+.atalho.t { top:3px; left:50%; transform:translateX(-50%); } .atalho.b { bottom:3px; left:50%; transform:translateX(-50%); }
+.atalho.l { left:0; top:50%; transform:translateY(-50%); } .atalho.r { right:0; top:50%; transform:translateY(-50%); }
+.ouvindo .atalho { opacity:0; }
+
+/* L — três números em linha */
+.nums { display:grid; grid-template-columns:repeat(3,1fr); margin:0 18px 16px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.nums div { padding:12px 0; text-align:center; display:grid; gap:1px; }
+.nums div + div { border-left:1px solid var(--line); }
+.nums strong { font-family:var(--head); font-size:20px; }
+.nums span { font-size:11px; color:var(--muted); font-weight:600; white-space:nowrap; }
+.nums .lar strong { color:var(--brand); }
+
+.lado { max-width:900px; display:grid; gap:10px; margin:0 auto; }
+.lado h2 { font-family:var(--head); font-size:15px; margin:0; }
+.lado li { color:var(--pageMuted); font-size:13.5px; line-height:1.5; }
+.lado ul { margin:0; padding-left:18px; display:grid; gap:6px; }
+@media (max-width:380px) { .col, .cel { width:100%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>Tela inicial — anel e órbita</h1>
+    <p class="intro">Misturei as duas referências: o anel de progresso grande do app de fitness (aqui ele abraça o microfone e mostra os treinos da semana) e a órbita de atalhos com a saudação em caixa alta da outra IA. Tudo chapado, sem degradê e sem cartão boiando. Toque no microfone e nos dias.</p>
+  </div>
+  <div class="palco" id="palco"></div>
+  <div class="lado">
+    <h2>O que veio de cada referência</h2>
+    <ul>
+      <li><b>J · Anel do microfone:</b> o anel laranja grande do app de fitness, só que em volta do microfone: enche com os treinos da semana (2 de 3). Embaixo, dois blocos iguais com os números do dia, como os de "Calories" — brancos com contorno fino, sem sombra.</li>
+      <li><b>K · Órbita:</b> a da outra IA, limpa: saudação em caixa alta, o microfone no centro com Agenda, Tarefas, Finanças e Treino em volta (somem enquanto você fala), dias em caixinhas iguais. Tirei o "Toque para comandar" (texto explicativo) e o cartão do compromisso virou uma linha.</li>
+      <li><b>L · Anel + números:</b> a mais calma. Foto no anel da semana (o do Perfil), o microfone solto e três números do dia numa linha separada por fios — sem caixa nenhuma.</li>
+    </ul>
+  </div>
+</div>
+<script>
+(function () {
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  var ROSTO = '<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#ffd2b8"/><circle cx="32" cy="26" r="12" fill="#7a4a32"/><circle cx="32" cy="28" r="10" fill="#f1b48c"/><path d="M12 64c2-14 10-20 20-20s18 6 20 20z" fill="#2B2D42"/></svg>';
+  var I = {
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',
+    chk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+    din: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg>',
+    hal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8v8M3.5 10v4M18 8v8M20.5 10v4M6 12h12"/></svg>'
+  };
+  var L = ['D','S','T','Q','Q','S','S'], NOMES = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  var EV = { 10:['18:00','Academia','--c-teal'], 13:['15:30','Exame dentista','--c-violet'], 14:['19:00','Prova','--c-blue'], 12:['Dia todo','Nossa Senhora Aparecida','--brand'] };
+  var barra = '<div class="barraAbas"><div>Tarefas</div><div>Rotina</div><div class="on">Home</div><div>Financeiro</div><div>Treino</div></div>';
+  function foto(t) { return '<div class="foto" style="width:'+t+'px;height:'+t+'px">'+ROSTO+'</div>'; }
+  function arco(t, esp, frac, trilho) {
+    var r = (t - esp) / 2, c = 2 * Math.PI * r;
+    return '<svg width="'+t+'" height="'+t+'" viewBox="0 0 '+t+' '+t+'"><circle cx="'+t/2+'" cy="'+t/2+'" r="'+r+'" fill="none" stroke="'+trilho+'" stroke-width="'+esp+'"/>'+
+      '<circle class="arco" data-frac="'+frac+'" cx="'+t/2+'" cy="'+t/2+'" r="'+r+'" fill="none" stroke="#FC5200" stroke-width="'+esp+'" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+c+'"/></svg>';
+  }
+  function micBtn() { return '<button class="mic" type="button" aria-label="Falar">'+MIC+'</button>'; }
+  var topoCaixaAlta = '<div class="topo"><div class="txt"><div class="quando">Sábado · 10 out</div><div class="oi">Boa tarde, Gat.</div></div>'+foto(54)+'</div>';
+
+  var V = [
+    { id:'J', nome:'J · Anel do microfone', ideia:'O anel grande enche com os treinos da semana; dois blocos iguais com o dia.', caixas:false,
+      corpo: function () { return topoCaixaAlta +
+        '<div class="voz"><div class="anel" style="width:196px;height:196px">'+arco(196, 12, 2/3, '#F0F1F5')+micBtn()+'</div><div class="fala"><span class="estado"><b>2 de 3</b> treinos na semana</span></div></div>'+
+        '<div class="blocos"><button class="bloco" type="button"><span class="r">'+I.cal+'Hoje</span><strong>1</strong><em>compromisso</em></button>'+
+        '<button class="bloco" type="button"><span class="r">'+I.chk+'Tarefas</span><strong>3</strong><em>pra fazer</em></button></div>'; } },
+    { id:'K', nome:'K · Órbita', ideia:'Microfone no centro e as quatro áreas em volta; dias em caixinhas.', caixas:true,
+      corpo: function () { return topoCaixaAlta +
+        '<div class="voz"><div class="orbita"><div class="trilho"></div>'+
+        '<button class="atalho t" type="button">'+I.cal+'Agenda</button><button class="atalho r" type="button">'+I.chk+'Tarefas</button>'+
+        '<button class="atalho b" type="button">'+I.din+'Finanças</button><button class="atalho l" type="button">'+I.hal+'Treino</button>'+
+        micBtn()+'</div><div class="fala"></div></div>'; } },
+    { id:'L', nome:'L · Anel + números', ideia:'Foto no anel da semana, microfone solto e três números numa linha.', caixas:false,
+      corpo: function () { return '<div class="topo">'+
+        '<div class="anel" style="width:66px;height:66px">'+arco(66, 3.5, 2/3, '#FFE1D2')+foto(54)+'</div>'+
+        '<div class="txt"><div class="oi" style="font-size:23px">Boa tarde, Gat</div><div style="font-size:12.5px;color:var(--muted)">Sábado, 10 de outubro</div></div></div>'+
+        '<div class="voz">'+micBtn()+'<div class="fala"></div></div>'+
+        '<div class="nums"><div><strong>1</strong><span>compromisso</span></div><div><strong>3</strong><span>tarefas</span></div><div class="lar"><strong>2/3</strong><span>treinos</span></div></div>'; } }
+  ];
+
+  var palco = document.getElementById('palco');
+  palco.innerHTML = V.map(function (v) {
+    return '<div class="col"><b>'+v.nome+'</b><p>'+v.ideia+'</p><div class="cel" id="cel'+v.id+'"></div></div>';
+  }).join('');
+
+  V.forEach(function (v) {
+    var el = document.getElementById('cel' + v.id), esc = 10;
+    function dia(d) {
+      var w = new Date(2026, 9, d).getDay(), k = d === esc && d !== 10 ? 'esc' : d === 10 ? 'hoje' : d === 12 ? 'fer' : '';
+      var cor = EV[d] && d !== 12 ? 'var('+EV[d][2]+')' : 'transparent';
+      return v.caixas
+        ? '<button class="d '+k+'" type="button" data-d="'+d+'"><small>'+L[w]+'</small><span class="n">'+d+'</span><span class="p" style="background:'+cor+'"></span></button>'
+        : '<button class="d" type="button" data-d="'+d+'"><small>'+L[w]+'</small><span class="n '+k+'">'+d+'</span><span class="p" style="background:'+cor+'"></span></button>';
+    }
+    function linha() {
+      var e = EV[esc], w = new Date(2026, 9, esc).getDay();
+      var quando = esc === 10 ? 'Hoje' : esc === 11 ? 'Amanhã' : NOMES[w] + ' ' + esc;
+      return e ? '<i style="background:var('+e[2]+')"></i><div><b>'+e[1]+'</b><span>'+quando+' · '+e[0]+'</span></div>' : '<span class="vazio">'+quando+' · Nada marcado</span>';
+    }
+    function cal() {
+      var d = ''; for (var i = 10; i < 17; i++) d += dia(i);
+      return '<div class="cal"><div class="calcab"><span>Próximos dias</span><button class="ic mais" type="button" aria-label="Novo compromisso">+</button><button class="ic" type="button" aria-label="Ver o mês">›</button></div>'+
+        '<div class="faixa'+(v.caixas ? ' caixas' : '')+'">'+d+'</div><div class="dodia">'+linha()+'</div></div>';
+    }
+    el.innerHTML = '<div class="corpo">'+v.corpo()+'<div class="calbox">'+cal()+'</div></div>'+barra;
+    var calbox = el.querySelector('.calbox');
+    function ligarDias() {
+      calbox.querySelectorAll('.d').forEach(function (b) { b.onclick = function () { esc = +b.dataset.d; calbox.innerHTML = cal(); ligarDias(); }; });
+    }
+    ligarDias();
+    // anel enche ao abrir
+    requestAnimationFrame(function () { setTimeout(function () {
+      el.querySelectorAll('.arco').forEach(function (a) { var c = +a.getAttribute('stroke-dasharray'); a.style.strokeDashoffset = c * (1 - +a.dataset.frac); });
+    }, 200); });
+    var fala = el.querySelector('.fala'), original = fala.innerHTML, voz = el.querySelector('.voz');
+    el.querySelector('.mic').onclick = function () {
+      var f = 'adicionar compromisso exame dentista 3:30 dia 13/10', i = 0;
+      voz.classList.add('ouvindo'); fala.textContent = 'Ouvindo…';
+      setTimeout(function t() {
+        i += 3; fala.textContent = '"' + f.slice(0, i) + '"';
+        if (i < f.length) return setTimeout(t, 55);
+        voz.classList.remove('ouvindo');
+        setTimeout(function () {
+          fala.innerHTML = '<span class="ok">✓</span> Exame dentista · ter 13/10 · 15:30';
+          esc = 13; calbox.innerHTML = cal(); ligarDias();
+          setTimeout(function () { fala.innerHTML = original; }, 3500);
+        }, 450);
+      }, 500);
+    };
+  });
+})();
+</script>
+</body>
+</html>
