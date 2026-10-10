@@ -295,6 +295,14 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
 
 ## Play Store (2.50.0 — preparo, pedido do dono)
 
+**Aviso do Play Protect ao instalar o APK (dono, 10/10: "o play service está
+apitando"):** app de fora da loja que lê notificações (o leitor do banco) e
+usa localização "o tempo todo" cai na proteção contra fraude do Google. O
+`SYSTEM_ALERT_WINDOW` ("aparecer sobre outros apps", vinha do React Native e
+o app não usa) foi bloqueado em `android.blockedPermissions` (app.json) — vale
+a partir do próximo APK. O aviso só some de vez com o app instalado pela Play
+(teste interno já basta) ou instalando pelo PC com `adb install`.
+
 Feito no código: **Excluir conta** (Perfil → Configurações → Conta; `DELETE
 /api/conta` com `{confirmar:'EXCLUIR'}` apaga o perfil e TODAS as tabelas
 dele — `conta.test` quebra se uma tabela nova ficar de fora), páginas
