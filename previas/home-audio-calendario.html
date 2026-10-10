@@ -1,0 +1,134 @@
+<title>Home com calendário</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Prévia: a tela inicial com o microfone e o calendário dos próximos dias; "Ver o mês" abre a tela do mês com voltar. Ao lado, como fica a aba que era Agenda. */
+:root { --bg:#F9F9FB; --surface:#FFFFFF; --high:#F0F1F5; --fg:#2B2D42; --muted:#6B7086; --line:#E3E5EC; --outline:#B4B8C7; --brand:#FC5200; --frame:#23252F; --green:#15803D;
+  --c-blue:#3A86FF; --c-violet:#7C5CFC; --c-teal:#2A9D8F; --c-pink:#E5487A; --head:'Sora',system-ui,sans-serif; --body:'Manrope',system-ui,sans-serif; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); }
+.wrap { max-width:1060px; margin:0 auto; padding:24px 16px 48px; display:grid; gap:20px; }
+h1 { font-family:var(--head); font-size:26px; margin:0; }
+.intro { color:var(--muted); margin:6px 0 0; max-width:66ch; line-height:1.5; }
+.palco { display:flex; flex-wrap:wrap; gap:28px; justify-content:center; align-items:flex-start; }
+.col { display:grid; gap:10px; justify-items:center; }
+.col > b { font-family:var(--head); font-size:14px; }
+.cel { width:340px; max-width:100%; height:720px; border:8px solid var(--frame); border-radius:36px; background:var(--bg); position:relative; overflow:hidden; display:flex; flex-direction:column; }
+.rola { flex:1; overflow-y:auto; padding:16px 14px 16px; display:grid; gap:12px; align-content:start; }
+.topo { display:flex; justify-content:space-between; align-items:center; padding:0 4px; }
+.topo small { display:block; color:var(--muted); font-size:12px; }
+.topo b { font-family:var(--head); color:var(--brand); font-size:19px; white-space:nowrap; }
+.topo .tit { font-family:var(--head); color:var(--brand); font-size:20px; display:flex; align-items:center; gap:10px; }
+.av { width:40px; height:40px; border-radius:50%; background:var(--brand); color:#fff; display:grid; place-items:center; font-weight:700; }
+.voz { display:flex; flex-direction:column; align-items:center; gap:10px; padding:10px 0 4px; }
+.mic { width:96px; height:96px; border-radius:50%; border:0; background:var(--brand); color:#fff; display:grid; place-items:center; cursor:pointer; position:relative; box-shadow:0 8px 24px rgba(252,82,0,.28); }
+.mic svg { width:38px; height:38px; }
+.mic::before, .mic::after { content:''; position:absolute; inset:0; border-radius:50%; border:2px solid var(--brand); opacity:0; }
+.ouvindo .mic::before { animation:onda 1.6s ease-out infinite; }
+.ouvindo .mic::after { animation:onda 1.6s ease-out .8s infinite; }
+@keyframes onda { from { transform:scale(1); opacity:.5 } to { transform:scale(1.7); opacity:0 } }
+.fala { height:40px; text-align:center; font-size:14px; max-width:270px; line-height:1.4; color:var(--fg); overflow:hidden; }
+.card { background:var(--surface); border-radius:20px; padding:14px; box-shadow:0 2px 10px rgba(11,16,32,.07); }
+.cab { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.cab .mes { flex:1; font-family:var(--head); font-weight:600; font-size:15px; }
+.cab .seta { color:var(--muted); font-size:18px; width:22px; text-align:center; }
+.sem, .grade { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; }
+.sem div { font-size:11px; color:var(--muted); padding-bottom:2px; }
+.dia { display:grid; justify-items:center; padding:3px 0; cursor:pointer; }
+.q { width:34px; height:34px; border-radius:10px; border:1.5px solid transparent; display:grid; place-items:center; font-size:14px; font-weight:500; }
+.q.hoje { border-color:var(--brand); } .q.fer { border:1.5px dashed var(--brand); }
+.q.esc { background:var(--brand); border-color:var(--brand); color:#fff; } .q.fora { visibility:hidden; }
+.sub { display:flex; gap:2px; width:30px; height:3px; margin-top:2px; } .sub i { flex:1; border-radius:2px; }
+.leg { display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); padding:8px 2px 2px; border-top:1px solid var(--line); margin-top:6px; }
+.ver { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin-top:6px; padding:10px 0 2px; border:0; border-top:1px solid var(--line); background:none; font:inherit; font-weight:700; font-size:13px; color:var(--muted); cursor:pointer; }
+.diac h3 { margin:0 0 6px; font-family:var(--head); font-size:14px; display:flex; justify-content:space-between; }
+.diac h3 small { font-family:var(--body); font-weight:500; color:var(--muted); font-size:12px; }
+.ev { display:flex; gap:10px; padding:6px 0; } .ev .barra { width:3px; border-radius:2px; }
+.ev b { display:block; font-weight:600; font-size:14px; } .ev span { font-size:12px; color:var(--muted); }
+.nova { border:0; border-radius:14px; min-height:44px; font:inherit; font-weight:700; color:#fff; background:var(--brand); }
+.seg { display:grid; grid-template-columns:1fr 1fr; background:var(--high); border-radius:12px; padding:3px; }
+.seg div { text-align:center; font-weight:600; font-size:13px; padding:8px; border-radius:9px; color:var(--muted); }
+.seg .on { background:var(--surface); color:var(--fg); box-shadow:0 1px 3px rgba(11,16,32,.12); }
+.tarefa { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); font-size:14px; }
+.tarefa:first-child { border-top:0; } .cx { width:20px; height:20px; border-radius:6px; border:2px solid var(--outline); }
+.tarefa small { margin-left:auto; color:var(--muted); font-size:12px; }
+.barraAbas { height:62px; border-top:1px solid var(--line); background:var(--surface); display:grid; grid-template-columns:repeat(5,1fr); align-items:center; text-align:center; font-size:11px; color:var(--muted); flex:none; }
+.barraAbas .on { color:var(--brand); font-weight:700; }
+.lado { max-width:360px; display:grid; gap:10px; }
+.lado h2 { font-family:var(--head); font-size:15px; margin:0; }
+.lado li { color:var(--muted); font-size:13.5px; line-height:1.5; }
+.lado ul { margin:0; padding-left:18px; display:grid; gap:6px; }
+button:focus-visible { outline:2px solid var(--fg); outline-offset:3px; }
+</style>
+<div class="wrap">
+  <div>
+    <h1>Home: áudio + calendário</h1>
+    <p class="intro">Prévia pra aprovar. Toque no microfone, nos dias e em "Ver o mês" (abre a tela do mês; a seta volta). À direita, como fica a aba que hoje é a Agenda.</p>
+  </div>
+  <div class="palco">
+    <div class="col"><b>Home</b><div class="cel" id="home"></div></div>
+    <div class="col"><b>Aba Tarefas (antes "Agenda")</b><div class="cel" id="tarefas"></div></div>
+    <div class="lado">
+      <h2>O que muda</h2>
+      <ul>
+        <li><b>Home:</b> data e foto no topo; o microfone um pouco menor que na versão só-áudio, ainda o maior botão da tela; embaixo, o calendário dos <b>próximos dias</b> (esta semana e a próxima, com a legenda) e o cartão do dia tocado.</li>
+        <li><b>Ver o mês</b> abre a tela do mês inteiro, com a seta de voltar — a mesma de hoje (‹ ›, compromissos mês a mês).</li>
+        <li><b>Novo compromisso</b> continua embaixo do dia.</li>
+        <li>A aba que era <b>Agenda</b> perde o calendário e vira <b>Tarefas</b> (Tarefas | Notas), com o ícone de tarefas de volta.</li>
+        <li>O widget e o "+1" de compromisso passam a apontar pra Home.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  var hoje = 10, escolhido = 10, mes = false;
+  var marcas = { 10:['--c-violet'], 13:['--c-violet'], 14:['--c-blue'], 17:['--c-pink'], 22:['--c-violet'], 28:['--c-teal'] };
+  var eventos = { 10:[['18:00','Academia','--c-teal']], 13:[['15:30','Exame dentista','--c-violet']], 14:[['19:00','Prova Disp. Móveis','--c-blue']], 17:[['Dia todo','Aniversário da mãe','--c-pink']], 12:[['Dia todo','Nossa Senhora Aparecida','--brand']] };
+  var NOMES = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  function cel() { var c=[]; for (var i=0;i<4;i++) c.push(null); for (var d=1; d<=31; d++) c.push(d); while (c.length%7) c.push(null); return c; }
+  function dia(d) {
+    if (d===null) return '<div class="dia"><div class="q fora">0</div><div class="sub"></div></div>';
+    var k = d===escolhido && d!==hoje ? 'esc' : d===hoje ? 'hoje' : d===12 ? 'fer' : '';
+    return '<div class="dia" data-d="'+d+'"><div class="q '+k+'">'+d+'</div><div class="sub">'+(marcas[d]||[]).map(function(c){return '<i style="background:var('+c+')"></i>';}).join('')+'</div></div>';
+  }
+  function cartaoDoDia() {
+    var ev = eventos[escolhido]||[], w = new Date(2026,9,escolhido).getDay();
+    return '<div class="card diac"><h3>'+NOMES[w]+', '+escolhido+' de outubro<small>'+(ev.length? ev.length+(ev.length>1?' compromissos':' compromisso') : 'Nada marcado')+'</small></h3>'+
+      ev.map(function(e){return '<div class="ev"><div class="barra" style="background:var('+e[2]+')"></div><div><b>'+e[1]+'</b><span>🕒 '+e[0]+'</span></div></div>';}).join('')+'</div>';
+  }
+  function calendario(inteiro) {
+    var c = cel(), linhas = inteiro ? c : c.slice(7, 21);
+    return '<div class="card"><div class="cab">'+(inteiro?'<span class="seta">‹</span>':'')+'<span class="mes">'+(inteiro?'Outubro de 2026':'Próximos dias')+'</span>'+(inteiro?'<span class="seta">›</span>':'')+'</div>'+
+      '<div class="sem"><div>D</div><div>S</div><div>T</div><div>Q</div><div>Q</div><div>S</div><div>S</div></div><div class="grade">'+linhas.map(dia).join('')+'</div>'+
+      '<div class="leg"><span>▬ Compromisso</span><span>⬚ Feriado</span><span>⬚ Ponto facultativo</span></div>'+
+      (inteiro?'':'<button type="button" class="ver" id="ver">Ver o mês ›</button>')+'</div>';
+  }
+  function home() {
+    var el = document.getElementById('home');
+    var corpo = mes
+      ? '<div class="topo"><span class="tit"><span id="volta" style="cursor:pointer">←</span>Calendário</span><div class="av">G</div></div>'+calendario(true)+cartaoDoDia()+'<button class="nova" type="button">+ Novo compromisso</button>'
+      : '<div class="topo"><div><small>Boa tarde, Gat</small><b>Sábado, 10 de outubro</b></div><div class="av">G</div></div>'+
+        '<div class="voz" id="voz"><button class="mic" type="button" aria-label="Falar">'+MIC+'</button><div class="fala" id="fala"></div></div>'+
+        calendario(false)+cartaoDoDia()+'<button class="nova" type="button">+ Novo compromisso</button>';
+    el.innerHTML = '<div class="rola">'+corpo+'</div><div class="barraAbas"><div>Tarefas</div><div>Rotina</div><div class="on">Home</div><div>Financeiro</div><div>Treino</div></div>';
+    el.querySelectorAll('.dia[data-d]').forEach(function(d){ d.onclick = function(){ escolhido = +d.dataset.d; home(); }; });
+    var ver = el.querySelector('#ver'); if (ver) ver.onclick = function(){ mes = true; home(); };
+    var volta = el.querySelector('#volta'); if (volta) volta.onclick = function(){ mes = false; home(); };
+    var mic = el.querySelector('.mic');
+    if (mic) mic.onclick = function () {
+      var voz = el.querySelector('#voz'), fala = el.querySelector('#fala'), f = 'adicionar compromisso exame dentista 3:30 dia 13/10', i = 0;
+      voz.classList.add('ouvindo'); fala.textContent = 'Ouvindo…';
+      setTimeout(function t(){ i += 3; fala.textContent = '"'+f.slice(0,i)+'"'; if (i < f.length) setTimeout(t, 55); else { voz.classList.remove('ouvindo'); setTimeout(function(){ fala.innerHTML = '<b style="color:var(--green)">✓</b> Exame dentista · ter 13/10 · 15:30'; escolhido = 13; var g = el.querySelector('.rola').scrollTop; home(); el.querySelector('#fala').innerHTML = '<b style="color:var(--green)">✓</b> Exame dentista · ter 13/10 · 15:30'; }, 500); } }, 500);
+    };
+  }
+  function tarefas() {
+    document.getElementById('tarefas').innerHTML = '<div class="rola"><div class="topo"><span class="tit">Tarefas</span><div class="av">G</div></div>'+
+      '<div class="seg"><div class="on">Tarefas</div><div>Notas</div></div>'+
+      '<div class="seg" style="grid-template-columns:repeat(4,1fr)"><div class="on">Abertas</div><div>Hoje</div><div>Atrasadas</div><div>Todas</div></div>'+
+      '<button class="nova" type="button">+ Nova tarefa</button>'+
+      '<div class="card"><div class="tarefa"><span class="cx"></span>Pagar o boleto da faculdade<small>hoje</small></div><div class="tarefa"><span class="cx"></span>Comprar presente da mãe<small>sex</small></div><div class="tarefa"><span class="cx"></span>Estudar pra prova<small>13/10</small></div></div></div>'+
+      '<div class="barraAbas"><div class="on">Tarefas</div><div>Rotina</div><div>Home</div><div>Financeiro</div><div>Treino</div></div>';
+  }
+  home(); tarefas();
+})();
+</script>
