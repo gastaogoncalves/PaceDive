@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home pelas referências</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+/* Prévia: três telas iniciais copiando de perto as duas referências do dono (a da outra IA e o app de fitness), sem degradê. */
+:root { --page:#F9F9FB; --pageFg:#2B2D42; --pageMuted:#6B7086;
+  --bg:#F9F9FB; --surface:#FFFFFF; --high:#F0F1F5; --fg:#2B2D42; --muted:#6B7086; --soft:#A3A8BA; --line:#E6E8EE; --brand:#FC5200; --brandSoft:#FFE6D9; --ok:#2DC653; --okSoft:#DDF6E4; --frame:#1E2029;
+  --c-blue:#3A86FF; --c-violet:#7C5CFC; --c-teal:#2A9D8F; --sombra:0 1px 2px rgba(43,45,66,.04), 0 6px 18px rgba(43,45,66,.06);
+  --head:'Sora',system-ui,sans-serif; --body:'Manrope',system-ui,sans-serif; --saida:cubic-bezier(0.22,1,0.36,1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page:#14151B; --pageFg:#ECEDF2; --pageMuted:#A3A8BA; } }
+:root[data-theme="dark"] { --page:#14151B; --pageFg:#ECEDF2; --pageMuted:#A3A8BA; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--pageFg); font-family:var(--body); }
+.wrap { max-width:1200px; margin:0 auto; padding:24px 16px 48px; display:grid; gap:22px; }
+h1 { font-family:var(--head); font-size:26px; margin:0; }
+.intro { color:var(--pageMuted); margin:6px 0 0; max-width:72ch; line-height:1.5; }
+.palco { display:flex; flex-wrap:wrap; gap:28px; justify-content:center; align-items:flex-start; }
+.col { display:grid; gap:8px; justify-items:center; width:340px; max-width:100%; }
+.col > b { font-family:var(--head); font-size:14px; }
+.col > p { margin:0; font-size:12.5px; color:var(--pageMuted); text-align:center; line-height:1.45; min-height:36px; }
+.cel { width:340px; max-width:100%; height:730px; border:8px solid var(--frame); border-radius:40px; overflow:hidden; display:flex; flex-direction:column; background:var(--bg); color:var(--fg); }
+.corpo { flex:1; display:flex; flex-direction:column; min-height:0; padding:0 18px; }
+button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; }
+button:focus-visible { outline:2px solid var(--fg); outline-offset:3px; }
+.status { height:30px; flex:none; display:flex; justify-content:space-between; align-items:center; padding:0 22px; font-size:12px; font-weight:700; }
+.foto { overflow:hidden; flex:none; background:#ffd2b8; }
+.foto svg { width:100%; height:100%; display:block; }
+
+/* microfone */
+.mic { width:92px; height:92px; border-radius:50%; background:var(--brand); color:#fff; display:grid; place-items:center; position:relative; box-shadow:0 8px 20px rgba(252,82,0,.25); z-index:2; transition:transform .2s var(--saida); }
+.mic:active { transform:scale(.95); }
+.mic svg { width:34px; height:34px; }
+.mic::before, .mic::after { content:''; position:absolute; inset:0; border-radius:50%; border:2px solid var(--brand); opacity:0; pointer-events:none; }
+.ouvindo .mic::before { animation:onda 1.6s ease-out infinite; } .ouvindo .mic::after { animation:onda 1.6s ease-out .8s infinite; }
+@keyframes onda { from { transform:scale(1); opacity:.4 } to { transform:scale(1.7); opacity:0 } }
+.fala { min-height:18px; font-size:12.5px; color:var(--muted); text-align:center; max-width:280px; line-height:1.4; font-weight:600; }
+.fala .ok { color:#15803D; }
+
+.barraAbas { height:58px; border-top:1px solid var(--line); background:var(--surface); display:grid; grid-template-columns:repeat(5,1fr); align-items:center; text-align:center; font-size:10.5px; color:var(--muted); flex:none; font-weight:600; }
+.barraAbas div { display:grid; justify-items:center; gap:3px; }
+.barraAbas svg { width:20px; height:20px; }
+.barraAbas .on { color:var(--brand); font-weight:800; }
+
+/* ===== M · como a da outra IA ===== */
+.vM .cab { padding:14px 0 16px; display:flex; align-items:flex-start; gap:12px; border-bottom:1px solid var(--line); }
+.vM .cab .txt { flex:1; }
+.vM .quando { font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--brand); text-transform:uppercase; }
+.vM .oi { font-family:var(--head); font-weight:800; font-size:30px; line-height:1.04; letter-spacing:-.01em; text-transform:uppercase; margin-top:6px; }
+.vM .foto { width:52px; height:52px; border-radius:14px; }
+.vM .voz { flex:1; display:grid; place-items:center; align-content:center; gap:10px; }
+.orbita { position:relative; width:272px; height:226px; }
+.orbita .trilho { position:absolute; width:196px; height:196px; left:38px; top:15px; border-radius:50%; border:1.5px dashed #D8DBE3; transition:transform .5s var(--saida); }
+.ouvindo .orbita .trilho { transform:scale(.86); }
+.orbita .mic { position:absolute; left:90px; top:67px; }
+.rot { position:absolute; display:flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:var(--fg); background:var(--bg); padding:3px 6px; transition:opacity .3s var(--saida); height:24px; }
+.rot svg { width:15px; height:15px; color:var(--muted); }
+.rot.t { left:50%; top:3px; transform:translateX(-50%); } .rot.b { left:50%; bottom:3px; transform:translateX(-50%); }
+.rot.l { left:4px; top:50%; transform:translateY(-50%); } .rot.r { right:4px; top:50%; transform:translateY(-50%); }
+.ouvindo .rot { opacity:0; }
+.vM .calM { background:var(--surface); border-radius:18px; box-shadow:var(--sombra); padding:14px 12px 12px; display:grid; gap:12px; }
+.calM .h { display:flex; align-items:center; gap:6px; padding-left:4px; }
+.calM .h span { flex:1; font-family:var(--head); font-size:12.5px; font-weight:700; letter-spacing:.06em; }
+.qb { width:28px; height:28px; border-radius:9px; border:1px solid var(--line); display:grid; place-items:center; color:var(--muted); font-size:15px; position:relative; }
+.qb::after { content:''; position:absolute; inset:-10px; }
+.qb.mais { color:var(--brand); border-color:var(--brandSoft); background:#FFF6F1; font-size:17px; }
+.diasM { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+.diasM button { height:58px; border-radius:11px; border:1.5px solid var(--line); display:grid; justify-items:center; align-content:center; gap:1px; transition:border-color .2s; }
+.diasM small { font-size:9.5px; font-weight:800; color:var(--soft); }
+.diasM b { font-family:var(--head); font-size:15px; font-weight:700; }
+.diasM i { width:5px; height:5px; border-radius:50%; margin-top:2px; }
+.diasM .hoje { border-color:var(--brand); } .diasM .hoje b, .diasM .hoje small { color:var(--brand); }
+.diasM .fer { border-style:dashed; border-color:var(--brand); }
+.diasM .esc { border-color:var(--fg); }
+.itemM { margin:12px 0 14px; background:var(--surface); border-radius:14px; box-shadow:var(--sombra); display:flex; align-items:center; gap:12px; padding:12px 14px 12px 0; overflow:hidden; min-height:60px; }
+.itemM .barra { width:4px; align-self:stretch; border-radius:0 3px 3px 0; }
+.itemM .t { flex:1; min-width:0; }
+.itemM small { display:block; font-size:10px; font-weight:800; letter-spacing:.1em; color:var(--muted); text-transform:uppercase; }
+.itemM b { font-family:var(--head); font-size:14.5px; font-weight:700; white-space:nowrap; }
+.itemM .ponto { width:8px; height:8px; border-radius:50%; }
+.itemM .vazio { color:var(--soft); font-weight:700; font-size:13px; padding-left:14px; }
+
+/* ===== N · como o app de fitness ===== */
+.cabN { padding:14px 0 0; display:flex; align-items:center; gap:12px; }
+.cabN .txt { flex:1; }
+.cabN .oi { font-family:var(--head); font-weight:700; font-size:27px; letter-spacing:-.01em; }
+.cabN .sub { font-size:14px; color:var(--muted); margin-top:3px; font-weight:600; }
+.cabN .foto { width:54px; height:54px; border-radius:50%; }
+.vozN { flex:1; display:grid; place-items:center; align-content:center; gap:10px; }
+.anelMic { width:184px; height:184px; position:relative; display:grid; place-items:center; }
+.anelMic > svg { position:absolute; inset:0; }
+.anelMic .arco { transition:stroke-dashoffset 1.6s var(--saida); }
+.ouvindo .anelMic .arco { stroke-dashoffset:0 !important; }
+.anelMic .num { position:absolute; bottom:-6px; left:50%; transform:translateX(-50%); }
+.meta { text-align:center; }
+.meta b { font-family:var(--head); font-size:28px; font-weight:700; color:#3A3D57; letter-spacing:-.02em; }
+.meta span { display:block; font-size:12.5px; color:var(--soft); font-weight:700; margin-top:-2px; }
+.ouvindo .meta { opacity:0; }
+.blocos { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.bloco { background:var(--surface); border-radius:18px; box-shadow:var(--sombra); padding:13px 14px; display:grid; gap:8px; text-align:left; }
+.bloco .r { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; }
+.bloco .r svg { width:16px; height:16px; color:var(--muted); }
+.mini { width:46px; height:46px; justify-self:center; }
+.mini .arco { transition:stroke-dashoffset 1.4s var(--saida); }
+.bloco strong { font-family:var(--head); font-size:22px; font-weight:700; line-height:1; }
+.bloco em { font-style:normal; font-size:11.5px; color:var(--soft); font-weight:700; display:block; margin-top:3px; white-space:nowrap; }
+.semana { margin:10px 0 14px; background:var(--surface); border-radius:18px; box-shadow:var(--sombra); padding:13px 14px 10px; display:grid; gap:10px; }
+.semana .r { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; }
+.semana .r svg { width:16px; height:16px; color:var(--muted); }
+.semana .r span { flex:1; }
+.qb2 { width:28px; height:28px; border-radius:9px; display:grid; place-items:center; color:var(--muted); font-size:16px; position:relative; }
+.qb2::after { content:''; position:absolute; inset:-10px; }
+.qb2.mais { background:var(--high); color:var(--fg); }
+.diasN { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; }
+.diasN button { display:grid; justify-items:center; gap:3px; }
+.diasN small { font-size:10px; color:var(--soft); font-weight:800; }
+.diasN b { width:32px; height:32px; border-radius:10px; display:grid; place-items:center; font-family:var(--head); font-size:13.5px; font-weight:600; border:1.5px solid transparent; transition:background .25s, color .25s; }
+.diasN .hoje b { border-color:var(--brand); color:var(--brand); }
+.diasN .fer b { border:1.5px dashed var(--brand); }
+.diasN .esc b { background:var(--fg); color:#fff; border-color:var(--fg); }
+.diasN i { width:5px; height:5px; border-radius:50%; }
+.linhaN { display:flex; align-items:center; gap:10px; min-height:34px; border-top:1px solid var(--line); padding-top:9px; }
+.linhaN i { width:3px; height:24px; border-radius:2px; flex:none; }
+.linhaN b { font-size:13.5px; white-space:nowrap; } .linhaN span { font-size:12px; color:var(--muted); font-weight:600; margin-left:auto; white-space:nowrap; }
+.linhaN .vazio { color:var(--soft); font-weight:700; font-size:13px; margin:0; }
+
+/* O · mistura: cabeçalho da M + corpo da N */
+.vO .cab { padding:14px 0 14px; display:flex; align-items:flex-start; gap:12px; }
+.vO .cab .txt { flex:1; }
+.vO .quando { font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--brand); text-transform:uppercase; }
+.vO .oi { font-family:var(--head); font-weight:800; font-size:23px; line-height:1.05; text-transform:uppercase; margin-top:5px; white-space:nowrap; }
+.vO .foto { width:52px; height:52px; border-radius:14px; }
+
+.lado { max-width:900px; display:grid; gap:10px; margin:0 auto; }
+.lado h2 { font-family:var(--head); font-size:15px; margin:0; }
+.lado li { color:var(--pageMuted); font-size:13.5px; line-height:1.5; }
+.lado ul { margin:0; padding-left:18px; display:grid; gap:6px; }
+@media (max-width:380px) { .col, .cel { width:100%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>Tela inicial — pelas suas referências</h1>
+    <p class="intro">Desta vez copiando de perto o que funciona em cada uma: a M é a da outra IA arrumada, a N é o app de fitness traduzido pro PaceDive, a O junta o cabeçalho de uma com o corpo da outra. Toque no microfone e nos dias.</p>
+  </div>
+  <div class="palco" id="palco"></div>
+  <div class="lado">
+    <h2>O que mudou em relação às referências</h2>
+    <ul>
+      <li><b>M:</b> igual à da outra IA — saudação em caixa alta, foto quadrada arredondada, órbita pontilhada com as quatro áreas, calendário num cartão com dias em caixinhas e o compromisso num cartão com a barrinha da cor. Saiu o "Toque para comandar" (texto explicativo); entrou um "+" laranja pequeno no calendário; os ícones da órbita ficaram neutros (quatro cores sem significado).</li>
+      <li><b>N:</b> o app de fitness: "Boa tarde, Gat" com a foto redonda à direita, o anel grande com o microfone no meio (parado é cinza; enche de laranja enquanto ouve você), dois cartões iguais com anelzinho (Tarefas em verde = feitas; Treino em laranja = progresso) e o cartão largo embaixo, que lá era o sono e aqui é a semana. Sem o degradê pêssego e sem emoji.</li>
+      <li><b>O:</b> o cabeçalho forte da M com os cartões e o anel da N.</li>
+    </ul>
+  </div>
+</div>
+<script>
+(function () {
+  var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  var ROSTO = '<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#ffd2b8"/><circle cx="32" cy="26" r="12" fill="#7a4a32"/><circle cx="32" cy="28" r="10" fill="#f1b48c"/><path d="M12 64c2-14 10-20 20-20s18 6 20 20z" fill="#2B2D42"/></svg>';
+  function ic(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>'; }
+  var I = {
+    cal: ic('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>'),
+    chk: ic('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
+    din: ic('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/>'),
+    hal: ic('<path d="M6 8v8M3.5 10v4M18 8v8M20.5 10v4M6 12h12"/>'),
+    rot: ic('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>'),
+    casa: ic('<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>')
+  };
+  var barra = '<div class="barraAbas"><div>'+I.chk+'Tarefas</div><div>'+I.rot+'Rotina</div><div class="on">'+I.casa+'Home</div><div>'+I.din+'Financeiro</div><div>'+I.hal+'Treino</div></div>';
+  var status = '<div class="status"><span>15:58</span><span>●●● ▮</span></div>';
+  var L = ['D','S','T','Q','Q','S','S'], NOMES = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  var EV = { 10:['18:00','Academia','--c-teal','Treino'], 13:['15:30','Exame dentista','--c-violet','Saúde'], 14:['19:00','Prova','--c-blue','Faculdade'] };
+  function foto() { return '<div class="foto">'+ROSTO+'</div>'; }
+  function arco(t, esp, frac, cor, trilho) {
+    var r = (t - esp) / 2, c = 2 * Math.PI * r;
+    return '<svg width="'+t+'" height="'+t+'" viewBox="0 0 '+t+' '+t+'" style="transform:rotate(-90deg)"><circle cx="'+t/2+'" cy="'+t/2+'" r="'+r+'" fill="none" stroke="'+trilho+'" stroke-width="'+esp+'"/>'+
+      '<circle class="arco" data-frac="'+frac+'" cx="'+t/2+'" cy="'+t/2+'" r="'+r+'" fill="none" stroke="'+cor+'" stroke-width="'+esp+'" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+c+'"/></svg>';
+  }
+  function quando(d) { var w = new Date(2026, 9, d).getDay(); return d === 10 ? 'Hoje' : d === 11 ? 'Amanhã' : NOMES[w] + ' ' + d; }
+  function classe(d, esc) { return d === 10 ? 'hoje' + (esc === 10 ? '' : '') : d === esc ? 'esc' : d === 12 ? 'fer' : ''; }
+
+  // pedaços
+  var cabM = '<div class="cab"><div class="txt"><div class="quando">Sábado · 10 out</div><div class="oi">Boa tarde,<br>Gat.</div></div>'+foto()+'</div>';
+  var cabO = '<div class="cab"><div class="txt"><div class="quando">Sábado · 10 out</div><div class="oi">Boa tarde, Gat.</div></div>'+foto()+'</div>';
+  var cabN = '<div class="cabN"><div class="txt"><div class="oi">Boa tarde, Gat</div><div class="sub">Sábado, 10 de outubro</div></div>'+foto()+'</div>';
+  var orbita = '<div class="voz"><div class="orbita"><div class="trilho"></div>'+
+    '<button class="rot t" type="button">'+I.cal+'Agenda</button><button class="rot r" type="button">'+I.chk+'Tarefas</button>'+
+    '<button class="rot b" type="button">'+I.din+'Finanças</button><button class="rot l" type="button">'+I.hal+'Treino</button>'+
+    '<button class="mic" type="button" aria-label="Falar">'+MIC+'</button></div><div class="fala"></div></div>';
+  var anelGrande = '<div class="vozN"><div class="anelMic">'+arco(184, 10, 0, '#FC5200', '#F0F1F5')+'<button class="mic" type="button" aria-label="Falar">'+MIC+'</button></div><div class="fala"></div></div>';
+  var blocos = '<div class="blocos">'+
+    '<button class="bloco" type="button"><span class="r">'+I.chk+'Tarefas</span><div class="mini">'+arco(46, 5, 1/4, '#2DC653', '#DDF6E4')+'</div><div><strong>1/4</strong><em>feitas hoje</em></div></button>'+
+    '<button class="bloco" type="button"><span class="r">'+I.hal+'Treino</span><div class="mini">'+arco(46, 5, 2/3, '#FC5200', '#FFE6D9')+'</div><div><strong>2/3</strong><em>na semana</em></div></button></div>';
+
+  function calM(esc) {
+    var d = ''; for (var i = 10; i < 17; i++) { var w = new Date(2026, 9, i).getDay();
+      d += '<button type="button" data-d="'+i+'" class="'+classe(i, esc)+(i === esc && i !== 10 ? '' : '')+'"><small>'+L[w]+'</small><b>'+i+'</b><i style="background:'+(EV[i] ? 'var('+EV[i][2]+')' : 'transparent')+'"></i></button>'; }
+    var e = EV[esc];
+    return '<div class="calM"><div class="h"><span>OUTUBRO 2026</span><button class="qb mais" type="button" aria-label="Novo compromisso">+</button><button class="qb" type="button" aria-label="Anterior">‹</button><button class="qb" type="button" aria-label="Ver o mês">›</button></div><div class="diasM">'+d+'</div></div>'+
+      '<div class="itemM">'+(e ? '<span class="barra" style="background:var('+e[2]+')"></span><div class="t"><small>'+e[3]+'</small><b>'+e[1]+' · '+e[0]+'</b></div><span class="ponto" style="background:var('+e[2]+')"></span>'
+        : '<span class="vazio">'+quando(esc)+' · Nada marcado</span>')+'</div>';
+  }
+  function semana(esc) {
+    var d = ''; for (var i = 10; i < 17; i++) { var w = new Date(2026, 9, i).getDay();
+      d += '<button type="button" data-d="'+i+'" class="'+classe(i, esc)+'"><small>'+L[w]+'</small><b>'+i+'</b><i style="background:'+(EV[i] ? 'var('+EV[i][2]+')' : 'transparent')+'"></i></button>'; }
+    var e = EV[esc];
+    return '<div class="semana"><div class="r">'+I.cal+'<span>Próximos dias</span><button class="qb2 mais" type="button" aria-label="Novo compromisso">+</button><button class="qb2" type="button" aria-label="Ver o mês">›</button></div>'+
+      '<div class="diasN">'+d+'</div><div class="linhaN">'+(e ? '<i style="background:var('+e[2]+')"></i><b>'+e[1]+'</b><span>'+quando(esc)+' · '+e[0]+'</span>' : '<span class="vazio">'+quando(esc)+' · Nada marcado</span>')+'</div></div>';
+  }
+
+  var V = [
+    { id:'M', nome:'M · Como a da outra IA', ideia:'Caixa alta, órbita das áreas, calendário em caixinhas e o compromisso em cartão.', corpo: cabM + orbita, cal: calM },
+    { id:'N', nome:'N · Como o app de fitness', ideia:'Microfone dentro do anel grande, dois cartões com anelzinho e a semana embaixo.', corpo: cabN + anelGrande + blocos, cal: semana },
+    { id:'O', nome:'O · Mistura', ideia:'O cabeçalho forte da M com o anel e os cartões da N.', corpo: cabO + anelGrande + blocos, cal: semana }
+  ];
+  document.getElementById('palco').innerHTML = V.map(function (v) {
+    return '<div class="col"><b>'+v.nome+'</b><p>'+v.ideia+'</p><div class="cel v'+v.id+'" id="cel'+v.id+'"></div></div>';
+  }).join('');
+
+  V.forEach(function (v) {
+    var el = document.getElementById('cel' + v.id), esc = 10;
+    el.innerHTML = status + '<div class="corpo">'+v.corpo+'<div class="calbox"></div></div>' + barra;
+    var box = el.querySelector('.calbox');
+    function desenhar() { box.innerHTML = v.cal(esc); box.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { esc = +b.dataset.d; desenhar(); }; }); }
+    desenhar();
+    setTimeout(function () { el.querySelectorAll('.arco').forEach(function (a) { var c = +a.getAttribute('stroke-dasharray'); a.style.strokeDashoffset = c * (1 - +a.dataset.frac); }); }, 250);
+    var fala = el.querySelector('.fala'), voz = el.querySelector('.voz, .vozN');
+    el.querySelector('.mic').onclick = function () {
+      var f = 'adicionar compromisso exame dentista 3:30 dia 13/10', i = 0;
+      voz.classList.add('ouvindo'); fala.textContent = 'Ouvindo…';
+      setTimeout(function t() {
+        i += 3; fala.textContent = '"' + f.slice(0, i) + '"';
+        if (i < f.length) return setTimeout(t, 55);
+        voz.classList.remove('ouvindo');
+        setTimeout(function () {
+          fala.innerHTML = '<span class="ok">✓</span> Exame dentista · ter 13/10 · 15:30';
+          esc = 13; desenhar();
+          setTimeout(function () { fala.innerHTML = ''; }, 3500);
+        }, 450);
+      }, 500);
+    };
+  });
+})();
+</script>
+</body>
+</html>
