@@ -217,6 +217,9 @@ function extrairHora(texto: string): { time: string | null; resto: string } {
     const min = m[2] ? Number(m[2]) : /e meia/.test(dito) ? 30 : 0;
     if (temMarca && h <= 23 && min <= 59) {
       if ((m[3] === 'tarde' || m[3] === 'noite') && h < 12) h += 12;
+      // "às 3", "3:30", "3 e meia" sem "da manhã" (dono, 10/10: dentista às
+      // 3:30 virava 03:30): de 1 a 6, ninguém marca compromisso de madrugada.
+      else if (!m[3] && h >= 1 && h <= 6) h += 12;
       return pronto(h, min, dito);
     }
   }
@@ -440,7 +443,9 @@ const GATILHOS: { tipo: Intencao['tipo']; re: RegExp }[] = [
     re: /^(gastei|paguei|pagui|comprei|peguei|levei|dividi|assinei|gasto|despesa|nova despesa|adicionar gasto|novo gasto|lancar gasto|[a-zç]+[ªaº°]?\s*parcela|parcela|parcelado|\d+\s*(?:x|vezes|parcelas)\b)/,
   },
   { tipo: 'entrada', re: /^(recebi|entrada de|ganhei|adicionar entrada|nova entrada|caiu)\b/ },
-  { tipo: 'evento', re: /^(agendar|marcar|compromisso|evento|reuniao)\b/ },
+  // "adicionar compromisso X" (dono, 10/10) virava TAREFA: o "adicionar" da
+  // tarefa vinha antes. Com o substantivo logo depois, é compromisso.
+  { tipo: 'evento', re: /^((?:adicionar|novo|nova|criar|marcar|agendar)\s+(?:um\s+|uma\s+|o\s+|a\s+)?(?:compromisso|evento|reuniao|consulta)|agendar|marcar|compromisso|evento|reuniao)\b/ },
   { tipo: 'tarefa', re: /^(adicionar tarefa|nova tarefa|tarefa|adicionar|lembrar de|lembrar da|lembrar do|lembrar|preciso de|preciso|tenho que)\b/ },
 ];
 
@@ -884,8 +889,12 @@ function compromisso(resto: string, dito: string, falado: string): Intencao | nu
   // próprio título. "Reunião amanhã às 14" tirava o gatilho, a data e a
   // hora, não sobrava nada — e virava "não entendi" uma frase perfeita.
   // "reunião com o chefe amanhã" continua "Reunião com o chefe".
-  const substantivo = ['reuniao', 'compromisso', 'evento'].includes(dito);
-  const titulo = arrumar(substantivo && dito === 'reuniao' ? `${dito} ${semHora}` : semHora) || (substantivo ? arrumar(dito) : '');
+  // "adicionar compromisso", "agendar reunião": vale a ÚLTIMA palavra do
+  // gatilho. Reunião e consulta ficam no título; compromisso/evento, não.
+  const nome = dito.split(/\s+/).pop() ?? '';
+  const substantivo = ['reuniao', 'compromisso', 'evento', 'consulta'].includes(nome);
+  const ficaNoTitulo = nome === 'reuniao' || nome === 'consulta';
+  const titulo = arrumar(substantivo && ficaNoTitulo ? `${nome} ${semHora}` : semHora) || (substantivo ? arrumar(nome) : '');
   if (!titulo) return null;
   return { tipo: 'evento', titulo: comoFoiDito(titulo, falado), date: date ?? todayISO(), time };
 }

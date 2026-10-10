@@ -189,7 +189,7 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   FRENTE; o dono planeja gastos — voltou atrás em 01/10), mas vontade não
   ("quero comprar", "vou investir" → nada); "preciso/tenho que" = tarefa; frase que começa com verbo no
   infinitivo e sem valor = tarefa ("pagar o boleto sexta", "tirar o lixo");
-  "tenho <x> <quando>" = compromisso; "dentista às 14" sem verbo = nada;
+  "tenho <x> <quando>" = compromisso; "adicionar/novo/marcar compromisso|consulta X" = compromisso (2.63.1; antes o "adicionar" virava tarefa); hora de 1 a 6 sem "da manhã" = tarde ("dentista 3:30" = 15:30); "dentista às 14" sem verbo = nada;
   **nota guarda o texto como foi dito** (acento, pontuação; `nota()` usa o
   original); uma unidade não ganha "1x"; "assinatura/assinei" = fixo;
   "essa semana" = hoje; "semana passada" = −7 dias; "de manhã" sem hora =

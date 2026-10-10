@@ -337,6 +337,12 @@ voz('C horários', [
   ['agendar reunião 14:30', C('Reunião', HOJE, '14:30')],
   ['agendar reunião às duas da tarde', C('Reunião', HOJE, '14:00')],
   ['agendar reunião às 2 da tarde', C('Reunião', HOJE, '14:00')],
+  // dono, 10/10: "adicionar compromisso" é compromisso; 3:30 é de tarde
+  ['adicionar compromisso exame dentista 3:30 dia 13/10', C('Exame dentista', ddmmFuturo(13, 10), '15:30')],
+  ['adicionar compromisso exame dentista 15h30 dia 13/10', C('Exame dentista', ddmmFuturo(13, 10), '15:30')],
+  ['novo compromisso dentista dia 13/10 às 3 e meia', C('Dentista', ddmmFuturo(13, 10), '15:30')],
+  ['marcar consulta no dentista dia 13/10 às 9', C('Consulta no dentista', ddmmFuturo(13, 10), '09:00')],
+  ['reunião às 4 da manhã amanhã', C('Reunião', AMANHA, '04:00')],
   ['agendar reunião às 7 da noite', C('Reunião', HOJE, '19:00')],
 ]);
 voz('C datas', [
