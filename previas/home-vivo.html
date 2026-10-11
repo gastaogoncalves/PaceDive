@@ -49,6 +49,7 @@ button:focus-visible { outline:2px solid var(--fg); outline-offset:3px; }
 /* cabeçalho */
 .cab { padding:16px 0 0; display:flex; align-items:center; gap:12px; }
 .cab .txt { flex:1; }
+.quando { font-size:11px; font-weight:800; letter-spacing:.1em; color:var(--brand); text-transform:uppercase; margin-bottom:4px; }
 .oi { font-family:var(--head); font-weight:700; font-size:26px; letter-spacing:-.02em; line-height:1.15; }
 .pergunta { font-size:15px; color:var(--muted); font-weight:600; margin-top:2px; }
 .foto { width:52px; height:52px; border-radius:14px; overflow:hidden; flex:none; background:#ffd2b8; }
@@ -234,7 +235,7 @@ button:focus-visible { outline:2px solid var(--fg); outline-offset:3px; }
   V.forEach(function (v) {
     var el = document.getElementById('cel' + v.id), esc = 10;
     el.innerHTML = '<div class="fundo"><canvas></canvas></div>' + status + '<div class="corpo">'+
-      '<div class="cab"><div class="txt"><div class="oi">boa tarde, gat</div><div class="pergunta">o que temos hoje?</div></div><div class="foto">'+ROSTO+'</div></div>'+
+      '<div class="cab"><div class="txt"><div class="quando">Sábado · 10 out</div><div class="oi">boa tarde, gat</div><div class="pergunta">o que temos hoje?</div></div><div class="foto">'+ROSTO+'</div></div>'+
       '<div class="voz"><div class="anelMic">'+arco(184, 10, 0, '#FC5200', 'rgba(43,45,66,.07)')+'<button class="mic" type="button" aria-label="Falar">'+MIC+'</button></div><div class="fala"></div></div>'+
       areas + '<div class="calbox"></div></div>' + barra;
     var box = el.querySelector('.calbox');
