@@ -973,8 +973,11 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    algo; o que já passou sai), os 2 próximos pela hora (dia todo antes),
    3+ = "+N" cinza; no 4×2 o título diz o total e a linha de baixo diz
    quais ("+2 mais tarde · 19:00 Aula, 21:00 Academia"). Desenho em
-   `widget/WidgetAgenda.tsx` (branco 78% opaco, número do dia laranja,
-   barrinha na cor do compromisso). O widget NÃO busca na internet: a
+   `widget/WidgetAgenda.tsx` (número do dia laranja, barrinha na cor do
+   compromisso). **Vidro claro (2.63.2, escolha do dono 13/10)**: branco 30% +
+   filete branco 55%, texto escuro — widget não desfoca o papel de parede
+   (Android não deixa). Imagem na lista de widgets: `assets/widget/*_preview.png`
+   (`previewImage` no app.json; só vale no próximo APK). O widget NÃO busca na internet: a
    Agenda grava os próximos 60 dias em `widget-agenda.json`
    (`widget/atualizarWidget.tsx`, chamado no CalendarioScreen) e pede o
    redesenho; `registrarWidget()` no index.ts responde ao Android. Tocar

@@ -5,19 +5,23 @@ import { comAlfa } from '../theme/tonal';
 import { linhaDoResto, type DiaDoWidget } from '../lib/widgetAgenda';
 
 // Os widgets da tela inicial (aprovados pelo dono na prévia
-// previas/proximos-passos.html, parte 2; fundo translúcido a pedido dele,
-// 08/10). Desenhados pelo Android a partir desta árvore — sem animação, sem
-// sombra. Tocar abre a Agenda (pacedive://agenda).
+// previas/proximos-passos.html, parte 2). Fundo de "vidro claro" (escolha do
+// dono, 13/10): branco 30% com filete branco e texto escuro — o Android não
+// deixa widget desfocar o papel de parede. Desenhados pelo Android a partir
+// desta árvore — sem animação, sem sombra. Tocar abre a Agenda
+// (pacedive://agenda).
 
 type Cor = `#${string}` | `rgba(${number}, ${number}, ${number}, ${number})`;
 const cor = (c: string) => c as Cor;
 
-const FUNDO = cor(comAlfa(P.surface, 0.78));
+const FUNDO = cor(comAlfa(P.surface, 0.3));
+const FILETE = cor(comAlfa(P.surface, 0.55));
 const TEXTO = cor(P.onSurface);
-const APAGADO = cor(P.onSurfaceMuted);
+const APAGADO = cor(comAlfa(P.onSurface, 0.72));
 const MARCA = cor(P.primary);
-const DIVISOR = cor(comAlfa(P.onSurface, 0.12));
-const SELO = cor(comAlfa(P.onSurface, 0.08));
+const DIVISOR = cor(comAlfa(P.onSurface, 0.18));
+const SELO = cor(comAlfa(P.surface, 0.45));
+const VIDRO = { backgroundColor: FUNDO, borderRadius: 22, borderWidth: 1, borderColor: FILETE } as const;
 const ABRIR = { clickAction: 'OPEN_URI', clickActionData: { uri: 'pacedive://agenda' } } as const;
 
 const SORA = 'Sora_700Bold';
@@ -28,7 +32,7 @@ function Vazio({ altura }: { altura: number }) {
   return (
     <FlexWidget
       {...ABRIR}
-      style={{ height: 'match_parent', width: 'match_parent', backgroundColor: FUNDO, borderRadius: 22, justifyContent: 'center', alignItems: 'center', padding: altura > 100 ? 16 : 10 }}
+      style={{ height: 'match_parent', width: 'match_parent', ...VIDRO, justifyContent: 'center', alignItems: 'center', padding: altura > 100 ? 16 : 10 }}
     >
       <TextWidget text="Nada marcado" style={{ fontSize: 14, color: APAGADO, fontFamily: TEXTO_NORMAL }} />
     </FlexWidget>
@@ -41,7 +45,7 @@ export function WidgetAgendaCurta({ dia }: { dia: DiaDoWidget | null }) {
   return (
     <FlexWidget
       {...ABRIR}
-      style={{ height: 'match_parent', width: 'match_parent', backgroundColor: FUNDO, borderRadius: 22, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8 }}
+      style={{ height: 'match_parent', width: 'match_parent', ...VIDRO, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8 }}
     >
       <FlexWidget style={{ width: 46, alignItems: 'center' }}>
         <TextWidget text={String(dia.numero)} style={{ fontSize: 22, color: MARCA, fontFamily: SORA }} />
@@ -74,7 +78,7 @@ export function WidgetAgendaGrande({ dia }: { dia: DiaDoWidget | null }) {
   return (
     <FlexWidget
       {...ABRIR}
-      style={{ height: 'match_parent', width: 'match_parent', backgroundColor: FUNDO, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12 }}
+      style={{ height: 'match_parent', width: 'match_parent', ...VIDRO, paddingHorizontal: 16, paddingVertical: 12 }}
     >
       <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', width: 'match_parent', marginBottom: 10 }}>
         <TextWidget text={dia.titulo} style={{ fontSize: 15, color: TEXTO, fontFamily: SORA }} />
