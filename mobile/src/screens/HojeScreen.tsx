@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AvatarPerfil,
   Banner,
+  BordaQueBrilha,
   Button,
   Card,
   Checkbox,
@@ -106,6 +107,7 @@ export function HojeScreen({ navigation }: Props) {
   if (loading) return <Screen><Loading /></Screen>;
 
   return (
+    <View style={styles.tela}>
     <Screen style={{ paddingTop: insets.top + spacing.sm }} onRefresh={reload} refreshing={refreshing}>
       <View style={styles.header}>
         <View style={styles.headerText}>
@@ -252,11 +254,15 @@ export function HojeScreen({ navigation }: Props) {
         onPress={() => navigation.navigate('Tarefas')}
       />
     </Screen>
+    {/* luzes nas laterais (2.64.0); por cima de tudo, sem pegar toque */}
+    <BordaQueBrilha />
+    </View>
   );
 }
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
+  tela: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md },
   headerText: { flex: 1, gap: 2 },
   list: { gap: spacing.md },

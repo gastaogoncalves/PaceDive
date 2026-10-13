@@ -551,6 +551,20 @@ no Perfil → Ajustes. Sem a tabela, flag e linha do Perfil somem (503).
 - Nome do perfil: edita tocando nele (topo do Perfil); o campo "Nome de
   exibição" em Ajustes saiu, a pedido do dono.
 
+## Borda que brilha (Home, 2.64.0)
+
+Pedido do dono: "a borda que brilha, mas só dos lados" (opção B da prévia
+`previas/home-exemplos.html`, inspirada na Siri do iOS 18).
+`components/BordaQueBrilha.tsx`, por cima da Home, sem pegar toque: em cada
+lateral um fio laranja fraco + 3 luzes compridas que sobem e descem; cada
+viagem é sorteada em `lib/bordaQueBrilha.ts` (`proximaViagem`,
+`bordaQueBrilha.test`) — nunca se repete. Parado: devagar (4–8 s) e fraco;
+**ouvindo**: rápido, aceso e mais grosso. Quem avisa é o `BotaoMicrofone`
+(`data/ouvindo.ts`: `marcarOuvindo`/`aoMudarOuvindo`). Brilho = `boxShadow`
+colorido; tudo no motor nativo (o JS só sorteia a próxima viagem). O resto da
+Home nova (prévias `home-o2`/`home-vivo`/`home-exemplos*`) ainda não foi
+aplicado.
+
 ## Ocultar valores (Financeiro)
 
 Olho **laranja** no canto direito do cabeçalho de toda tela do Financeiro,

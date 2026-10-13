@@ -9,6 +9,7 @@ import {
 import { radius, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { Alerta as Alert } from './Dialogo';
+import { marcarOuvindo } from '../data/ouvindo';
 
 interface Props {
   /** Chamado a cada trecho reconhecido, inclusive parcial enquanto você fala. */
@@ -37,6 +38,12 @@ export function BotaoMicrofone({ onTexto }: Props) {
     if (e.error === 'no-speech' || e.error === 'aborted') return;
     Alert.alert('Microfone', `Não consegui ouvir (${e.error}). Tente digitar.`);
   });
+
+  // conta pro resto do app (a borda que brilha da Home)
+  useEffect(() => {
+    marcarOuvindo(ouvindo);
+  }, [ouvindo]);
+  useEffect(() => () => marcarOuvindo(false), []);
 
   // pulsa enquanto grava, pra ficar claro que está ouvindo
   useEffect(() => {
