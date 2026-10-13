@@ -561,7 +561,14 @@ viagem é sorteada em `lib/bordaQueBrilha.ts` (`proximaViagem`,
 `bordaQueBrilha.test`) — nunca se repete. Parado: devagar (4–8 s) e fraco;
 **ouvindo**: rápido, aceso e mais grosso. Quem avisa é o `BotaoMicrofone`
 (`data/ouvindo.ts`: `marcarOuvindo`/`aoMudarOuvindo`). Brilho = `boxShadow`
-colorido; tudo no motor nativo (o JS só sorteia a próxima viagem). 
+colorido; tudo no motor nativo (o JS só sorteia a próxima viagem).
+**2.65.1 (dono: "horrível, não está igual à Siri, dá pra ver as barras
+passando")**: as barrinhas com `boxShadow` saíram. Agora as luzes são
+IMAGENS (`assets/brilho/luz.png`: fio fino e forte colado na borda + halo
+leve pra dentro, apagando nas pontas; `borda.png` = o brilho de base, a
+altura toda), 4 por lado, sobrepostas — viram um brilho só que sobe e desce.
+Ouvindo, engordam pra dentro (`scaleX` 1,7 com `translateX` compensando, pra
+não sair da borda). Não voltar a desenhar barra. 
 **Home "O" (2.65.0, dono: "a página inicial está igual ainda")** — aplicada a
 tela das prévias `home-o2`/`home-exemplos` (`screens/HojeScreen.tsx`): data
 em laranja ("terça · 13 out", `overline`), "boa tarde, gat" e "o que temos

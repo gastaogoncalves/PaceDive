@@ -1,7 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, StyleSheet, View, type ViewStyle } from 'react-native';
-import { useCores } from '../theme';
-import { comAlfa } from '../theme/tonal';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import { SAIDA, ENTRA_E_SAI } from '../lib/movimento';
 import { proximaViagem } from '../lib/bordaQueBrilha';
 import { aoMudarOuvindo, estaOuvindo } from '../data/ouvindo';
@@ -14,12 +12,20 @@ import { aoMudarOuvindo, estaOuvindo } from '../data/ouvindo';
 // data/ouvindo.ts): corre, acende e engrossa. Tudo no motor nativo — o JS só
 // sorteia a próxima viagem quando a anterior termina.
 
-const LUZES_POR_LADO = 3;
+const LUZES_POR_LADO = 4;
 /** Altura de desenho da luz, em fração da tela; o tamanho sorteado vira escala. */
-const BASE = 0.5;
+const BASE = 0.6;
+/** Largura da mancha de luz (a imagem já se apaga sozinha pra dentro). */
+const LARGURA = 56;
+
+// As luzes são IMAGENS de uma mancha macia (assets/brilho/luz.png: laranja
+// que some devagar pra dentro e nas pontas), não barras com sombra — a 1ª
+// versão (2.64.0) usava barrinhas com boxShadow e o dono via "as barras
+// passando". Manchas grandes e sobrepostas se misturam num brilho só.
+const LUZ = require('../../assets/brilho/luz.png');
+const BORDA = require('../../assets/brilho/borda.png');
 
 function Luz({ altura, lado, forca }: { altura: number; lado: 'esq' | 'dir'; forca: Animated.Value }) {
-  const colors = useCores();
   const inicio = useRef(Math.random()).current;
   const pos = useRef(new Animated.Value(inicio)).current;
   const brilho = useRef(new Animated.Value(0)).current;
@@ -59,35 +65,33 @@ function Luz({ altura, lado, forca }: { altura: number; lado: 'esq' | 'dir'; for
   }, [pos, brilho, escala]);
 
   const h = altura * BASE;
-  const estilo: ViewStyle = {
-    position: 'absolute',
-    top: 0,
-    [lado === 'esq' ? 'left' : 'right']: -2,
-    width: 4,
-    height: h,
-    borderRadius: 2,
-    backgroundColor: colors.primary,
-    boxShadow: `0px 0px 16px 5px ${comAlfa(colors.primary, 0.55)}`,
-  };
+  const esq = lado === 'esq';
+  // ouvindo, a mancha engorda pra dentro (sem sair da borda)
+  const largura = forca.interpolate({ inputRange: [0, 1], outputRange: [1, 1.7] });
+  const compensa = forca.interpolate({ inputRange: [0, 1], outputRange: [0, (esq ? 1 : -1) * LARGURA * 0.35] });
   return (
-    <Animated.View
-      style={[
-        estilo,
-        {
-          opacity: brilho,
-          transform: [
-            { translateY: pos.interpolate({ inputRange: [0, 1], outputRange: [-h / 2, altura - h / 2] }) },
-            { scaleY: escala },
-            { scaleX: forca.interpolate({ inputRange: [0, 1], outputRange: [1, 1.8] }) },
-          ],
-        },
-      ]}
+    <Animated.Image
+      source={LUZ}
+      resizeMode="stretch"
+      style={{
+        position: 'absolute',
+        top: 0,
+        [esq ? 'left' : 'right']: 0,
+        width: LARGURA,
+        height: h,
+        opacity: brilho,
+        transform: [
+          { translateY: pos.interpolate({ inputRange: [0, 1], outputRange: [-h / 2, altura - h / 2] }) },
+          { translateX: compensa },
+          { scaleY: escala },
+          { scaleX: esq ? largura : Animated.multiply(largura, -1) },
+        ],
+      }}
     />
   );
 }
 
 export function BordaQueBrilha() {
-  const colors = useCores();
   const [altura, setAltura] = useState(0);
   const forca = useRef(new Animated.Value(estaOuvindo() ? 1 : 0)).current;
 
@@ -99,19 +103,8 @@ export function BordaQueBrilha() {
     [forca],
   );
 
-  // o fio de base, sempre aceso de leve; ouvindo, acende mais
-  const fio = useMemo<ViewStyle>(
-    () => ({
-      position: 'absolute',
-      top: 0,
-      bottom: 0,
-      width: 2,
-      backgroundColor: colors.primary,
-      boxShadow: `0px 0px 10px 2px ${comAlfa(colors.primary, 0.4)}`,
-    }),
-    [colors.primary],
-  );
-  const acesoDoFio = forca.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.5] });
+  // o brilho de base, a altura toda, sempre aceso de leve; ouvindo, acende mais
+  const acesoDaBorda = forca.interpolate({ inputRange: [0, 1], outputRange: [0.14, 0.4] });
 
   return (
     <View
@@ -124,7 +117,15 @@ export function BordaQueBrilha() {
       {altura > 0 &&
         (['esq', 'dir'] as const).map((lado) => (
           <React.Fragment key={lado}>
-            <Animated.View style={[fio, lado === 'esq' ? { left: -1 } : { right: -1 }, { opacity: acesoDoFio }]} />
+            <Animated.Image
+              source={BORDA}
+              resizeMode="stretch"
+              style={[
+                styles.borda,
+                lado === 'esq' ? { left: 0 } : { right: 0, transform: [{ scaleX: -1 }] },
+                { opacity: acesoDaBorda },
+              ]}
+            />
             {Array.from({ length: LUZES_POR_LADO }, (_, i) => (
               <Luz key={i} altura={altura} lado={lado} forca={forca} />
             ))}
@@ -135,5 +136,6 @@ export function BordaQueBrilha() {
 }
 
 const styles = StyleSheet.create({
+  borda: { position: 'absolute', top: 0, bottom: 0, width: 40 },
   camada: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' },
 });
