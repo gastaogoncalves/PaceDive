@@ -561,9 +561,26 @@ viagem é sorteada em `lib/bordaQueBrilha.ts` (`proximaViagem`,
 `bordaQueBrilha.test`) — nunca se repete. Parado: devagar (4–8 s) e fraco;
 **ouvindo**: rápido, aceso e mais grosso. Quem avisa é o `BotaoMicrofone`
 (`data/ouvindo.ts`: `marcarOuvindo`/`aoMudarOuvindo`). Brilho = `boxShadow`
-colorido; tudo no motor nativo (o JS só sorteia a próxima viagem). O resto da
-Home nova (prévias `home-o2`/`home-vivo`/`home-exemplos*`) ainda não foi
-aplicado.
+colorido; tudo no motor nativo (o JS só sorteia a próxima viagem). 
+**Home "O" (2.65.0, dono: "a página inicial está igual ainda")** — aplicada a
+tela das prévias `home-o2`/`home-exemplos` (`screens/HojeScreen.tsx`): data
+em laranja ("terça · 13 out", `overline`), "boa tarde, gat" e "o que temos
+hoje?" em minúsculo, foto; no meio o `BotaoMicrofone grande` (92, laranja)
+num anel cinza que acende laranja enquanto ouve; embaixo dele, num lugar de
+altura fixa, o que ele ouviu → o que entendeu (`descrever`) com Cancelar |
+Criar (confirma antes, como o ComandoRapido; a execução é o `useComando`
+exportado de `ComandoRapido.tsx`) → "✓ …" por 3,2 s. Quatro anéis só com
+número (`components/AneisDaHome.tsx`, contas em `lib/aneisDaHome.ts` +
+teste): Tarefas (feitas/com prazo hoje), Treino (semana ÷ meta do hábito
+Academia), Agenda (compromissos de hoje que já passaram) e Financeiro (gasto
+÷ entradas do mês, vermelho; escondido = "—"); laranja andando, verde cheio,
+"—" sem dado; tocar abre a aba. Hábitos não entrou: não existe registro de
+hábito feito (item 1 do "O que falta"). `components/FaixaDaSemana.tsx`: 7
+dias sem título, hoje contorno laranja, feriado pontilhado, tocado escuro,
+pontinho da cor do 1º compromisso; uma linha com o próximo do dia, "+" (abre
+o Calendário com "Novo compromisso" aberto: `Calendario: { novo }`) e "›".
+Saiu da Home: campo de texto do comando, exemplos, listas de tarefas,
+agenda e academia.
 
 ## Ocultar valores (Financeiro)
 

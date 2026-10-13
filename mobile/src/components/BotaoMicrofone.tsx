@@ -8,19 +8,22 @@ import {
 } from 'expo-speech-recognition';
 import { radius, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
+import { comAlfa } from '../theme/tonal';
 import { Alerta as Alert } from './Dialogo';
 import { marcarOuvindo } from '../data/ouvindo';
 
 interface Props {
   /** Chamado a cada trecho reconhecido, inclusive parcial enquanto você fala. */
   onTexto: (texto: string, final: boolean) => void;
+  /** O botão grande e laranja do meio da Home (2.65.0). */
+  grande?: boolean;
 }
 
 // Reconhecimento roda NO APARELHO (SpeechRecognizer do Android). Não sobe áudio
 // pra servidor nenhum, não custa nada e funciona sem internet quando o idioma
 // está baixado. Antes aqui havia só um ícone de microfone decorativo — que
 // parecia botão e não era, o que é pior do que não ter ícone.
-export function BotaoMicrofone({ onTexto }: Props) {
+export function BotaoMicrofone({ onTexto, grande }: Props) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const [ouvindo, setOuvindo] = useState(false);
@@ -94,12 +97,16 @@ export function BotaoMicrofone({ onTexto }: Props) {
         accessibilityRole="button"
         accessibilityLabel={ouvindo ? 'Parar gravação' : 'Falar o comando'}
         accessibilityState={{ busy: ouvindo }}
-        style={({ pressed }) => [styles.botao, ouvindo && styles.ouvindo, pressed && { opacity: 0.8 }]}
+        style={({ pressed }) =>
+          grande
+            ? [styles.grande, pressed && { transform: [{ scale: 0.95 }] }]
+            : [styles.botao, ouvindo && styles.ouvindo, pressed && { opacity: 0.8 }]
+        }
       >
         <Ionicons
           name={ouvindo ? 'stop' : 'mic'}
-          size={22}
-          color={ouvindo ? colors.onPrimary : colors.primary}
+          size={grande ? 34 : 22}
+          color={grande || ouvindo ? colors.onPrimary : colors.primary}
         />
       </Pressable>
     </Animated.View>
@@ -117,4 +124,13 @@ const criarEstilos = (colors: Paleta) =>
     justifyContent: 'center',
   },
   ouvindo: { backgroundColor: colors.danger },
+  grande: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: `0px 8px 20px ${comAlfa(colors.primary, 0.25)}`,
+  },
 });

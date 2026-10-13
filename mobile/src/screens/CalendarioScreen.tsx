@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, UIManager, View } from 'react-native';
 import { animarLayout } from '../lib/movimento';
 import { atualizarWidget } from '../widget/atualizarWidget';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { TarefasStackParamList } from '../navigation/types';
 import { Ionicons } from '@expo/vector-icons';
@@ -109,6 +109,14 @@ export function CalendarioScreen({ embaixo }: Props = {}) {
   const mesInteiro = !embaixo;
   const navigation = useNavigation<NativeStackNavigationProp<TarefasStackParamList>>();
   const hoje = todayISO();
+  // O "+" da Home abre esta tela já com o "Novo compromisso" aberto.
+  const route = useRoute<RouteProp<TarefasStackParamList, 'Calendario'>>();
+  const pediuNovo = mesInteiro && !!route.params?.novo;
+  useEffect(() => {
+    if (!pediuNovo) return;
+    setCriando(true);
+    navigation.setParams({ novo: undefined });
+  }, [pediuNovo, navigation]);
 
   // Feriados. A flag e a cidade moram no servidor (`/api/local`), então valem
   // no celular e no site. `indisponivel` = o servidor ainda não tem a tabela:

@@ -45,16 +45,13 @@ interface Props {
   onCriado: () => void;
 }
 
-// O microfone do teclado do celular já faz voz->texto de graça e offline.
-// Então o campo aceita ditado hoje, em qualquer build. O botão de microfone
-// dedicado (um toque só) exige módulo nativo, que não roda no Expo Go — entra
-// quando o APK existir.
-export function ComandoRapido({ onCriado }: Props) {
-  const colors = useCores();
-  const styles = useMemo(() => criarEstilos(colors), [colors]);
-  const [texto, setTexto] = useState('');
+/**
+ * Executa um comando já entendido (criar, lançar ou tirar). Usado pelo
+ * ComandoRapido e pelo microfone grande da Home. `aoTerminar` roda depois que
+ * deu certo (limpar o texto, recarregar a tela).
+ */
+export function useComando(aoTerminar: () => void) {
   const [salvando, setSalvando] = useState(false);
-  const intencao = texto.trim() ? interpretar(texto) : null;
 
   // "Tirar …": acha o item, pergunta antes (apagar é sem volta) e, se
   // confirmar, apaga e a barra mostra o −1 vermelho na aba de onde saiu.
@@ -110,8 +107,7 @@ export function ComandoRapido({ onCriado }: Props) {
           try {
             await alvoAchado.apagar();
             avisarNaBarra(alvoAchado.aba, -1);
-            setTexto('');
-            onCriado();
+            aoTerminar();
           } catch (e) {
             Alert.alert('Não consegui tirar', e instanceof Error ? e.message : 'Tente de novo.');
           }
@@ -178,14 +174,30 @@ export function ComandoRapido({ onCriado }: Props) {
           break;
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setTexto('');
-      onCriado();
+      aoTerminar();
     } catch (e) {
       Alert.alert('Não consegui criar', e instanceof Error ? e.message : 'Tente de novo.');
     } finally {
       setSalvando(false);
     }
   }
+
+  return { executar, salvando };
+}
+
+// O microfone do teclado do celular já faz voz->texto de graça e offline.
+// Então o campo aceita ditado hoje, em qualquer build. O botão de microfone
+// dedicado (um toque só) exige módulo nativo, que não roda no Expo Go — entra
+// quando o APK existir.
+export function ComandoRapido({ onCriado }: Props) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const [texto, setTexto] = useState('');
+  const intencao = texto.trim() ? interpretar(texto) : null;
+  const { executar, salvando } = useComando(() => {
+    setTexto('');
+    onCriado();
+  });
 
   return (
     <Card>

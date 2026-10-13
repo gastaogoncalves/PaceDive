@@ -18,7 +18,7 @@ export type TarefasStackParamList = {
   /** `aba`: qual lista vem aberta embaixo do calendário. */
   TarefasHome: { aba?: 'tarefas' | 'notas' | 'calendario' } | undefined;
   /** O mês inteiro (o "Ver o mês" da Agenda), com voltar. */
-  Calendario: undefined;
+  Calendario: { novo?: boolean } | undefined;
 };
 
 // A aba Rotina virou stack: hábitos -> treino -> banco de exercícios.
