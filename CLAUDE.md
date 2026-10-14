@@ -568,7 +568,9 @@ IMAGENS (`assets/brilho/luz.png`: fio fino e forte colado na borda + halo
 leve pra dentro, apagando nas pontas; `borda.png` = o brilho de base, a
 altura toda), 4 por lado, sobrepostas — viram um brilho só que sobe e desce.
 Ouvindo, engordam pra dentro (`scaleX` 1,7 com `translateX` compensando, pra
-não sair da borda). Não voltar a desenhar barra. 
+não sair da borda). Não voltar a desenhar barra.
+**2.65.2 (dono, 14/10)**: a borda SÓ aparece enquanto o microfone ouve
+(a camada inteira tem `opacity` = força de ouvir); parada, não se vê nada. 
 **Home "O" (2.65.0, dono: "a página inicial está igual ainda")** — aplicada a
 tela das prévias `home-o2`/`home-exemplos` (`screens/HojeScreen.tsx`): data
 em laranja ("terça · 13 out", `overline`), "boa tarde, gat" e "o que temos

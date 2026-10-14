@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { SAIDA, ENTRA_E_SAI } from '../lib/movimento';
 import { proximaViagem } from '../lib/bordaQueBrilha';
 import { aoMudarOuvindo, estaOuvindo } from '../data/ouvindo';
@@ -104,12 +104,14 @@ export function BordaQueBrilha() {
   );
 
   // o brilho de base, a altura toda, sempre aceso de leve; ouvindo, acende mais
-  const acesoDaBorda = forca.interpolate({ inputRange: [0, 1], outputRange: [0.14, 0.4] });
+  const acesoDaBorda = forca.interpolate({ inputRange: [0, 1], outputRange: [0.4, 0.4] });
 
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
-      style={styles.camada}
+      // Só aparece enquanto o microfone ouve (dono, 14/10: "só visível quando
+      // eu estiver falando"); parado, tudo some em 400 ms.
+      style={[styles.camada, { opacity: forca }]}
       onLayout={(e) => setAltura(e.nativeEvent.layout.height)}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -131,7 +133,7 @@ export function BordaQueBrilha() {
             ))}
           </React.Fragment>
         ))}
-    </View>
+    </Animated.View>
   );
 }
 
