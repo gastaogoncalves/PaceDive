@@ -48,12 +48,25 @@ export function TarefasAbas({ route }: NativeStackScreenProps<TarefasStackParamL
     setVisitadas((s) => (s.has(v) ? s : new Set([...s, v])));
     setLista(v);
   };
+  // O "Novo" único da Agenda: troca pra lista certa e abre o formulário dela.
+  const [pedidoTarefa, setPedidoTarefa] = useState(0);
+  const [pedidoNota, setPedidoNota] = useState(0);
+  const aoNovo = (tipo: 'tarefa' | 'nota') => {
+    if (tipo === 'tarefa') {
+      trocar('tarefas');
+      setPedidoTarefa((n) => n + 1);
+    } else {
+      trocar('notas');
+      setPedidoNota((n) => n + 1);
+    }
+  };
   useEffect(() => {
     const pedida = route.params?.aba;
     if (pedida === 'tarefas' || pedida === 'notas') trocar(pedida);
   }, [route.params?.aba]);
   return (
     <CalendarioScreen
+      aoNovo={aoNovo}
       embaixo={
         <TelaEmbutida.Provider value>
           <Segmentado
@@ -66,12 +79,12 @@ export function TarefasAbas({ route }: NativeStackScreenProps<TarefasStackParamL
           />
           {visitadas.has('tarefas') && (
             <View style={{ display: lista === 'tarefas' ? 'flex' : 'none' }}>
-              <TarefasScreen />
+              <TarefasScreen pedidoNovo={pedidoTarefa} />
             </View>
           )}
           {visitadas.has('notas') && (
             <View style={{ display: lista === 'notas' ? 'flex' : 'none' }}>
-              <NotasScreen />
+              <NotasScreen pedidoNovo={pedidoNota} />
             </View>
           )}
         </TelaEmbutida.Provider>

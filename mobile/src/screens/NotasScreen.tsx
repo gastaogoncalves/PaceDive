@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,7 +27,8 @@ import { shortStamp } from '../lib/date';
 import { useAlturaTeclado } from '../lib/useTeclado';
 import { Alerta as Alert } from '../components';
 
-export function NotasScreen() {
+/** `pedidoNovo`: o "Novo" único da Agenda abre a nota nova (2.66.1). */
+export function NotasScreen({ pedidoNovo }: { pedidoNovo?: number } = {}) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data: notes, loading, refreshing, error, clearError, reload, mutate } = useResource(
@@ -35,6 +36,9 @@ export function NotasScreen() {
     [] as Note[],
   );
   const [editando, setEditando] = useState<Note | 'nova' | null>(null);
+  useEffect(() => {
+    if (pedidoNovo) setEditando('nova');
+  }, [pedidoNovo]);
 
   const remove = useCallback(
     (note: Note) => {
@@ -87,7 +91,7 @@ export function NotasScreen() {
         )}
         {error && <Banner tone="danger" message={error} onRetry={reload} onDismiss={clearError} />}
 
-        <Button label="Nova nota" icon="add" full onPress={() => setEditando('nova')} />
+        {pedidoNovo === undefined && <Button label="Nova nota" icon="add" full onPress={() => setEditando('nova')} />}
 
         {notes.length === 0 ? (
           <Card>

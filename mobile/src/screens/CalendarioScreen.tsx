@@ -75,9 +75,14 @@ interface Props {
    * aberto.
    */
   embaixo?: React.ReactNode;
+  /**
+   * Um "Novo" só na Agenda (2.66.1, dono: "muito poluída, junte tarefa e
+   * compromisso numa coisa só"): tocar abre Compromisso | Tarefa | Nota.
+   */
+  aoNovo?: (tipo: 'tarefa' | 'nota') => void;
 }
 
-export function CalendarioScreen({ embaixo }: Props = {}) {
+export function CalendarioScreen({ embaixo, aoNovo }: Props = {}) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data: events, loading, refreshing, error, clearError, reload, mutate } = useResource(
@@ -103,6 +108,7 @@ export function CalendarioScreen({ embaixo }: Props = {}) {
     }, []),
   );
   const [criando, setCriando] = useState(false);
+  const [escolhendoNovo, setEscolhendoNovo] = useState(false);
   // O compromisso aberto pra editar. Numa série, é o ORIGINAL (a data de
   // início), não a ocorrência tocada: editar muda a série inteira.
   const [editando, setEditando] = useState<AppEvent | null>(null);
@@ -522,7 +528,43 @@ export function CalendarioScreen({ embaixo }: Props = {}) {
           })}
         </Card>
 
-        <Button label="Novo compromisso" icon="add" full onPress={() => setCriando(true)} />
+        {aoNovo ? (
+          escolhendoNovo ? (
+            <View style={styles.novos}>
+              {(
+                [
+                  ['Compromisso', () => setCriando(true)],
+                  ['Tarefa', () => aoNovo('tarefa')],
+                  ['Nota', () => aoNovo('nota')],
+                ] as const
+              ).map(([rotulo, abrir]) => (
+                <Button
+                  key={rotulo}
+                  label={rotulo}
+                  variant="secondary"
+                  style={styles.novo}
+                  onPress={() => {
+                    animarLayout();
+                    setEscolhendoNovo(false);
+                    abrir();
+                  }}
+                />
+              ))}
+            </View>
+          ) : (
+            <Button
+              label="Novo"
+              icon="add"
+              full
+              onPress={() => {
+                animarLayout();
+                setEscolhendoNovo(true);
+              }}
+            />
+          )
+        ) : (
+          <Button label="Novo compromisso" icon="add" full onPress={() => setCriando(true)} />
+        )}
 
         {mesInteiro && (futuros.length === 0 ? (
           <Card>
@@ -1101,6 +1143,8 @@ const criarEstilos = (colors: Paleta) =>
   faixaLegenda: { flex: 1, borderRadius: 2 },
   amostraDia: { width: 16, height: 16, borderRadius: 5, borderWidth: 1.5, borderStyle: 'dashed' },
   cabecalhoDoDia: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
+  novos: { flexDirection: 'row', gap: spacing.sm },
+  novo: { flex: 1 },
   feito: { width: 40, alignItems: 'center', justifyContent: 'center' },
   itemDoDia: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.md, paddingVertical: spacing.sm, minHeight: touch.min, borderRadius: radius.sm },
   barraDoDia: { width: 3, borderRadius: 2 },

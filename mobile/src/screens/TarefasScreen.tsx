@@ -47,7 +47,11 @@ const PRAZOS = [
   { label: 'Sem prazo', value: () => null },
 ];
 
-export function TarefasScreen() {
+/**
+ * `pedidoNovo`: na Agenda, o "Novo" único (2.66.1) abre a tarefa nova daqui
+ * — cada número novo é um pedido. Com ele, o botão "Nova tarefa" sai.
+ */
+export function TarefasScreen({ pedidoNovo }: { pedidoNovo?: number } = {}) {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
   const { data: tasks, loading, refreshing, error, clearError, reload, mutate } = useResource(getTasks, [] as Task[]);
@@ -73,6 +77,9 @@ export function TarefasScreen() {
     [filter, entradaDaLista, ladoDaLista],
   );
   const [editing, setEditing] = useState<Task | 'novo' | null>(null);
+  useEffect(() => {
+    if (pedidoNovo) setEditing('novo');
+  }, [pedidoNovo]);
 
   const visible = useMemo(() => {
     const today = todayISO();
@@ -197,7 +204,7 @@ export function TarefasScreen() {
           </Pressable>
         )}
 
-        <Button label="Nova tarefa" icon="add" full onPress={() => setEditing('novo')} />
+        {pedidoNovo === undefined && <Button label="Nova tarefa" icon="add" full onPress={() => setEditing('novo')} />}
 
         <Animated.View {...SEM_SOMBRA_CINZA} style={{ opacity: entradaDaLista, transform: [{ translateX: ladoDaLista }] }}>
         {byCategory.length === 0 ? (

@@ -618,6 +618,12 @@ checkbox, separado em manhã e tarde (ex.: creatina de manhã e à noite).
   fechado). Regras puras em `lib/rotinaDoDia.ts` (`rotinaDoDia.test`).
   `sincronizarRotina` (ao abrir a Agenda/Home) manda a fila e traz o que foi
   marcado em outro lugar; `marcarNoWidget` reflete na hora o que o app marca.
+- **Um "Novo" só na Agenda (2.66.1, dono: "muito poluída, junte tarefa e
+  compromisso numa coisa só")**: `CalendarioScreen aoNovo` troca o "Novo
+  compromisso" por "Novo"; tocar abre no lugar três botões iguais
+  Compromisso | Tarefa | Nota (`animarLayout`). Tarefa/Nota trocam o
+  Segmentado e abrem o formulário (`pedidoNovo` em TarefasScreen/NotasScreen,
+  que escondem o próprio "Nova tarefa"/"Nova nota" quando embutidas).
 
 ## Ocultar valores (Financeiro)
 
