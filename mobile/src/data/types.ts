@@ -35,6 +35,7 @@ export type EventType = string;
 
 export type EventRepeat =
   | 'nenhum'
+  | 'diaria'
   | 'semanal'
   | 'quinzenal'
   | 'mensal'
@@ -43,7 +44,7 @@ export type EventRepeat =
   | 'anual';
 
 /** O que aparece de primeira. As variações do mensal só abrem ao escolher ele. */
-export const EVENT_REPEATS: EventRepeat[] = ['nenhum', 'semanal', 'quinzenal', 'mensal', 'anual'];
+export const EVENT_REPEATS: EventRepeat[] = ['nenhum', 'diaria', 'semanal', 'quinzenal', 'mensal', 'anual'];
 
 /**
  * As três formas de "todo mês".
@@ -57,6 +58,7 @@ export const REPETICOES_MENSAIS: EventRepeat[] = ['mensal', 'mensal_ultimo', 'me
 
 export const REPEAT_LABEL: Record<EventRepeat, string> = {
   nenhum: 'Uma vez',
+  diaria: 'Todo dia',
   semanal: 'Toda semana',
   quinzenal: 'A cada 15 dias',
   mensal: 'Todo mês',

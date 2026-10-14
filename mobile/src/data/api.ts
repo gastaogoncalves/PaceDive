@@ -332,6 +332,17 @@ export async function deleteEvent(id: number): Promise<void> {
   await request(`/api/events/${id}`, { method: 'DELETE' });
 }
 
+// A rotina do dia (2.66.0): o que foi marcado como feito, por compromisso e dia.
+export async function getMarcados(de: string, ate: string): Promise<{ eventId: number; date: string }[]> {
+  if (!apiIsConfigured) return [];
+  return request(`/api/marcados?de=${de}&ate=${ate}`);
+}
+
+export async function marcarFeito(m: { eventId: number; date: string; feito: boolean }): Promise<void> {
+  if (!apiIsConfigured) return;
+  await request('/api/marcados', { method: 'POST', body: JSON.stringify(m) });
+}
+
 export async function updateEvent(id: number, patch: Partial<AppEvent>): Promise<AppEvent> {
   if (!apiIsConfigured) {
     local.events = local.events.map((e) => (e.id === id ? { ...e, ...patch } : e));

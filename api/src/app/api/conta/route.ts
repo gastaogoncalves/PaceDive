@@ -42,7 +42,7 @@ export const DELETE = route(async (req) => {
     t.tasks, t.habits, t.events, t.notes, t.expenses, t.incomes, t.investments, t.assets,
     t.workoutExercises, t.workoutLogs, t.shoppingItems, t.wishes, t.purchaseItems, t.purchases,
     t.timings, t.locations, t.places, t.watchCodes, t.watchSessions, t.friendCodes, t.friendShares,
-    t.bankNotifications, t.appRatings, t.vales,
+    t.bankNotifications, t.appRatings, t.vales, t.marcados,
   ] as const;
   for (const tabela of doPerfil) {
     await apagar(() => db.delete(tabela).where(eq(tabela.profileId, perfil)));

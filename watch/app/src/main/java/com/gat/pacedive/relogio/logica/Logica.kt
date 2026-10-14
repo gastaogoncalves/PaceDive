@@ -92,6 +92,7 @@ fun exerciciosDa(divisao: String, exercicios: List<Exercicio>): List<Exercicio> 
 fun ocorreEm(c: Compromisso, dia: LocalDate): Boolean {
     if (dia.isBefore(c.data)) return false
     return when (c.repete) {
+        "diaria" -> true
         "semanal" -> (dia.toEpochDay() - c.data.toEpochDay()) % 7 == 0L
         "quinzenal" -> (dia.toEpochDay() - c.data.toEpochDay()) % 14 == 0L
         "mensal" -> {

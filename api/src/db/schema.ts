@@ -56,7 +56,7 @@ export const events = pgTable('events', {
   color: varchar('color', { length: 9 }),
   date: date('date').notNull(),
   time: varchar('time', { length: 16 }), // ex: "14h", opcional
-  // nenhum | semanal | quinzenal | mensal | mensal_ultimo | mensal_ultimo_util | anual
+  // nenhum | diaria | semanal | quinzenal | mensal | mensal_ultimo | mensal_ultimo_util | anual
   //
   // 24, e não 16. Era 16, e "mensal_ultimo_util" tem 18: a primeira pessoa a
   // escolher "último dia útil" levou um erro 500 — o Postgres recusava o valor
@@ -480,3 +480,17 @@ export const vales = pgTable('vales', {
   category: varchar('category', { length: 24 }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+// O que foi marcado como feito num dia (2.66.0): a rotina de "Todo dia" do
+// widget (creatina de manhã e à noite). Uma linha por compromisso por dia;
+// desmarcar apaga a linha. Sem id: a chave é o próprio trio.
+export const marcados = pgTable(
+  'marcados',
+  {
+    profileId: integer('profile_id').notNull(),
+    eventId: integer('event_id').notNull(),
+    date: date('date').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.profileId, t.eventId, t.date] })],
+);

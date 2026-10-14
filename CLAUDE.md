@@ -591,6 +591,34 @@ o Calendário com "Novo compromisso" aberto: `Calendario: { novo }`) e "›".
 Saiu da Home: campo de texto do comando, exemplos, listas de tarefas,
 agenda e academia.
 
+## Rotina do dia e "Todo dia" (2.66.0, pedido do dono, 14/10)
+
+"Tudo que for marcado como recorrência todo dia deve aparecer", com
+checkbox, separado em manhã e tarde (ex.: creatina de manhã e à noite).
+- Repetição nova **`diaria`** ("Todo dia") nos compromissos: `EventRepeat`,
+  `EVENT_REPEATS` (app e `api/src/lib/http.ts`), `recorrencia.ts` (passo 1
+  dia, teste) e o relógio (`Logica.kt` `ocorreEm`). "Todo dia" fica FORA da
+  grade/lista do Calendário, da faixa e do anel Agenda da Home e do widget da
+  Agenda (seriam 365 linhas); aparece no **cartão do dia** com um
+  quadradinho de feito (verde) à direita.
+- Tabela **`marcados`** (profile_id, event_id, date; chave = os três);
+  `GET /api/marcados?de&ate`, `POST /api/marcados {eventId,date,feito}` (só
+  compromisso do próprio perfil); excluir conta apaga. SQL (conferido):
+  `CREATE TABLE IF NOT EXISTS marcados (profile_id integer NOT NULL, event_id
+  integer NOT NULL, date date NOT NULL, created_at timestamp NOT NULL DEFAULT
+  now(), CONSTRAINT marcados_profile_id_event_id_date_pk PRIMARY KEY
+  (profile_id, event_id, date));`
+- **Widget "Rotina de hoje"** (4×2, `widget/WidgetRotina.tsx`, mesmo vidro
+  claro; widget NOVO = só no próximo APK; o da Agenda continua): título +
+  "N de M" (laranja; verde quando tudo feito), colunas MANHÃ | TARDE (antes
+  do meio-dia ou sem hora = manhã), até 3 por coluna e "+N". Tocar no item
+  (`clickAction: 'MARCAR'`) marca SEM abrir o app: grava em
+  `widget-rotina.json` (itens, marcados por dia, fila `pendentes`), redesenha
+  e tenta mandar (`enviarPendentes`, lê a sessão do cofre se o app está
+  fechado). Regras puras em `lib/rotinaDoDia.ts` (`rotinaDoDia.test`).
+  `sincronizarRotina` (ao abrir a Agenda/Home) manda a fila e traz o que foi
+  marcado em outro lugar; `marcarNoWidget` reflete na hora o que o app marca.
+
 ## Ocultar valores (Financeiro)
 
 Olho **laranja** no canto direito do cabeçalho de toda tela do Financeiro,
@@ -967,6 +995,11 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    "desc" varchar(80) NOT NULL, amount numeric(10,2) NOT NULL, date date NOT
    NULL DEFAULT now(), category varchar(24), created_at timestamp NOT NULL
    DEFAULT now());` (VA/VR, 2.61.0; conferido com drizzle-kit) e
+   e a da rotina (2.66.0): `CREATE TABLE IF NOT EXISTS marcados (profile_id
+   integer NOT NULL, event_id integer NOT NULL, date date NOT NULL, created_at
+   timestamp NOT NULL DEFAULT now(), CONSTRAINT
+   marcados_profile_id_event_id_date_pk PRIMARY KEY (profile_id, event_id,
+   date));` e
    `ALTER TABLE places ADD COLUMN IF NOT EXISTS address varchar(200);
    ALTER TABLE places ADD COLUMN IF NOT EXISTS category varchar(24);
    ALTER TABLE timings ADD COLUMN IF NOT EXISTS path jsonb;`

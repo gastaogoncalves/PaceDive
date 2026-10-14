@@ -196,7 +196,7 @@ export function weekDays(body: Record<string, unknown>, field: string, required 
 
 export const TASK_CATEGORIES = ['trabalho', 'faculdade', 'pessoal', 'academia'] as const;
 export const EVENT_TYPES = ['reuniao', 'prova', 'entrega', 'faculdade', 'trabalho', 'pessoal'] as const;
-export const EVENT_REPEATS = ['nenhum', 'semanal', 'quinzenal', 'mensal', 'mensal_ultimo', 'mensal_ultimo_util', 'anual'] as const;
+export const EVENT_REPEATS = ['nenhum', 'diaria', 'semanal', 'quinzenal', 'mensal', 'mensal_ultimo', 'mensal_ultimo_util', 'anual'] as const;
 export const EXPENSE_TYPES = ['fixo', 'variavel'] as const;
 // 'livre' é treino sem divisão (natação, uma aula, algo improvisado). A
 // coluna é varchar, então aceitar mais um valor não pede migração.

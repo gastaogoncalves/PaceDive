@@ -97,5 +97,13 @@ console.log('\n--- expandir devolve uma cópia por ocorrência, em ordem ---');
   ok(lista.filter((e) => e.id === 1).length === 2, 'a série mantém o mesmo id');
 }
 
+{
+  // "Todo dia" (2.66.0): uma por dia, só a partir do início
+  const d = ocorrencias(evento('2026-10-14', 'diaria'), '2026-10-12', '2026-10-18');
+  ok(d.join(' ') === '2026-10-14 2026-10-15 2026-10-16 2026-10-17 2026-10-18', 'todo dia a partir do começo', d.join(' '));
+  const antigo = ocorrencias(evento('2024-01-01', 'diaria'), '2026-10-14', '2026-10-14');
+  ok(antigo.join() === '2026-10-14', 'série antiga entra na janela sem laço longo', antigo.join());
+}
+
 console.log(falhas === 0 ? '\nTODOS OS TESTES PASSARAM' : `\n${falhas} FALHA(S)`);
 process.exit(falhas === 0 ? 0 : 1);

@@ -51,9 +51,11 @@ export function ocorrencias(evento: AppEvent, de: string, ate: string): string[]
   };
 
   switch (evento.repeat) {
+    case 'diaria':
     case 'semanal':
     case 'quinzenal': {
-      const passo = evento.repeat === 'semanal' ? 7 : 14;
+      // "Todo dia" (2.66.0, a rotina do widget: creatina de manhã e à noite)
+      const passo = evento.repeat === 'diaria' ? 1 : evento.repeat === 'semanal' ? 7 : 14;
       // Começa na primeira ocorrência DENTRO da janela, e não na data original:
       // um evento criado há dois anos não pode custar cem voltas de laço.
       let atual = inicio;
@@ -133,6 +135,8 @@ export function expandir(eventos: AppEvent[], de: string, ate: string): AppEvent
 export function rotuloDeRepeticao(r: EventRepeat, date: string): string {
   const dia = Number(date.slice(8, 10));
   switch (r) {
+    case 'diaria':
+      return 'Todo dia';
     case 'semanal':
       return 'Toda semana';
     case 'quinzenal':

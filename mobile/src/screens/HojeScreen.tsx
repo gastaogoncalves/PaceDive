@@ -38,6 +38,7 @@ import { aneisDaHome, type Anel } from '../lib/aneisDaHome';
 import { descrever, interpretar } from '../lib/comandoVoz';
 import { aoMudarOuvindo } from '../data/ouvindo';
 import { SAIDA } from '../lib/movimento';
+import { atualizarWidget } from '../widget/atualizarWidget';
 
 type Props = BottomTabScreenProps<RootTabParamList, 'Home'>;
 
@@ -114,7 +115,16 @@ export function HojeScreen({ navigation }: Props) {
   }, [hoje]);
 
   // ------------------------------------------------------------ os 7 dias
-  const semana = useMemo(() => expandir(data.events, hoje, addDays(hoje, 6)), [data.events, hoje]);
+  // "Todo dia" (a rotina) fica fora da faixa e do anel da Agenda: mora no
+  // widget "Rotina de hoje" e no cartão do dia da Agenda.
+  const semana = useMemo(
+    () => expandir(data.events.filter((e) => e.repeat !== 'diaria'), hoje, addDays(hoje, 6)),
+    [data.events, hoje],
+  );
+  // o widget acompanha quando o app abre na Home
+  useEffect(() => {
+    if (!loading) atualizarWidget(data.events);
+  }, [data.events, loading]);
   const [escolhido, setEscolhido] = useState(hoje);
 
   // ------------------------------------------------------------ anéis

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, UIManager, View } from 'react-native';
 import { animarLayout } from '../lib/movimento';
-import { atualizarWidget } from '../widget/atualizarWidget';
+import { atualizarWidget, marcarNoWidget } from '../widget/atualizarWidget';
+import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { TarefasStackParamList } from '../navigation/types';
@@ -28,6 +29,8 @@ import {
   getLocal,
   salvarLocal,
   updateEvent,
+  getMarcados,
+  marcarFeito,
 } from '../data/api';
 import {
   EVENT_LABEL,
@@ -191,8 +194,10 @@ export function CalendarioScreen({ embaixo }: Props = {}) {
     // Expande a recorrência antes de listar: "toda semana" tem que aparecer
     // toda semana. A janela vai de hoje a um ano — o bastante pro calendário e
     // pra lista, e com fim, porque repetição sem fim não tem lista.
+    // "Todo dia" fica fora da lista e da grade (seriam 365 linhas e todo dia
+    // sublinhado): ele aparece no cartão do dia, com o quadradinho de feito.
     const ordenado = expandir(
-      events,
+      events.filter((e) => e.repeat !== 'diaria'),
       addDays(hoje, -365),
       fimDaAgenda > addDays(hoje, 365) ? fimDaAgenda : addDays(hoje, 365),
     );
@@ -234,6 +239,41 @@ export function CalendarioScreen({ embaixo }: Props = {}) {
         .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')),
     [events, diaDoCartao],
   );
+  // A rotina (2.66.0): o que repete "Todo dia" ganha um quadradinho de feito
+  // no cartão do dia — o mesmo que o widget "Rotina de hoje" marca.
+  const [feitosDoDia, setFeitosDoDia] = useState<Set<number>>(new Set());
+  const temRotina = doDia.some((e) => e.repeat === 'diaria');
+  useEffect(() => {
+    if (!temRotina || diaDoCartao > hoje) return setFeitosDoDia(new Set());
+    let valendo = true;
+    getMarcados(diaDoCartao, diaDoCartao)
+      .then((l) => valendo && setFeitosDoDia(new Set(l.map((m) => m.eventId))))
+      .catch(() => {});
+    return () => {
+      valendo = false;
+    };
+  }, [temRotina, diaDoCartao, hoje]);
+  const alternarFeito = (e: AppEvent) => {
+    const feito = !feitosDoDia.has(e.id);
+    Haptics.selectionAsync().catch(() => {});
+    setFeitosDoDia((s) => {
+      const n = new Set(s);
+      if (feito) n.add(e.id);
+      else n.delete(e.id);
+      return n;
+    });
+    marcarNoWidget(e.id, diaDoCartao, feito);
+    marcarFeito({ eventId: e.id, date: diaDoCartao, feito }).catch((err) => {
+      setFeitosDoDia((s) => {
+        const n = new Set(s);
+        if (feito) n.delete(e.id);
+        else n.add(e.id);
+        return n;
+      });
+      marcarNoWidget(e.id, diaDoCartao, !feito);
+      Alert.alert('Não consegui marcar', err instanceof Error ? err.message : 'Tente de novo.');
+    });
+  };
   const agoraHHMM = new Date().toTimeString().slice(0, 5);
   const jaPassou = (e: AppEvent) => diaDoCartao < hoje || (diaDoCartao === hoje && !!e.time && e.time < agoraHHMM);
 
@@ -243,7 +283,7 @@ export function CalendarioScreen({ embaixo }: Props = {}) {
   // dizem mais do que um, e duas faixas iguais lado a lado só ocupam espaço.
   const coresPorDia = useMemo(() => {
     const mapa: Record<string, string[]> = {};
-    for (const e of expandir(events, addDays(hoje, -400), addDays(hoje, 400))) {
+    for (const e of expandir(events.filter((e) => e.repeat !== 'diaria'), addDays(hoje, -400), addDays(hoje, 400))) {
       const cor = corNaTela(e, colors);
       const atual = mapa[e.date] ?? [];
       if (!atual.includes(cor)) mapa[e.date] = [...atual, cor];
@@ -461,6 +501,22 @@ export function CalendarioScreen({ embaixo }: Props = {}) {
                     </Txt>
                   </View>
                 </View>
+                {e.repeat === 'diaria' && diaDoCartao <= hoje && (
+                  <Pressable
+                    onPress={() => alternarFeito(e)}
+                    hitSlop={8}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: feitosDoDia.has(e.id) }}
+                    accessibilityLabel={`${e.title} feito`}
+                    style={styles.feito}
+                  >
+                    <Ionicons
+                      name={feitosDoDia.has(e.id) ? 'checkbox' : 'square-outline'}
+                      size={24}
+                      color={feitosDoDia.has(e.id) ? colors.success : colors.onSurfaceMuted}
+                    />
+                  </Pressable>
+                )}
               </Pressable>
             );
           })}
@@ -1045,6 +1101,7 @@ const criarEstilos = (colors: Paleta) =>
   faixaLegenda: { flex: 1, borderRadius: 2 },
   amostraDia: { width: 16, height: 16, borderRadius: 5, borderWidth: 1.5, borderStyle: 'dashed' },
   cabecalhoDoDia: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
+  feito: { width: 40, alignItems: 'center', justifyContent: 'center' },
   itemDoDia: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.md, paddingVertical: spacing.sm, minHeight: touch.min, borderRadius: radius.sm },
   barraDoDia: { width: 3, borderRadius: 2 },
   horaDoDia: { flexDirection: 'row', alignItems: 'center', gap: 4 },
