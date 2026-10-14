@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { proximaViagem } from '../bordaQueBrilha';
+import { volumeDaFala } from '../../data/ouvindo';
 
 // sorteio fixo pra poder conferir
 const fixo = (v: number) => () => v;
@@ -26,5 +27,11 @@ assert.ok(agitado.brilho > calmo.brilho, 'ouvindo brilha mais');
 // destino perto demais é empurrado pra longe
 const perto = proximaViagem(0.5, false, fixo(0.55));
 assert.ok(Math.abs(perto.ate - 0.5) >= 0.25, 'não fica no lugar');
+
+// volume da fala: silêncio apaga, fala alta acende tudo, nunca passa de 0–1
+assert.equal(volumeDaFala(-2), 0);
+assert.equal(volumeDaFala(1), 0);
+assert.ok(volumeDaFala(5) > 0.4 && volumeDaFala(5) < 0.7);
+assert.equal(volumeDaFala(10), 1);
 
 console.log('bordaQueBrilha.test: ok');

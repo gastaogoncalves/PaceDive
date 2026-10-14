@@ -23,3 +23,25 @@ export function aoMudarOuvindo(o: Ouvinte): () => void {
     ouvintes.delete(o);
   };
 }
+
+// O volume da fala (2.66.2, dono: "queria que se eu falasse ela ficasse mais
+// brilhante, que nem a Siri"), de 0 (silêncio) a 1 (alto). O BotaoMicrofone
+// recebe do reconhecimento de voz umas 12 vezes por segundo.
+type OuvinteDoVolume = (volume: number) => void;
+const ouvintesDoVolume = new Set<OuvinteDoVolume>();
+
+/** O Android manda de -2 a 10 (abaixo de 0 = inaudível); fala normal ~4–8. */
+export function volumeDaFala(bruto: number): number {
+  return Math.min(1, Math.max(0, (bruto - 1) / 7));
+}
+
+export function marcarVolume(volume: number): void {
+  ouvintesDoVolume.forEach((o) => o(volume));
+}
+
+export function aoMudarVolume(o: OuvinteDoVolume): () => void {
+  ouvintesDoVolume.add(o);
+  return () => {
+    ouvintesDoVolume.delete(o);
+  };
+}

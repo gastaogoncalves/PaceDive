@@ -10,7 +10,7 @@ import { radius, useCores } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { comAlfa } from '../theme/tonal';
 import { Alerta as Alert } from './Dialogo';
-import { marcarOuvindo } from '../data/ouvindo';
+import { marcarOuvindo, marcarVolume, volumeDaFala } from '../data/ouvindo';
 
 interface Props {
   /** Chamado a cada trecho reconhecido, inclusive parcial enquanto você fala. */
@@ -30,7 +30,12 @@ export function BotaoMicrofone({ onTexto, grande }: Props) {
   const pulso = useRef(new Animated.Value(1)).current;
 
   useSpeechRecognitionEvent('start', () => setOuvindo(true));
-  useSpeechRecognitionEvent('end', () => setOuvindo(false));
+  useSpeechRecognitionEvent('end', () => {
+    setOuvindo(false);
+    marcarVolume(0);
+  });
+  // o volume da fala acende a borda que brilha (2.66.2)
+  useSpeechRecognitionEvent('volumechange', (e) => marcarVolume(volumeDaFala(e.value)));
   useSpeechRecognitionEvent('result', (e) => {
     const texto = e.results?.[0]?.transcript ?? '';
     if (texto) onTexto(texto, !!e.isFinal);
@@ -87,6 +92,7 @@ export function BotaoMicrofone({ onTexto, grande }: Props) {
       continuous: false, // para sozinho no fim da frase
       requiresOnDeviceRecognition: false,
       addsPunctuation: false,
+      volumeChangeEventOptions: { enabled: true, intervalMillis: 80 },
     });
   }
 

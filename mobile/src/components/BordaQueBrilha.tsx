@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import { SAIDA, ENTRA_E_SAI } from '../lib/movimento';
 import { proximaViagem } from '../lib/bordaQueBrilha';
-import { aoMudarOuvindo, estaOuvindo } from '../data/ouvindo';
+import { aoMudarOuvindo, aoMudarVolume, estaOuvindo } from '../data/ouvindo';
 
 // A borda que brilha da Home (2.64.0, pedido do dono: "a borda que brilha,
 // mas só dos lados" — opção B da prévia previas/home-exemplos.html, inspirada
@@ -25,7 +25,7 @@ const LARGURA = 56;
 const LUZ = require('../../assets/brilho/luz.png');
 const BORDA = require('../../assets/brilho/borda.png');
 
-function Luz({ altura, lado, forca }: { altura: number; lado: 'esq' | 'dir'; forca: Animated.Value }) {
+function Luz({ altura, lado, forca, voz }: { altura: number; lado: 'esq' | 'dir'; forca: Animated.Value; voz: Animated.Value }) {
   const inicio = useRef(Math.random()).current;
   const pos = useRef(new Animated.Value(inicio)).current;
   const brilho = useRef(new Animated.Value(0)).current;
@@ -67,8 +67,12 @@ function Luz({ altura, lado, forca }: { altura: number; lado: 'esq' | 'dir'; for
   const h = altura * BASE;
   const esq = lado === 'esq';
   // ouvindo, a mancha engorda pra dentro (sem sair da borda)
-  const largura = forca.interpolate({ inputRange: [0, 1], outputRange: [1, 1.7] });
-  const compensa = forca.interpolate({ inputRange: [0, 1], outputRange: [0, (esq ? 1 : -1) * LARGURA * 0.35] });
+  // e a voz engorda mais (falou alto = mais grossa, como a Siri)
+  const largura = Animated.add(
+    forca.interpolate({ inputRange: [0, 1], outputRange: [1, 1.4] }),
+    voz.interpolate({ inputRange: [0, 1], outputRange: [0, 0.9] }),
+  );
+  const compensa = Animated.multiply(Animated.add(largura, -1), (esq ? 1 : -1) * LARGURA * 0.5);
   return (
     <Animated.Image
       source={LUZ}
@@ -95,6 +99,18 @@ export function BordaQueBrilha() {
   const [altura, setAltura] = useState(0);
   const forca = useRef(new Animated.Value(estaOuvindo() ? 1 : 0)).current;
 
+  // Volume da fala, 0–1: segue a voz rápido (90 ms) e cai um pouco mais devagar.
+  const voz = useRef(new Animated.Value(0)).current;
+  const ultimaVoz = useRef(0);
+  useEffect(
+    () =>
+      aoMudarVolume((v) => {
+        const subindo = v > ultimaVoz.current;
+        ultimaVoz.current = v;
+        Animated.timing(voz, { toValue: v, duration: subindo ? 90 : 220, useNativeDriver: true }).start();
+      }),
+    [voz],
+  );
   useEffect(
     () =>
       aoMudarOuvindo((ouvindo) => {
@@ -104,14 +120,15 @@ export function BordaQueBrilha() {
   );
 
   // o brilho de base, a altura toda, sempre aceso de leve; ouvindo, acende mais
-  const acesoDaBorda = forca.interpolate({ inputRange: [0, 1], outputRange: [0.4, 0.4] });
+  const acesoDaBorda = voz.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.75] });
 
   return (
     <Animated.View
       pointerEvents="none"
       // Só aparece enquanto o microfone ouve (dono, 14/10: "só visível quando
       // eu estiver falando"); parado, tudo some em 400 ms.
-      style={[styles.camada, { opacity: forca }]}
+      // ouvindo e calado: aceso pela metade; falando, acende até o máximo
+      style={[styles.camada, { opacity: Animated.multiply(forca, voz.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] })) }]}
       onLayout={(e) => setAltura(e.nativeEvent.layout.height)}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
@@ -129,7 +146,7 @@ export function BordaQueBrilha() {
               ]}
             />
             {Array.from({ length: LUZES_POR_LADO }, (_, i) => (
-              <Luz key={i} altura={altura} lado={lado} forca={forca} />
+              <Luz key={i} altura={altura} lado={lado} forca={forca} voz={voz} />
             ))}
           </React.Fragment>
         ))}

@@ -570,7 +570,12 @@ altura toda), 4 por lado, sobrepostas — viram um brilho só que sobe e desce.
 Ouvindo, engordam pra dentro (`scaleX` 1,7 com `translateX` compensando, pra
 não sair da borda). Não voltar a desenhar barra.
 **2.65.2 (dono, 14/10)**: a borda SÓ aparece enquanto o microfone ouve
-(a camada inteira tem `opacity` = força de ouvir); parada, não se vê nada. 
+(a camada inteira tem `opacity` = força de ouvir); parada, não se vê nada.
+**2.66.2 (dono: "se eu falasse ela ficasse mais brilhante, que nem a
+Siri")**: o `BotaoMicrofone` liga `volumeChangeEventOptions` (80 ms) e manda
+o volume (`volumeDaFala`: -2…10 do Android → 0…1) por `marcarVolume`; a borda
+acende (camada = ouvindo × 0,5→1 pelo volume) e as luzes engordam (+0,9 de
+largura) conforme a voz — sobe em 90 ms, desce em 220 ms. 
 **Home "O" (2.65.0, dono: "a página inicial está igual ainda")** — aplicada a
 tela das prévias `home-o2`/`home-exemplos` (`screens/HojeScreen.tsx`): data
 em laranja ("terça · 13 out", `overline`), "boa tarde, gat" e "o que temos
