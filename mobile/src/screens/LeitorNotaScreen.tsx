@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Banner, Button, Card, Input, Loading, Screen, SectionLabel, Txt } from '../components';
-import { extrairChave } from '../lib/nfce';
+import { chaveValida, extrairChave, urlConsulta } from '../lib/nfce';
 import { consultarNota, salvarCompra } from '../data/api';
 import type { InsightPreco, ItemNota, NotaFiscal } from '../data/types';
 import { money } from '../lib/date';
@@ -37,6 +38,7 @@ export function LeitorNotaScreen() {
   const colors = useCores();
   const styles = useMemo(() => criarEstilos(colors), [colors]);
 
+  const insets = useSafeAreaInsets();
   const [permissao, pedirPermissao] = useCameraPermissions();
   const [fase, setFase] = useState<Fase>('lendo');
   const [nota, setNota] = useState<NotaFiscal | null>(null);
@@ -44,6 +46,9 @@ export function LeitorNotaScreen() {
   const [erro, setErro] = useState<string | null>(null);
   const [lancado, setLancado] = useState<number | null>(null);
   const [dataLancada, setDataLancada] = useState<string | null>(null);
+  // QR borrado (papel térmico) a câmera não lê: a chave impressa embaixo dele
+  // é digitada à mão (2.66.3, cupom do Pão de Açúcar do dono).
+  const [digitando, setDigitando] = useState(false);
 
   function recomecar() {
     setNota(null);
@@ -51,6 +56,7 @@ export function LeitorNotaScreen() {
     setErro(null);
     setLancado(null);
     setDataLancada(null);
+    setDigitando(false);
     setFase('lendo');
   }
 
@@ -66,11 +72,16 @@ export function LeitorNotaScreen() {
       );
       return;
     }
+    const url = urlConsulta(conteudo, lida);
+    if (!url) {
+      Alert.alert('Leia pelo QR', 'Essa nota só pode ser consultada pelo QR do cupom.');
+      return;
+    }
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setFase('consultando');
     try {
-      const resposta = await consultarNota(conteudo);
+      const resposta = await consultarNota(url);
       setNota(resposta);
       setInsights(resposta.insights ?? []);
       setFase('revisando');
@@ -129,6 +140,10 @@ export function LeitorNotaScreen() {
 
   if (semLeitorNoNavegador && fase === 'lendo') {
     return <LeituraPorLink onLer={aoLer} />;
+  }
+
+  if (digitando && fase === 'lendo') {
+    return <LeituraPorChave onLer={aoLer} onVoltar={() => setDigitando(false)} />;
   }
 
   if (!permissao) {
@@ -243,7 +258,45 @@ export function LeitorNotaScreen() {
           Aponte para o QR do cupom
         </Txt>
       </View>
+
+      <View style={[styles.rodape, { paddingBottom: insets.bottom + spacing.lg }]}>
+        <Button label="Digitar a chave" icon="keypad-outline" variant="secondary" full onPress={() => setDigitando(true)} />
+      </View>
     </View>
+  );
+}
+
+/** A chave de acesso digitada à mão: 44 números, em grupos de 4 como no cupom. */
+function LeituraPorChave({ onLer, onVoltar }: { onLer: (conteudo: string) => void; onVoltar: () => void }) {
+  const colors = useCores();
+  const styles = useMemo(() => criarEstilos(colors), [colors]);
+  const [digitos, setDigitos] = useState('');
+  const completa = digitos.length === 44;
+  const confere = completa && chaveValida(digitos);
+
+  return (
+    <Screen>
+      <Card>
+        <Input
+          label="Chave de acesso"
+          placeholder="3526 1047 …"
+          value={digitos.replace(/(\d{4})(?=\d)/g, '$1 ')}
+          onChangeText={(t) => setDigitos(t.replace(/\D/g, '').slice(0, 44))}
+          keyboardType="number-pad"
+          autoFocus
+          onSubmitEditing={() => confere && onLer(digitos)}
+          returnKeyType="go"
+        />
+        <View style={styles.contagem}>
+          <Txt variant="caption" color={completa && !confere ? colors.danger : colors.onSurfaceMuted}>
+            {completa && !confere ? 'Algum número não confere' : `${digitos.length} de 44`}
+          </Txt>
+        </View>
+        <Button label="Consultar nota" icon="search" full disabled={!confere} onPress={() => onLer(digitos)} />
+        <View style={{ height: spacing.sm }} />
+        <Button label="Voltar à câmera" icon="scan" variant="secondary" full onPress={onVoltar} />
+      </Card>
+    </Screen>
   );
 }
 
@@ -263,7 +316,7 @@ function LeituraPorLink({ onLer }: { onLer: (conteudo: string) => void }) {
           "Copiar". Depois cole aqui.
         </Txt>
         <Input
-          label="Link da nota"
+          label="Link ou chave da nota"
           placeholder="https://…"
           value={link}
           onChangeText={setLink}
@@ -347,6 +400,8 @@ const criarEstilos = (colors: Paleta) =>
       backgroundColor: 'transparent',
     },
     dica: { marginTop: spacing.xl, textShadowColor: '#000', textShadowRadius: 6 },
+    rodape: { position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: 0 },
+    contagem: { alignItems: 'flex-end', marginTop: spacing.xs, marginBottom: spacing.lg },
     explicacao: { marginVertical: spacing.md },
     insight: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
     iconeInsight: { marginTop: 2 },

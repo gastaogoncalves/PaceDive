@@ -13,6 +13,8 @@ export interface ChaveNFCe {
   modelo: string;
   serie: number;
   numero: number;
+  /** 1 = emitida com a SEFAZ no ar; 9 = em contingência (fora do ar). */
+  tipoEmissao: number;
 }
 
 const UF_POR_CODIGO: Record<string, string> = {
@@ -61,6 +63,7 @@ export function lerChave(bruta: string): ChaveNFCe | null {
     modelo: c.slice(20, 22), // 65 = NFC-e, 55 = NF-e
     serie: Number(c.slice(22, 25)),
     numero: Number(c.slice(25, 34)),
+    tipoEmissao: Number(c[34]),
   };
 }
 
@@ -93,10 +96,17 @@ export function extrairChave(conteudoQR: string): ChaveNFCe | null {
   return null;
 }
 
-/** URL de consulta da SEFAZ pro estado da chave. */
-export function urlConsulta(qrOriginal: string, chave: ChaveNFCe): string {
-  // Se o QR já veio com a URL completa, ela é a fonte mais confiável: traz o
-  // hash de autenticação que a SEFAZ confere.
+/**
+ * URL de consulta da SEFAZ pro estado da chave.
+ *
+ * Se o QR veio com a URL completa, ela é a fonte mais confiável (pode trazer
+ * o hash que a SEFAZ confere). Só com a chave (digitada à mão, quando o QR
+ * está borrado), monta o QR versão 3: na nota emitida com a SEFAZ no ar ele é
+ * só `chave|3|ambiente`, sem hash — é o formato que os cupons de SP já trazem
+ * (out/2026). Nota em contingência precisa de mais dados: `null`.
+ */
+export function urlConsulta(qrOriginal: string, chave: ChaveNFCe): string | null {
   if (/^https?:\/\//i.test(qrOriginal)) return qrOriginal;
-  return `https://www.nfce.fazenda.${chave.uf.toLowerCase()}.gov.br/qrcode?p=${chave.chave}|2|1|1`;
+  if (chave.tipoEmissao !== 1) return null;
+  return `https://www.nfce.fazenda.${chave.uf.toLowerCase()}.gov.br/qrcode?p=${chave.chave}|3|1`;
 }

@@ -235,6 +235,12 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   Tocar abre `CompraScreen` (produto por produto, na ordem do cupom, busca
   dentro dela). Linha = `components/LinhaDoProduto.tsx`: nome como veio,
   "6 × R$ 4,79 · Leite" (uma unidade sem "1 ×"), total à direita.
+- **Cupom com QR borrado (2.66.3, Pão de Açúcar do dono)**: papel térmico
+  manchado e a câmera não lê. O leitor ganhou "Digitar a chave" (44 números,
+  grupos de 4, DV conferido). Os cupons de SP já vêm com o **QR versão 3**
+  (`?p=chave|3|1`, sem hash): `urlConsulta` monta essa URL só com a chave
+  quando a nota foi emitida com a SEFAZ no ar (posição 35 = 1); em
+  contingência (9) só pelo QR. Na web, o campo aceita link ou chave.
 - Data de lançamento (voz e "Outro dia" no Novo gasto): `extrairDataPassada`
   em `lib/comandoVoz.ts` olha **pra trás** ("dia 25", "sexta", "25/09" = o
   mais recente) e sai da frase **antes** do valor — o 25 de "dia 25/09" já
