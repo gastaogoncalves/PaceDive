@@ -636,6 +636,12 @@ checkbox, separado em manhã e tarde (ex.: creatina de manhã e à noite).
   Segmentado e abrem o formulário (`pedidoNovo` em TarefasScreen/NotasScreen,
   que escondem o próprio "Nova tarefa"/"Nova nota" quando embutidas).
 
+**Fundo dos widgets (2.66.6, dono: "branco e menos transparente, pode ser
+configurável")**: Perfil → Personalização → "Fundo dos widgets" (só no APK
+com widget): Vidro 30% · Claro 60% · **Branco 85% (padrão)** · Sólido 100%
+(`lib/fundoDoWidget.ts` + teste). Fica no aparelho (`widget-fundo.json`);
+trocar redesenha os 3 widgets na hora (`vidro(opacidade)` em WidgetAgenda).
+
 ## Ocultar valores (Financeiro)
 
 Olho **laranja** no canto direito do cabeçalho de toda tela do Financeiro,
@@ -943,7 +949,16 @@ Comandos rodam de dentro de `api/`:
   continua valendo. **Nunca automatizar o push** (build, CI): testado, o
   `drizzle-kit push` sem terminal apaga coluna com dado sem perguntar, e sai
   com sucesso. Mudança que apaga/renomeia/troca tipo: explicar e pedir antes.
-- APK fica no PC, de propósito: gerar no GitHub exigiria subir a keystore.
+- **APK pelo GitHub (2.66.6, dono: "não quero mais rodar nada no PC")**:
+  `.github/workflows/apk.yml`, só na main e só por "Run workflow" (Actions →
+  APK, dá pelo celular). Compila, assina, cria o release e grava a rota
+  `/api/app/version` na main. A chave fica nos **segredos do GitHub**
+  (criptografada, não dá pra ler de volta; aberta só na máquina temporária
+  do build, apagada no fim) e o build confere o SHA-1 (8F:0E:9B:89…2B:CE)
+  antes de compilar. Os segredos são postos UMA vez por `npm run segredos`
+  (de `api/`, no PC: chave + as 3 `EXPO_PUBLIC_*` do `mobile/.env`). Senha
+  da chave: `ANDROID_KEYSTORE_PASSWORD` se existir, senão a de sempre
+  (`plugins/withReleaseSigning.js`). Subir `versionCode` antes de cada APK.
 
 ## Versão web (iPhone)
 

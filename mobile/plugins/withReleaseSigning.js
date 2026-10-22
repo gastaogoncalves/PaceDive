@@ -10,6 +10,9 @@ const path = require('path');
 // é copiado pra dentro na hora do build.
 
 const KEYSTORE = 'pacedive-release.keystore';
+// A senha vem do ambiente quando existe (o build no GitHub a recebe do cofre
+// de segredos). Sem ela, a senha de sempre, pro build no PC continuar igual.
+const SENHA = process.env.ANDROID_KEYSTORE_PASSWORD || 'rotina2026';
 
 const withCopiaKeystore = (config) =>
   withDangerousMod(config, [
@@ -30,7 +33,7 @@ const withGradle = (config) =>
     if (!src.includes("storeFile file('" + KEYSTORE + "')")) {
       src = src.replace(
         /signingConfigs \{\s*\n(\s*)debug \{/,
-        `signingConfigs {\n$1release {\n$1    storeFile file('${KEYSTORE}')\n$1    storePassword 'rotina2026'\n$1    keyAlias 'pacedive'\n$1    keyPassword 'rotina2026'\n$1}\n$1debug {`,
+        `signingConfigs {\n$1release {\n$1    storeFile file('${KEYSTORE}')\n$1    storePassword '${SENHA}'\n$1    keyAlias 'pacedive'\n$1    keyPassword '${SENHA}'\n$1}\n$1debug {`,
       );
     }
 

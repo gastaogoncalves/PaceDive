@@ -7,6 +7,7 @@ import { PALETA_CLARA } from '../theme/paletas';
 import { addDays, todayISO } from '../lib/date';
 import { diaDoWidget, mesDoWidget, type CompromissoDoWidget } from '../lib/widgetAgenda';
 import { ARQUIVO_VAZIO, alternar, itensDaRotina, juntarMarcados, rotinaDeHoje, type ArquivoDaRotina } from '../lib/rotinaDoDia';
+import { lerFundo, opacidadeDoFundo, type FundoDoWidget } from '../lib/fundoDoWidget';
 import { temWidget } from './temWidget';
 
 // O widget roda com o app fechado: ele não busca nada na internet, só lê o
@@ -17,6 +18,32 @@ import { temWidget } from './temWidget';
 export const NOMES_DOS_WIDGETS = ['AgendaCurta', 'AgendaGrande', 'Rotina'] as const;
 const arquivo = () => new File(Paths.document, 'widget-agenda.json');
 const arquivoDaRotina = () => new File(Paths.document, 'widget-rotina.json');
+const arquivoDoFundo = () => new File(Paths.document, 'widget-fundo.json');
+
+/** O fundo que a pessoa escolheu (Personalização); sem arquivo, o padrão. */
+export function fundoDosWidgets(): FundoDoWidget {
+  try {
+    const f = arquivoDoFundo();
+    return lerFundo(f.exists ? JSON.parse(f.textSync()) : undefined);
+  } catch {
+    return lerFundo(undefined);
+  }
+}
+
+/** Troca o fundo e redesenha os widgets que estão na tela. */
+export function trocarFundoDosWidgets(fundo: FundoDoWidget): void {
+  if (!temWidget) return;
+  try {
+    arquivoDoFundo().write(JSON.stringify(fundo));
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { requestWidgetUpdate } = require('react-native-android-widget') as typeof import('react-native-android-widget');
+    for (const nome of NOMES_DOS_WIDGETS) {
+      requestWidgetUpdate({ widgetName: nome, renderWidget: () => desenhar(nome) }).catch(() => {});
+    }
+  } catch {
+    // sem disco: fica o que estava
+  }
+}
 
 function lerRotina(): ArquivoDaRotina {
   try {
@@ -50,14 +77,15 @@ export function lerCompromissos(): CompromissoDoWidget[] {
 export function desenhar(nome: string): React.JSX.Element {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { WidgetAgendaCurta, WidgetAgendaGrande } = require('./WidgetAgenda') as typeof import('./WidgetAgenda');
+  const fundo = opacidadeDoFundo(fundoDosWidgets());
   if (nome === 'Rotina') {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { WidgetRotina } = require('./WidgetRotina') as typeof import('./WidgetRotina');
     const hoje = todayISO();
-    return <WidgetRotina rotina={rotinaDeHoje(lerRotina(), hoje)} hoje={hoje} />;
+    return <WidgetRotina rotina={rotinaDeHoje(lerRotina(), hoje)} hoje={hoje} fundo={fundo} />;
   }
-  if (nome === 'AgendaCurta') return <WidgetAgendaCurta dia={diaDoWidget(lerCompromissos(), new Date())} />;
-  return <WidgetAgendaGrande mes={mesDoWidget(lerCompromissos(), new Date())} />;
+  if (nome === 'AgendaCurta') return <WidgetAgendaCurta dia={diaDoWidget(lerCompromissos(), new Date())} fundo={fundo} />;
+  return <WidgetAgendaGrande mes={mesDoWidget(lerCompromissos(), new Date())} fundo={fundo} />;
 }
 
 /** Chamado pela Agenda sempre que os compromissos chegam ou mudam. */

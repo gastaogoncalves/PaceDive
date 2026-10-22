@@ -56,6 +56,7 @@ const TESTES = [
   path.join(MOBILE, 'src/lib/__tests__/compras.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/aguaFisica.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/widgetAgenda.test.ts'),
+  path.join(MOBILE, 'src/lib/__tests__/fundoDoWidget.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/bordaQueBrilha.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/aneisDaHome.test.ts'),
   path.join(MOBILE, 'src/lib/__tests__/rotinaDoDia.test.ts'),

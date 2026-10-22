@@ -3,6 +3,7 @@ import { FlexWidget, SvgWidget, TextWidget } from 'react-native-android-widget';
 import { PALETA_CLARA as P } from '../theme/paletas';
 import { comAlfa } from '../theme/tonal';
 import type { LinhaDaRotina, RotinaDeHoje } from '../lib/rotinaDoDia';
+import { vidro } from './WidgetAgenda';
 
 // O widget "Rotina de hoje" (2.66.0, pedido do dono): o que repete todo dia,
 // em duas colunas — Manhã | Tarde — com um quadradinho pra marcar. Tocar no
@@ -12,8 +13,6 @@ import type { LinhaDaRotina, RotinaDeHoje } from '../lib/rotinaDoDia';
 type Cor = `#${string}` | `rgba(${number}, ${number}, ${number}, ${number})`;
 const cor = (c: string) => c as Cor;
 
-const FUNDO = cor(comAlfa(P.surface, 0.3));
-const FILETE = cor(comAlfa(P.surface, 0.55));
 const TEXTO = cor(P.onSurface);
 const APAGADO = cor(comAlfa(P.onSurface, 0.72));
 const CONTORNO = cor(comAlfa(P.onSurface, 0.45));
@@ -85,17 +84,14 @@ function Coluna({ titulo, itens, hoje }: { titulo: string; itens: LinhaDaRotina[
   );
 }
 
-export function WidgetRotina({ rotina, hoje }: { rotina: RotinaDeHoje; hoje: string }) {
+export function WidgetRotina({ rotina, hoje, fundo }: { rotina: RotinaDeHoje; hoje: string; fundo: number }) {
   const tudo = rotina.total > 0 && rotina.feitos === rotina.total;
   return (
     <FlexWidget
       style={{
         height: 'match_parent',
         width: 'match_parent',
-        backgroundColor: FUNDO,
-        borderRadius: 22,
-        borderWidth: 1,
-        borderColor: FILETE,
+        ...vidro(fundo),
         paddingHorizontal: 16,
         paddingVertical: 12,
       }}

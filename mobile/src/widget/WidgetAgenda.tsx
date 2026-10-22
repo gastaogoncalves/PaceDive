@@ -14,14 +14,19 @@ import type { DiaDoWidget, MesDoWidget } from '../lib/widgetAgenda';
 type Cor = `#${string}` | `rgba(${number}, ${number}, ${number}, ${number})`;
 const cor = (c: string) => c as Cor;
 
-const FUNDO = cor(comAlfa(P.surface, 0.3));
-const FILETE = cor(comAlfa(P.surface, 0.55));
 const TEXTO = cor(P.onSurface);
 const APAGADO = cor(comAlfa(P.onSurface, 0.72));
 const MARCA = cor(P.primary);
 const DIVISOR = cor(comAlfa(P.onSurface, 0.18));
 const SELO = cor(comAlfa(P.surface, 0.45));
-const VIDRO = { backgroundColor: FUNDO, borderRadius: 22, borderWidth: 1, borderColor: FILETE } as const;
+/** O fundo, do quanto a pessoa escolheu (Personalização → Fundo dos widgets). */
+export const vidro = (opacidade: number) =>
+  ({
+    backgroundColor: cor(comAlfa(P.surface, opacidade)),
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: cor(comAlfa(P.surface, Math.max(0.55, opacidade))),
+  }) as const;
 const ABRIR = { clickAction: 'OPEN_URI', clickActionData: { uri: 'pacedive://agenda' } } as const;
 
 const SORA = 'Sora_700Bold';
@@ -32,11 +37,11 @@ const TEXTO_NORMAL = 'Manrope_500Medium';
 const LEXEND_FORTE = 'Lexend_600SemiBold';
 const LEXEND = 'Lexend_400Regular';
 
-function Vazio({ altura }: { altura: number }) {
+function Vazio({ altura, fundo }: { altura: number; fundo: number }) {
   return (
     <FlexWidget
       {...ABRIR}
-      style={{ height: 'match_parent', width: 'match_parent', ...VIDRO, justifyContent: 'center', alignItems: 'center', padding: altura > 100 ? 16 : 10 }}
+      style={{ height: 'match_parent', width: 'match_parent', ...vidro(fundo), justifyContent: 'center', alignItems: 'center', padding: altura > 100 ? 16 : 10 }}
     >
       <TextWidget text="Nada marcado" style={{ fontSize: 14, color: APAGADO, fontFamily: TEXTO_NORMAL }} />
     </FlexWidget>
@@ -44,12 +49,12 @@ function Vazio({ altura }: { altura: number }) {
 }
 
 /** 4×1: número do dia em laranja, os 2 próximos (hora · nome) e "+N". */
-export function WidgetAgendaCurta({ dia }: { dia: DiaDoWidget | null }) {
-  if (!dia) return <Vazio altura={60} />;
+export function WidgetAgendaCurta({ dia, fundo }: { dia: DiaDoWidget | null; fundo: number }) {
+  if (!dia) return <Vazio altura={60} fundo={fundo} />;
   return (
     <FlexWidget
       {...ABRIR}
-      style={{ height: 'match_parent', width: 'match_parent', ...VIDRO, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8 }}
+      style={{ height: 'match_parent', width: 'match_parent', ...vidro(fundo), flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8 }}
     >
       <FlexWidget style={{ width: 46, alignItems: 'center' }}>
         <TextWidget text={String(dia.numero)} style={{ fontSize: 22, color: MARCA, fontFamily: SORA }} />
@@ -82,11 +87,11 @@ export function WidgetAgendaCurta({ dia }: { dia: DiaDoWidget | null }) {
  * wallpaper da pessoa, que talvez não seja laranja"): hoje = bolinha escura
  * com o número branco; dia com compromisso = tracinho escuro embaixo.
  */
-export function WidgetAgendaGrande({ mes }: { mes: MesDoWidget }) {
+export function WidgetAgendaGrande({ mes, fundo }: { mes: MesDoWidget; fundo: number }) {
   return (
     <FlexWidget
       {...ABRIR}
-      style={{ height: 'match_parent', width: 'match_parent', ...VIDRO, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center' }}
+      style={{ height: 'match_parent', width: 'match_parent', ...vidro(fundo), paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center' }}
     >
       <TextWidget text="Agenda" style={{ fontSize: 11, color: TEXTO, fontFamily: LEXEND }} />
       <FlexWidget style={{ flex: 1, flexDirection: 'row', width: 'match_parent', alignItems: 'center' }}>

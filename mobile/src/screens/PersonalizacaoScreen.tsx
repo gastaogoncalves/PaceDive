@@ -9,6 +9,7 @@ import {
   Loading,
   Screen,
   SectionLabel,
+  Segmentado,
   SolLua,
   Txt,
   type CampoEdicao,
@@ -21,6 +22,9 @@ import { money } from '../lib/date';
 import { radius, spacing, touch, useCores, useTema } from '../theme';
 import type { Paleta } from '../theme/paletas';
 import { Alerta as Alert } from '../components';
+import { FUNDOS, type FundoDoWidget } from '../lib/fundoDoWidget';
+import { fundoDosWidgets, trocarFundoDosWidgets } from '../widget/atualizarWidget';
+import { temWidget } from '../widget/temWidget';
 
 const EMPTY: Settings = { monthlyBudget: 0, displayName: '', avatarUri: null, accentColor: null, theme: 'claro' };
 
@@ -49,6 +53,13 @@ export function PersonalizacaoScreen() {
   useEffect(() => {
     getLocal().then(setLocal).catch(() => setLocal(undefined));
   }, []);
+
+  // Fundo dos widgets (2.66.6): fica no aparelho, o widget lê de lá.
+  const [fundo, setFundo] = useState<FundoDoWidget>(() => fundoDosWidgets());
+  const escolherFundo = (f: FundoDoWidget) => {
+    setFundo(f);
+    trocarFundoDosWidgets(f);
+  };
 
   const [editandoSalario, setEditandoSalario] = useState<CampoEdicao[] | null>(null);
 
@@ -99,6 +110,14 @@ export function PersonalizacaoScreen() {
             </Pressable>
           }
         />
+        {temWidget && (
+          <>
+            <LinhaDeAjuste icone="apps-outline" titulo="Fundo dos widgets" />
+            <View style={styles.fundo}>
+              <Segmentado opcoes={FUNDOS} valor={fundo} aoMudar={escolherFundo} />
+            </View>
+          </>
+        )}
       </ListaDeAjustes>
 
       <SectionLabel>Seus dados</SectionLabel>
@@ -153,6 +172,7 @@ export function PersonalizacaoScreen() {
 
 const criarEstilos = (colors: Paleta) =>
   StyleSheet.create({
+    fundo: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
     botaoTema: {
       width: touch.min,
       height: touch.min,

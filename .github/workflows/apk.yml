@@ -1,0 +1,124 @@
+# Gera o APK do celular no GitHub — sem o PC (pedido do dono, 22/10).
+#
+# Roda só quando alguém aperta "Run workflow" (aba Actions, pelo celular
+# mesmo) e só na main. Compila, assina com a chave de sempre, cria o release
+# vX.Y.Z com o APK e avisa o app (/api/app/version).
+#
+# A chave de assinatura NÃO está no repositório: mora nos segredos do GitHub
+# (Settings → Secrets → Actions), guardada criptografada. Ninguém consegue
+# lê-la de volta — nem pelo site, nem pela API; ela só existe aberta dentro da
+# máquina temporária deste build, que é destruída no fim. O GitHub também
+# esconde o valor se ele aparecer no log. Quem coloca os segredos lá é o
+# `npm run segredos` (api/scripts/guardarSegredos.ts), uma vez, no PC.
+name: APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      notas:
+        description: O que mudou (aparece no aviso do app)
+        required: false
+
+permissions:
+  contents: write
+
+concurrency: apk
+
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
+      EXPO_PUBLIC_API_KEY: ${{ secrets.EXPO_PUBLIC_API_KEY }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEYSTORE: mobile/credentials/pacedive-release.keystore
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir os segredos
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          falta=""
+          [ -n "$KEYSTORE_B64" ] || falta="$falta ANDROID_KEYSTORE_BASE64"
+          [ -n "$EXPO_PUBLIC_API_URL" ] || falta="$falta EXPO_PUBLIC_API_URL"
+          [ -n "$EXPO_PUBLIC_API_KEY" ] || falta="$falta EXPO_PUBLIC_API_KEY"
+          [ -n "$EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID" ] || falta="$falta EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID"
+          if [ -n "$falta" ]; then
+            echo "::error::Faltam segredos:$falta. Rode 'npm run segredos' (de api/) no PC."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+        working-directory: mobile
+      - run: npm ci
+        working-directory: api
+
+      - name: Abrir a chave de assinatura
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          mkdir -p mobile/credentials
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE"
+
+      # A chave tem que ser A MESMA de sempre: com outra, o APK não instala
+      # por cima do app e o login do Google quebra. Confere pela impressão
+      # digital (SHA-1) antes de gastar 20 minutos compilando.
+      - name: Conferir que é a chave de sempre
+        run: |
+          SENHA="${ANDROID_KEYSTORE_PASSWORD:-rotina2026}"
+          sha1=$(keytool -list -v -keystore "$KEYSTORE" -alias pacedive -storepass "$SENHA" | sed -n 's/.*SHA1: *//p')
+          case "$sha1" in
+            8F:0E:9B:89:*:2B:CE) echo "chave confere" ;;
+            *) echo "::error::A chave nos segredos não é a do PaceDive (SHA-1 diferente)."; exit 1 ;;
+          esac
+
+      - name: Gerar o projeto Android
+        run: npx expo prebuild -p android --clean --no-install
+        working-directory: mobile
+
+      - name: Compilar o APK
+        run: ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx4g"
+        working-directory: mobile/android
+
+      - name: Publicar (release + aviso do app)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTAS: ${{ inputs.notas }}
+        run: npm run apk -- "$NOTAS"
+        working-directory: api
+
+      - name: Gravar a versão nova na main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add api/src/app/api/app/version/route.ts
+          git diff --cached --quiet && exit 0
+          versao=$(node -p "require('./mobile/app.json').expo.version")
+          git commit -m "APK $versao publicado (gerado no GitHub)"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
+
+      - name: Apagar a chave
+        if: always()
+        run: rm -rf mobile/credentials mobile/android/app/*.keystore
