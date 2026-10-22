@@ -1074,8 +1074,11 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    abre `pacedive://agenda` (tratado nas Abas). **4×2 virou calendário
    (2.66.4, referência do dono "Dynamic Island on One UI")**: "Agenda" no
    topo, "OUT." / "22" grandes à esquerda, grade do mês à direita (domingo
-   primeiro; hoje = bolinha laranja; sublinhado na cor do 1º compromisso do
-   dia), dia da semana por extenso embaixo (`mesDoWidget`). O desenho vem
+   primeiro), dia da semana por extenso embaixo (`mesDoWidget`). **2.66.5 (dono:
+   "vai ficar no wallpaper da pessoa, que talvez não seja laranja")**: tudo
+   escuro — hoje = bolinha escura com número branco, compromisso = tracinho
+   escuro (a cor do compromisso não importa, só "tem coisa"); letra Lexend
+   (a da referência; fontes de widget vêm no APK — antes dele, a do Android). O desenho vem
    por OTA; a imagem da lista de widgets, só no próximo APK. **Tudo do widget só carrega
    se a peça nativa existir** (`widget/temWidget.ts`) — o APK antigo recebe
    o mesmo JS por OTA e importar a lib sem a peça derrubaria o app.

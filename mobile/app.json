@@ -3,7 +3,7 @@
     "name": "PaceDive",
     "slug": "pacedive",
     "scheme": "pacedive",
-    "version": "2.66.4",
+    "version": "2.66.5",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -73,7 +73,9 @@
           "fonts": [
             "./node_modules/@expo-google-fonts/sora/700Bold/Sora_700Bold.ttf",
             "./node_modules/@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf",
-            "./node_modules/@expo-google-fonts/manrope/500Medium/Manrope_500Medium.ttf"
+            "./node_modules/@expo-google-fonts/manrope/500Medium/Manrope_500Medium.ttf",
+          "./node_modules/@expo-google-fonts/lexend/400Regular/Lexend_400Regular.ttf",
+          "./node_modules/@expo-google-fonts/lexend/600SemiBold/Lexend_600SemiBold.ttf"
           ],
           "widgets": [
             {
