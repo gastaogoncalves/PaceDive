@@ -5,7 +5,7 @@ import { corNaTela } from '../lib/coresDeEvento';
 import { EVENT_LABEL, type AppEvent } from '../data/types';
 import { PALETA_CLARA } from '../theme/paletas';
 import { addDays, todayISO } from '../lib/date';
-import { diaDoWidget, type CompromissoDoWidget } from '../lib/widgetAgenda';
+import { diaDoWidget, mesDoWidget, type CompromissoDoWidget } from '../lib/widgetAgenda';
 import { ARQUIVO_VAZIO, alternar, itensDaRotina, juntarMarcados, rotinaDeHoje, type ArquivoDaRotina } from '../lib/rotinaDoDia';
 import { temWidget } from './temWidget';
 
@@ -56,8 +56,8 @@ export function desenhar(nome: string): React.JSX.Element {
     const hoje = todayISO();
     return <WidgetRotina rotina={rotinaDeHoje(lerRotina(), hoje)} hoje={hoje} />;
   }
-  const dia = diaDoWidget(lerCompromissos(), new Date());
-  return nome === 'AgendaCurta' ? <WidgetAgendaCurta dia={dia} /> : <WidgetAgendaGrande dia={dia} />;
+  if (nome === 'AgendaCurta') return <WidgetAgendaCurta dia={diaDoWidget(lerCompromissos(), new Date())} />;
+  return <WidgetAgendaGrande mes={mesDoWidget(lerCompromissos(), new Date())} />;
 }
 
 /** Chamado pela Agenda sempre que os compromissos chegam ou mudam. */

@@ -77,3 +77,54 @@ export function linhaDoResto(resto: CompromissoDoWidget[]): string {
   const quais = resto.map((c) => (c.time ? `${c.time} ${c.title}` : c.title)).join(', ');
   return `+${resto.length} mais tarde · ${quais}`;
 }
+
+// ---------------------------------------------------------------- o mês (4×2)
+// O widget grande (2.66.4, referência do dono: o calendário "Dynamic Island on
+// One UI"): à esquerda o mês e o dia grandes ("OUT." / "22"), à direita a
+// grade do mês (semana começa no domingo), hoje destacado e um sublinhado na
+// cor do 1º compromisso de cada dia (o mesmo sinal do Calendário do app);
+// embaixo, o dia da semana por extenso.
+
+export interface DiaDaGrade {
+  numero: number;
+  hoje: boolean;
+  /** Cor do 1º compromisso do dia (pela hora), ou null. */
+  cor: string | null;
+}
+
+export interface MesDoWidget {
+  /** "OUT." */
+  mes: string;
+  numero: number;
+  /** "quinta-feira" */
+  semana: string;
+  /** Semanas do mês, 7 casas cada; null = fora do mês. */
+  semanas: (DiaDaGrade | null)[][];
+}
+
+const POR_EXTENSO = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+
+export function mesDoWidget(compromissos: CompromissoDoWidget[], agora: Date): MesDoWidget {
+  const ano = agora.getFullYear();
+  const m = agora.getMonth();
+  const hoje = agora.getDate();
+  const diasNoMes = new Date(ano, m + 1, 0).getDate();
+  const vazias = new Date(ano, m, 1).getDay();
+
+  const primeiro = new Map<number, CompromissoDoWidget>();
+  for (const c of compromissos) {
+    const [a, mm, d] = c.date.split('-').map(Number);
+    if (a !== ano || mm !== m + 1) continue;
+    const atual = primeiro.get(d);
+    if (!atual || (c.time ?? '') < (atual.time ?? '')) primeiro.set(d, c);
+  }
+
+  const casas: (DiaDaGrade | null)[] = Array.from({ length: vazias }, () => null);
+  for (let d = 1; d <= diasNoMes; d++) casas.push({ numero: d, hoje: d === hoje, cor: primeiro.get(d)?.cor ?? null });
+  while (casas.length % 7) casas.push(null);
+
+  const semanas: (DiaDaGrade | null)[][] = [];
+  for (let i = 0; i < casas.length; i += 7) semanas.push(casas.slice(i, i + 7));
+
+  return { mes: `${MESES[m].toUpperCase()}.`, numero: hoje, semana: POR_EXTENSO[agora.getDay()], semanas };
+}

@@ -1071,6 +1071,11 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    Agenda grava os próximos 60 dias em `widget-agenda.json`
    (`widget/atualizarWidget.tsx`, chamado no CalendarioScreen) e pede o
    redesenho; `registrarWidget()` no index.ts responde ao Android. Tocar
-   abre `pacedive://agenda` (tratado nas Abas). **Tudo do widget só carrega
+   abre `pacedive://agenda` (tratado nas Abas). **4×2 virou calendário
+   (2.66.4, referência do dono "Dynamic Island on One UI")**: "Agenda" no
+   topo, "OUT." / "22" grandes à esquerda, grade do mês à direita (domingo
+   primeiro; hoje = bolinha laranja; sublinhado na cor do 1º compromisso do
+   dia), dia da semana por extenso embaixo (`mesDoWidget`). O desenho vem
+   por OTA; a imagem da lista de widgets, só no próximo APK. **Tudo do widget só carrega
    se a peça nativa existir** (`widget/temWidget.ts`) — o APK antigo recebe
    o mesmo JS por OTA e importar a lib sem a peça derrubaria o app.

@@ -2,7 +2,7 @@ import React from 'react';
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
 import { PALETA_CLARA as P } from '../theme/paletas';
 import { comAlfa } from '../theme/tonal';
-import { linhaDoResto, type DiaDoWidget } from '../lib/widgetAgenda';
+import type { DiaDoWidget, MesDoWidget } from '../lib/widgetAgenda';
 
 // Os widgets da tela inicial (aprovados pelo dono na prévia
 // previas/proximos-passos.html, parte 2). Fundo de "vidro claro" (escolha do
@@ -71,34 +71,55 @@ export function WidgetAgendaCurta({ dia }: { dia: DiaDoWidget | null }) {
   );
 }
 
-/** 4×2: "Amanhã" + data (e o total, com 3+), os 2 próximos com hora · tipo, e o resto embaixo. */
-export function WidgetAgendaGrande({ dia }: { dia: DiaDoWidget | null }) {
-  if (!dia) return <Vazio altura={150} />;
-  const total = dia.resto.length > 0 ? ` · ${dia.total} compromissos` : '';
+/**
+ * 4×2 no formato do calendário que o dono mandou (2.66.4): mês e dia grandes
+ * à esquerda, a grade do mês à direita (hoje em laranja, sublinhado na cor do
+ * compromisso do dia), o dia da semana embaixo.
+ */
+export function WidgetAgendaGrande({ mes }: { mes: MesDoWidget }) {
   return (
     <FlexWidget
       {...ABRIR}
-      style={{ height: 'match_parent', width: 'match_parent', ...VIDRO, paddingHorizontal: 16, paddingVertical: 12 }}
+      style={{ height: 'match_parent', width: 'match_parent', ...VIDRO, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center' }}
     >
-      <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', width: 'match_parent', marginBottom: 10 }}>
-        <TextWidget text={dia.titulo} style={{ fontSize: 15, color: TEXTO, fontFamily: SORA }} />
-        <FlexWidget style={{ flex: 1 }} />
-        <TextWidget text={`${dia.dataCurta}${total}`} maxLines={1} style={{ fontSize: 12, color: APAGADO, fontFamily: TEXTO_NORMAL }} />
-      </FlexWidget>
-      <FlexWidget style={{ flex: 1, width: 'match_parent', flexGap: 8 }}>
-        {dia.itens.map((c, i) => (
-          <FlexWidget key={i} style={{ flexDirection: 'row', width: 'match_parent' }}>
-            <FlexWidget style={{ width: 4, height: 34, borderRadius: 2, backgroundColor: cor(c.cor), marginRight: 10 }} />
-            <FlexWidget style={{ flex: 1 }}>
-              <TextWidget text={c.title} maxLines={1} truncate="END" style={{ fontSize: 14, color: TEXTO, fontFamily: TEXTO_FORTE }} />
-              <TextWidget text={`${c.time ?? 'Dia todo'} · ${c.tipo}`} maxLines={1} style={{ fontSize: 12, color: APAGADO, fontFamily: TEXTO_NORMAL }} />
+      <TextWidget text="Agenda" style={{ fontSize: 11, color: APAGADO, fontFamily: TEXTO_FORTE }} />
+      <FlexWidget style={{ flex: 1, flexDirection: 'row', width: 'match_parent', alignItems: 'center' }}>
+        <FlexWidget style={{ flex: 4, height: 'match_parent', justifyContent: 'center', alignItems: 'center' }}>
+          <TextWidget text={mes.mes} style={{ fontSize: 28, color: TEXTO, fontFamily: SORA }} />
+          <TextWidget text={String(mes.numero)} style={{ fontSize: 34, color: TEXTO, fontFamily: SORA }} />
+        </FlexWidget>
+        <FlexWidget style={{ flex: 6, height: 'match_parent', paddingVertical: 4 }}>
+          {mes.semanas.map((semana, i) => (
+            <FlexWidget key={i} style={{ flex: 1, flexDirection: 'row', width: 'match_parent' }}>
+              {semana.map((d, j) => (
+                <FlexWidget key={j} style={{ flex: 1, height: 'match_parent', justifyContent: 'center', alignItems: 'center' }}>
+                  {d && (
+                    <FlexWidget style={{ alignItems: 'center' }}>
+                      <FlexWidget
+                        style={{
+                          width: 18,
+                          height: 18,
+                          borderRadius: 9,
+                          backgroundColor: d.hoje ? MARCA : cor('rgba(0, 0, 0, 0)'),
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <TextWidget
+                          text={String(d.numero)}
+                          style={{ fontSize: 10, color: d.hoje ? cor('#FFFFFF') : TEXTO, fontFamily: d.hoje ? TEXTO_FORTE : TEXTO_NORMAL }}
+                        />
+                      </FlexWidget>
+                      <FlexWidget style={{ width: 8, height: 2, borderRadius: 1, backgroundColor: d.cor ? cor(d.cor) : cor('rgba(0, 0, 0, 0)') }} />
+                    </FlexWidget>
+                  )}
+                </FlexWidget>
+              ))}
             </FlexWidget>
-          </FlexWidget>
-        ))}
+          ))}
+        </FlexWidget>
       </FlexWidget>
-      {dia.resto.length > 0 && (
-        <TextWidget text={linhaDoResto(dia.resto)} maxLines={1} truncate="END" style={{ fontSize: 12, color: APAGADO, fontFamily: TEXTO_FORTE }} />
-      )}
+      <TextWidget text={mes.semana} style={{ fontSize: 11, color: APAGADO, fontFamily: TEXTO_NORMAL }} />
     </FlexWidget>
   );
 }
