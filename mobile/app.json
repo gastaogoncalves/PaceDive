@@ -92,8 +92,8 @@
             },
             {
               "name": "AgendaGrande",
-              "label": "Agenda (grande)",
-              "description": "Os próximos compromissos, com o tipo",
+              "label": "Calendário",
+              "description": "O mês, com os dias marcados",
               "previewImage": "./assets/widget/agendagrande_preview.png",
               "minWidth": "250dp",
               "minHeight": "110dp",
