@@ -959,6 +959,7 @@ Comandos rodam de dentro de `api/`:
   (de `api/`, no PC: chave + as 3 `EXPO_PUBLIC_*` do `mobile/.env`). Senha
   da chave: `ANDROID_KEYSTORE_PASSWORD` se existir, senão a de sempre
   (`plugins/withReleaseSigning.js`). Subir `versionCode` antes de cada APK.
+  **Funcionou** (23/10): o 1º, 2.66.6 / versionCode 17, levou ~27 min.
 
 ## Versão web (iPhone)
 
