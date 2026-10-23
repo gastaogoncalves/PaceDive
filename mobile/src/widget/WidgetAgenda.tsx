@@ -32,10 +32,12 @@ const ABRIR = { clickAction: 'OPEN_URI', clickActionData: { uri: 'pacedive://age
 const SORA = 'Sora_700Bold';
 const TEXTO_FORTE = 'Manrope_700Bold';
 const TEXTO_NORMAL = 'Manrope_500Medium';
-// O calendário grande usa a Lexend (a letra da referência do dono). Fonte de
-// widget vem dentro do APK: no APK sem ela, o Android usa a dele.
-const LEXEND_FORTE = 'Lexend_600SemiBold';
-const LEXEND = 'Lexend_400Regular';
+// O calendário grande usa a Outfit (2.66.7, dono: "texto mais moderno"; antes
+// a Lexend). Fonte de widget vem dentro do APK: sem ela, o Android usa a dele.
+const LETRA_FORTE = 'Outfit_600SemiBold';
+const LETRA = 'Outfit_400Regular';
+/** Largura de cada dia na grade: estreita, os números perto (como a referência). */
+const CASA = 24;
 
 function Vazio({ altura, fundo }: { altura: number; fundo: number }) {
   return (
@@ -93,24 +95,24 @@ export function WidgetAgendaGrande({ mes, fundo }: { mes: MesDoWidget; fundo: nu
       {...ABRIR}
       style={{ height: 'match_parent', width: 'match_parent', ...vidro(fundo), paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center' }}
     >
-      <TextWidget text="Agenda" style={{ fontSize: 11, color: TEXTO, fontFamily: LEXEND }} />
+      <TextWidget text="Agenda" style={{ fontSize: 12, color: TEXTO, fontFamily: LETRA }} />
       <FlexWidget style={{ flex: 1, flexDirection: 'row', width: 'match_parent', alignItems: 'center' }}>
-        <FlexWidget style={{ flex: 4, height: 'match_parent', justifyContent: 'center', alignItems: 'center' }}>
-          <TextWidget text={mes.mes} style={{ fontSize: 28, color: TEXTO, fontFamily: LEXEND_FORTE, letterSpacing: 0.06 }} />
-          <TextWidget text={String(mes.numero)} style={{ fontSize: 34, color: TEXTO, fontFamily: LEXEND_FORTE }} />
+        <FlexWidget style={{ flex: 1, height: 'match_parent', justifyContent: 'center', alignItems: 'center' }}>
+          <TextWidget text={mes.mes} style={{ fontSize: 32, color: TEXTO, fontFamily: LETRA_FORTE, letterSpacing: 0.04 }} />
+          <TextWidget text={String(mes.numero)} style={{ fontSize: 40, color: TEXTO, fontFamily: LETRA_FORTE }} />
         </FlexWidget>
-        <FlexWidget style={{ flex: 6, height: 'match_parent', paddingVertical: 4 }}>
+        <FlexWidget style={{ width: CASA * 7, height: 'match_parent', paddingVertical: 2, marginRight: 6 }}>
           {mes.semanas.map((semana, i) => (
-            <FlexWidget key={i} style={{ flex: 1, flexDirection: 'row', width: 'match_parent' }}>
+            <FlexWidget key={i} style={{ flex: 1, flexDirection: 'row' }}>
               {semana.map((d, j) => (
-                <FlexWidget key={j} style={{ flex: 1, height: 'match_parent', justifyContent: 'center', alignItems: 'center' }}>
+                <FlexWidget key={j} style={{ width: CASA, height: 'match_parent', justifyContent: 'center', alignItems: 'center' }}>
                   {d && (
                     <FlexWidget style={{ alignItems: 'center' }}>
                       <FlexWidget
                         style={{
-                          width: 18,
-                          height: 18,
-                          borderRadius: 9,
+                          width: 20,
+                          height: 20,
+                          borderRadius: 10,
                           backgroundColor: d.hoje ? TEXTO : cor('rgba(0, 0, 0, 0)'),
                           justifyContent: 'center',
                           alignItems: 'center',
@@ -118,10 +120,10 @@ export function WidgetAgendaGrande({ mes, fundo }: { mes: MesDoWidget; fundo: nu
                       >
                         <TextWidget
                           text={String(d.numero)}
-                          style={{ fontSize: 10, color: d.hoje ? cor('#FFFFFF') : TEXTO, fontFamily: d.hoje ? LEXEND_FORTE : LEXEND }}
+                          style={{ fontSize: 12, color: d.hoje ? cor('#FFFFFF') : TEXTO, fontFamily: d.hoje ? LETRA_FORTE : LETRA }}
                         />
                       </FlexWidget>
-                      <FlexWidget style={{ width: 8, height: 2, borderRadius: 1, marginTop: 2, backgroundColor: d.cor ? TEXTO : cor('rgba(0, 0, 0, 0)') }} />
+                      <FlexWidget style={{ width: 8, height: 2, borderRadius: 1, marginTop: 1, backgroundColor: d.cor ? TEXTO : cor('rgba(0, 0, 0, 0)') }} />
                     </FlexWidget>
                   )}
                 </FlexWidget>
@@ -130,7 +132,7 @@ export function WidgetAgendaGrande({ mes, fundo }: { mes: MesDoWidget; fundo: nu
           ))}
         </FlexWidget>
       </FlexWidget>
-      <TextWidget text={mes.semana} style={{ fontSize: 11, color: TEXTO, fontFamily: LEXEND }} />
+      <TextWidget text={mes.semana} style={{ fontSize: 12, color: TEXTO, fontFamily: LETRA }} />
     </FlexWidget>
   );
 }
