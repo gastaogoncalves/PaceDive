@@ -3,7 +3,7 @@
     "name": "PaceDive",
     "slug": "pacedive",
     "scheme": "pacedive",
-    "version": "2.66.7",
+    "version": "2.66.8",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -20,7 +20,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.gat.pacedive",
       "allowBackup": false,
-      "versionCode": 18,
+      "versionCode": 19,
       "softwareKeyboardLayoutMode": "pan",
       "permissions": [
         "android.permission.POST_NOTIFICATIONS"
@@ -74,8 +74,8 @@
             "./node_modules/@expo-google-fonts/sora/700Bold/Sora_700Bold.ttf",
             "./node_modules/@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf",
             "./node_modules/@expo-google-fonts/manrope/500Medium/Manrope_500Medium.ttf",
-          "./node_modules/@expo-google-fonts/outfit/400Regular/Outfit_400Regular.ttf",
-          "./node_modules/@expo-google-fonts/outfit/600SemiBold/Outfit_600SemiBold.ttf"
+          "./node_modules/@expo-google-fonts/space-grotesk/400Regular/SpaceGrotesk_400Regular.ttf",
+          "./node_modules/@expo-google-fonts/space-grotesk/600SemiBold/SpaceGrotesk_600SemiBold.ttf"
           ],
           "widgets": [
             {

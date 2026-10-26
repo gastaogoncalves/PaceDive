@@ -32,10 +32,11 @@ const ABRIR = { clickAction: 'OPEN_URI', clickActionData: { uri: 'pacedive://age
 const SORA = 'Sora_700Bold';
 const TEXTO_FORTE = 'Manrope_700Bold';
 const TEXTO_NORMAL = 'Manrope_500Medium';
-// O calendário grande usa a Outfit (2.66.7, dono: "texto mais moderno"; antes
-// a Lexend). Fonte de widget vem dentro do APK: sem ela, o Android usa a dele.
-const LETRA_FORTE = 'Outfit_600SemiBold';
-const LETRA = 'Outfit_400Regular';
+// O calendário grande usa a Space Grotesk (2.66.8, escolhida pelo dono entre
+// várias; antes Outfit e Lexend). Fonte de widget vem dentro do APK: sem ela,
+// o Android usa a dele.
+const LETRA_FORTE = 'SpaceGrotesk_600SemiBold';
+const LETRA = 'SpaceGrotesk_400Regular';
 /** Largura de cada dia na grade: estreita, os números perto (como a referência). */
 const CASA = 24;
 
@@ -98,8 +99,8 @@ export function WidgetAgendaGrande({ mes, fundo }: { mes: MesDoWidget; fundo: nu
       <TextWidget text="Agenda" style={{ fontSize: 12, color: TEXTO, fontFamily: LETRA }} />
       <FlexWidget style={{ flex: 1, flexDirection: 'row', width: 'match_parent', alignItems: 'center' }}>
         <FlexWidget style={{ flex: 1, height: 'match_parent', justifyContent: 'center', alignItems: 'center' }}>
-          <TextWidget text={mes.mes} style={{ fontSize: 32, color: TEXTO, fontFamily: LETRA_FORTE, letterSpacing: 0.04 }} />
-          <TextWidget text={String(mes.numero)} style={{ fontSize: 40, color: TEXTO, fontFamily: LETRA_FORTE }} />
+          <TextWidget text={mes.mes} style={{ fontSize: 38, color: TEXTO, fontFamily: LETRA_FORTE, letterSpacing: 0.02 }} />
+          <TextWidget text={String(mes.numero)} style={{ fontSize: 50, color: TEXTO, fontFamily: LETRA_FORTE }} />
         </FlexWidget>
         <FlexWidget style={{ width: CASA * 7, height: 'match_parent', paddingVertical: 2, marginRight: 6 }}>
           {mes.semanas.map((semana, i) => (

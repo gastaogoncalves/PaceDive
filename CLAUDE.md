@@ -1096,8 +1096,10 @@ pé). Diagnósticos só-leitura do banco em `api/scripts/diagnostico*.ts`.
    escuro (a cor do compromisso não importa, só "tem coisa"). **2.66.7 (dono:
    "mais parecido com a referência, calendário mais estreito, texto mais
    moderno e maior")**: grade de largura fixa (7 × 24 dp, números perto),
-   números 12, data 32/40, letra **Outfit** (no lugar da Lexend; fontes de
-   widget vêm no APK — antes dele, a do Android). O desenho vem
+   números 12, letra Outfit. **2.66.8**: o dono viu 16 letras em prévias
+   (Poppins, Urbanist, Syne, Unbounded, Zen Dots, Michroma, Syncopate,
+   Megrim…) e ficou com a **Space Grotesk** (600 na data, 400 na grade);
+   data maior, 38/50. Fontes de widget vêm no APK — antes dele, a do Android. O desenho vem
    por OTA; a imagem da lista de widgets, só no próximo APK. **Tudo do widget só carrega
    se a peça nativa existir** (`widget/temWidget.ts`) — o APK antigo recebe
    o mesmo JS por OTA e importar a lib sem a peça derrubaria o app.
