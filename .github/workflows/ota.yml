@@ -1,0 +1,58 @@
+# Publica a atualização automática (OTA) e o site — sem PC e sem depender
+# das variáveis da sessão do Claude (dono, 28/10). Usa os mesmos segredos do
+# build do APK (Settings → Secrets → Actions). Roda só por "Run workflow",
+# só na main. Gera api/public (pacote do app + site) e grava na main; o
+# Vercel publica sozinho em ~1 min e o app baixa ao abrir.
+name: OTA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: ota
+
+jobs:
+  ota:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
+      EXPO_PUBLIC_API_KEY: ${{ secrets.EXPO_PUBLIC_API_KEY }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            mobile/package-lock.json
+      - run: npm ci
+        working-directory: mobile
+      - run: npm ci
+        working-directory: api
+
+      - name: Site (versão web)
+        run: npm run web
+        working-directory: api
+      - name: Atualização do app (OTA)
+        run: npm run ota
+        working-directory: api
+
+      - name: Gravar na main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A api/public mobile/src/versao.ts
+          git diff --cached --quiet && exit 0
+          versao=$(node -p "require('./mobile/app.json').expo.version")
+          git commit -m "OTA $versao publicada (gerada no GitHub)"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

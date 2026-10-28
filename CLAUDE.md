@@ -189,7 +189,7 @@ Tudo em `mobile/src/theme`. Nenhuma tela declara cor ou tamanho de fonte literal
   FRENTE; o dono planeja gastos — voltou atrás em 01/10), mas vontade não
   ("quero comprar", "vou investir" → nada); "preciso/tenho que" = tarefa; frase que começa com verbo no
   infinitivo e sem valor = tarefa ("pagar o boleto sexta", "tirar o lixo");
-  "tenho <x> <quando>" = compromisso; "adicionar/novo/marcar compromisso|consulta X" = compromisso (2.63.1; antes o "adicionar" virava tarefa); hora de 1 a 6 sem "da manhã" = tarde ("dentista 3:30" = 15:30); "dentista às 14" sem verbo = nada;
+  "tenho <x> <quando>" = compromisso; "nova agenda X" / "adicionar na agenda X" = compromisso (2.66.9); "adicionar/novo/marcar compromisso|consulta X" = compromisso (2.63.1; antes o "adicionar" virava tarefa); hora de 1 a 6 sem "da manhã" = tarde ("dentista 3:30" = 15:30); **sem palavra-chave mas com QUANDO = compromisso** (2.66.9, dono: "seja mais flexível": "dentista às 14", "15/09 show de comédia"; "vou <verbo> amanhã" = tarefa; a tela confirma antes);
   **nota guarda o texto como foi dito** (acento, pontuação; `nota()` usa o
   original); uma unidade não ganha "1x"; "assinatura/assinei" = fixo;
   "essa semana" = hoje; "semana passada" = −7 dias; "de manhã" sem hora =
@@ -960,6 +960,10 @@ Comandos rodam de dentro de `api/`:
   da chave: `ANDROID_KEYSTORE_PASSWORD` se existir, senão a de sempre
   (`plugins/withReleaseSigning.js`). Subir `versionCode` antes de cada APK.
   **Funcionou** (23/10): o 1º, 2.66.6 / versionCode 17, levou ~27 min.
+- **OTA pelo GitHub (2.66.9)**: `.github/workflows/ota.yml` (Actions → OTA →
+  Run workflow) roda `npm run web` + `npm run ota` com os MESMOS segredos e
+  grava `api/public` + `versao.ts` na main. Use quando a sessão não tiver as
+  3 `EXPO_PUBLIC_*` (o script local se recusa sem elas).
 
 ## Versão web (iPhone)
 

@@ -342,6 +342,10 @@ voz('C horários', [
   ['adicionar compromisso exame dentista 15h30 dia 13/10', C('Exame dentista', ddmmFuturo(13, 10), '15:30')],
   ['novo compromisso dentista dia 13/10 às 3 e meia', C('Dentista', ddmmFuturo(13, 10), '15:30')],
   ['marcar consulta no dentista dia 13/10 às 9', C('Consulta no dentista', ddmmFuturo(13, 10), '09:00')],
+  // dono, 28/10: "nova agenda" = novo compromisso (o "agenda" não fica no título)
+  ['nova agenda 15/09 show de comédia', C('Show de comédia', ddmmFuturo(15, 9), null)],
+  ['adicionar na agenda show de comédia dia 15/09 às 20h', C('Show de comédia', ddmmFuturo(15, 9), '20:00')],
+  ['nova agenda show de comédia dia 15/09', C('Show de comédia', ddmmFuturo(15, 9), null)],
   ['reunião às 4 da manhã amanhã', C('Reunião', AMANHA, '04:00')],
   ['agendar reunião às 7 da noite', C('Reunião', HOJE, '19:00')],
 ]);
@@ -356,11 +360,13 @@ voz('C datas', [
 ]);
 voz('C ambíguas', [
   ['reunião às 14', C('Reunião', HOJE, '14:00')],
-  // Decisão: sem "agendar/marcar/tenho" e sem ser reunião, não cria.
-  ['dentista às 14', null],
-  ['amanhã dentista', null],
+  // Dono, 28/10 ("espero que seja mais flexível"): disse QUANDO, é
+  // compromisso, mesmo sem "agendar/marcar/tenho" (antes era "não entendi").
+  ['dentista às 14', C('Dentista', HOJE, '14:00')],
+  ['amanhã dentista', C('Dentista', AMANHA, null)],
+  ['15/09 show de comédia', C('Show de comédia', ddmmFuturo(15, 9), null)],
   ['tenho reunião amanhã', C('Reunião', AMANHA, null)],
-  ['vou ao dentista amanhã', null],
+  ['vou ao dentista amanhã', C('Dentista', AMANHA, null)],
   ['preciso ir ao dentista amanhã', T('Ir ao dentista', { dueDate: AMANHA })],
 ]);
 
@@ -449,9 +455,10 @@ voz('Planejado', [
 ]);
 voz('Nada', [
   ['quero comprar um tênis', null],
-  ['vou comprar um tênis amanhã', null],
-  ['vou pagar o boleto amanhã', null],
-  ['vou treinar peito amanhã', null],
+  // "vou <fazer> <quando>" sem valor = lembrete (dono, 28/10)
+  ['vou comprar um tênis amanhã', T('Comprar um tênis', { dueDate: AMANHA })],
+  ['vou pagar o boleto amanhã', T('Pagar o boleto', { dueDate: AMANHA })],
+  ['vou treinar peito amanhã', T('Treinar peito', { dueDate: AMANHA })],
   ['treino de 3 séries', null],
   ['treino de 3 séries de 10', null],
   ['vou fazer 3 séries de supino', null],

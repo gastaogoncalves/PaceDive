@@ -445,7 +445,7 @@ const GATILHOS: { tipo: Intencao['tipo']; re: RegExp }[] = [
   { tipo: 'entrada', re: /^(recebi|entrada de|ganhei|adicionar entrada|nova entrada|caiu)\b/ },
   // "adicionar compromisso X" (dono, 10/10) virava TAREFA: o "adicionar" da
   // tarefa vinha antes. Com o substantivo logo depois, é compromisso.
-  { tipo: 'evento', re: /^((?:adicionar|novo|nova|criar|marcar|agendar)\s+(?:um\s+|uma\s+|o\s+|a\s+)?(?:compromisso|evento|reuniao|consulta)|agendar|marcar|compromisso|evento|reuniao)\b/ },
+  { tipo: 'evento', re: /^((?:adicionar|novo|nova|criar|marcar|agendar)\s+(?:um\s+|uma\s+|o\s+|a\s+|na\s+|no\s+)?(?:compromisso|evento|reuniao|consulta|agenda)|agendar|marcar|compromisso|evento|reuniao)\b/ },
   { tipo: 'tarefa', re: /^(adicionar tarefa|nova tarefa|tarefa|adicionar|lembrar de|lembrar da|lembrar do|lembrar|preciso de|preciso|tenho que)\b/ },
 ];
 
@@ -892,7 +892,7 @@ function compromisso(resto: string, dito: string, falado: string): Intencao | nu
   // "adicionar compromisso", "agendar reunião": vale a ÚLTIMA palavra do
   // gatilho. Reunião e consulta ficam no título; compromisso/evento, não.
   const nome = dito.split(/\s+/).pop() ?? '';
-  const substantivo = ['reuniao', 'compromisso', 'evento', 'consulta'].includes(nome);
+  const substantivo = ['reuniao', 'compromisso', 'evento', 'consulta', 'agenda'].includes(nome);
   const ficaNoTitulo = nome === 'reuniao' || nome === 'consulta';
   const titulo = arrumar(substantivo && ficaNoTitulo ? `${nome} ${semHora}` : semHora) || (substantivo ? arrumar(nome) : '');
   if (!titulo) return null;
@@ -966,6 +966,22 @@ export function interpretar(falado: string): Intencao | null {
   const pedidoDeRemocao = VERBO_REMOVER.test(texto) && ALVOS.some(([re]) => re.test(texto));
   if (!pedidoDeRemocao && /^[a-z]{3,}(ar|er|ir)\s+\S/.test(texto) && !/\d/.test(texto.replace(/\bdia \d+|\d+\/\d+/g, ''))) {
     return tarefa(texto, falado);
+  }
+
+  // Sem palavra-chave, mas disse QUANDO ("15/09 show de comédia", "dentista
+  // amanhã às 14"): é compromisso (dono, 28/10: "espero que seja mais
+  // flexível"). A tela confirma antes de criar (Cancelar | Criar).
+  if (!pedidoDeRemocao) {
+    const { date } = extrairData(texto);
+    const { time } = extrairHora(texto);
+    if (date || time) {
+      // "vou pagar o boleto amanhã" = tarefa "Pagar o boleto";
+      // "vou ao dentista amanhã" / "tenho 3 provas sexta" = compromisso.
+      const vouFazer = texto.match(/^vou\s+([a-z]{3,}(?:ar|er|ir)\s+.+)$/);
+      if (vouFazer) return tarefa(vouFazer[1], falado);
+      const resto = texto.replace(/^(?:vou|tenho|ir)\s+(?:(?:ao|a|na|no|pra|para|pro)\s+)?/, '');
+      return compromisso(resto, '', falado);
+    }
   }
   return null;
 }

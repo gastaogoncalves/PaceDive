@@ -161,7 +161,7 @@ console.log('\n--- número que não é dinheiro ---');
 const NAO_DINHEIRO: [string, string | null][] = [
   ['reunião amanhã às 14', 'evento'],
   ['treino de perna 3 séries', null],
-  ['tenho 3 provas semana que vem', null],
+  ['tenho 3 provas semana que vem', 'evento'],
   ['nova tarefa comprar 2 pacotes de arroz', 'tarefa'],
 ];
 let nok = 0;
